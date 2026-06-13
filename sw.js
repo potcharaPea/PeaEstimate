@@ -1,4 +1,4 @@
-const CACHE = 'pea-est-v29';
+const CACHE = 'pea-est-v30';
 const ASSETS = [
   './',
   './index.html',
@@ -20,10 +20,27 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  const isShell = url.origin === location.origin &&
+    (e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html'));
+
+  if (isShell) {
+    // network-first: โหลดตัวแอปใหม่ทันทีเมื่อมีเน็ต, ออฟไลน์ค่อยใช้ของในแคช
+    e.respondWith(
+      fetch(e.request).then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy));
+        return res;
+      }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(h => h || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // cache-first สำหรับไฟล์อื่น ๆ
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(hit =>
       hit || fetch(e.request).then(res => {
-        if (res.ok && new URL(e.request.url).origin === location.origin) {
+        if (res.ok && url.origin === location.origin) {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(e.request, copy));
         }
