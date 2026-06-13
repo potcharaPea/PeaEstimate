@@ -1,4 +1,4 @@
-const CACHE = 'pea-est-v26';
+const CACHE = 'pea-est-v29';
 const ASSETS = [
   './',
   './index.html',

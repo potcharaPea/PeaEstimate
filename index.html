@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#3d4f97">
-<title>แอปประมาณการ — สำรวจระบบจำหน่าย</title>
+<title>Pea Easy Estimation</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -152,8 +152,11 @@ input:focus,select:focus{outline:none; border-color:var(--signal); box-shadow:0 
 .stepper button{width:38px; height:38px; border:1px solid var(--canvas-deep); background:var(--plat); border-radius:8px; font-size:18px; font-weight:700; color:var(--indigo); cursor:pointer}
 .stepper input{width:64px; text-align:center; padding:8px 2px; font-weight:700}
 .delbtn{background:none; border:0; color:var(--red); font-size:18px; cursor:pointer; padding:6px}
-.srch-res{background:var(--white); border-radius:12px; margin:0 14px 8px; padding:10px 12px; cursor:pointer; box-shadow:var(--shadow); border:1px solid var(--line); transition:transform .08s}
-.srch-res:active{transform:scale(.99)}
+.srch-res{background:var(--white); border-radius:12px; margin:0 14px 8px; padding:10px 12px; box-shadow:var(--shadow); border:1px solid var(--line); display:flex; align-items:center; gap:8px}
+.srch-res .grow{flex:1; min-width:0; cursor:pointer; transition:transform .08s}
+.srch-res .grow:active{transform:scale(.99)}
+.favbtn{flex:0 0 auto; background:none; border:0; font-size:24px; line-height:1; color:#d6b13c; cursor:pointer; padding:2px 4px; font-family:inherit}
+.favbtn.on{color:#e8a32a}
 .srch-res .nm{font-size:13px; font-weight:700; line-height:1.3}
 .srch-res .cd{font-size:11px; color:var(--muted); margin-top:3px; display:flex; gap:6px; align-items:center; flex-wrap:wrap}
 .chips{display:flex; gap:6px; overflow-x:auto; padding:4px 14px 8px}
@@ -203,13 +206,13 @@ table.bom .v.reu{color:var(--reu-tx)}
 </head>
 <body>
 <div class="loadmask" id="loadmask">
-  <div class="logo-pill">PEA EST.</div>
+  <div class="logo-pill">Pea Easy Estimation</div>
   <div class="msg">กำลังโหลดข้อมูลอุปกรณ์…</div>
 </div>
 
 <div class="appbar">
-  <span class="logo-pill">PEA EST.</span>
-  <span class="ttl" id="bar-title">แอปประมาณการ</span>
+  <span class="logo-pill">PEA</span>
+  <span class="ttl" id="bar-title">Pea Easy Estimation</span>
   <button id="theme-btn" onclick="toggleTheme()" title="สลับโหมดสว่าง/มืด" style="font-size:17px">🌙</button>
   <button id="bar-back" class="hidden" onclick="goHome()">◀ งานทั้งหมด</button>
 </div>
@@ -447,7 +450,7 @@ function applyTheme(t){const dark=t==='dark';
   try{localStorage.setItem('pea-theme',dark?'dark':'light')}catch(e){}}
 function toggleTheme(){applyTheme(document.documentElement.classList.contains('dark')?'light':'dark');
   toast(document.documentElement.classList.contains('dark')?'โหมดมืด':'โหมดสว่าง')}
-function goHome(){cur=null;$('#tabs').classList.add('hidden');$('#bar-back').classList.add('hidden');$('#bar-title').textContent='แอปประมาณการ';
+function goHome(){cur=null;$('#tabs').classList.add('hidden');$('#bar-back').classList.add('hidden');$('#bar-title').textContent='Pea Easy Estimation';
   ['plan','points','summary'].forEach(v=>$('#view-'+v).classList.add('hidden'));
   $('#view-home').classList.remove('hidden');renderHome()}
 function migrate(p){
@@ -500,6 +503,9 @@ async function renderHome(){
       <button class="btn sm amber" onclick="setSheet()">${sid?'แก้ไขการเชื่อมต่อ':'ตั้งค่า Google Sheet'}</button>
       ${sid?'<button class="btn sm" onclick="syncSheet(true)">ซิงก์เดี๋ยวนี้</button>':''}
     </div></div>`;
+  h+=`<div style="text-align:center;color:var(--muted);font-size:11px;line-height:1.7;margin:22px 14px 6px;padding-top:14px;border-top:1px solid var(--line)">
+    <div style="font-weight:700;color:var(--indigo);letter-spacing:.5px">Pea Easy Estimation</div>
+    พัฒนาโดย นายพชระ ปรีดากรณ์ · วศก.5<br>ผปร. กฟส.คช.</div>`;
   $('#view-home').innerHTML=h;
 }
 async function openById(id){const list=await dbAll();const p=list.find(x=>x.id===id);if(p)openProject(p)}
@@ -1037,15 +1043,30 @@ function openSearch(mode,keep){
       <button class="${srchType==='s'?'on':''}" onclick="setSrchType('s')">ชุด SET</button>
       <button class="${srchType==='m'?'on':''}" onclick="setSrchType('m')">พัสดุ</button>
     </div>
-    ${srchMode==='item'?'<div id="srch-freq"></div>':''}
+    ${srchMode==='item'?'<div id="srch-fav"></div><div id="srch-freq"></div>':''}
     <div id="srch-out"></div>
     ${srchMode==='item'?`<button class="btn ghost" onclick="addCustom()">+ เพิ่มรายการกำหนดเองใส่ตะกร้า</button>
     <div style="position:sticky;bottom:0;background:var(--canvas);padding:6px 0 2px">
       <button class="btn" id="basket-ok" onclick="commitBasket()">✓ ยืนยันเพิ่ม (0 รายการ)</button></div>`:''}
   </div></div>`);
-  if(srchMode==='item'){renderBasket();renderFreq()}
+  if(srchMode==='item'){renderBasket();renderFav();renderFreq()}
   setTimeout(()=>{const q=$('#srch-q');if(q)q.focus()},100);runSearch();
 }
+/* ---------- พัสดุติดดาว (favorites) — ผู้ใช้กดติดดาวเอง เก็บในเครื่อง ---------- */
+function favList(){try{return JSON.parse(localStorage.getItem('pea-fav')||'[]')}catch(e){return []}}
+function favHas(t,code){return favList().indexOf(t+'|'+code)>=0}
+function itemName(t,code){const e=CAT.find(x=>x.t===t&&x.c===code);return e?e.n:(t==='s'?'ชุด SET '+code:matInfo(code).n)}
+function toggleFav(t,code){const list=favList(),k=t+'|'+code,i=list.indexOf(k);
+  if(i>=0)list.splice(i,1);else list.push(k);
+  localStorage.setItem('pea-fav',JSON.stringify(list));
+  toast(i>=0?'เอาดาวออกแล้ว':'⭐ ติดดาวแล้ว');
+  renderFav();runSearch()}
+function renderFav(){const el=$('#srch-fav');if(!el)return;
+  const list=favList();
+  if(!list.length){el.innerHTML='';return}
+  el.innerHTML='<div class="section-label" style="margin:8px 14px 2px;text-transform:none">★ พัสดุติดดาว — แตะเพื่อหยิบใส่ตะกร้า</div>'
+    +'<div class="chips">'+list.map(k=>{const t=k.slice(0,k.indexOf('|')),code=k.slice(k.indexOf('|')+1),nm=itemName(t,code);
+      return `<button onclick="pickItem('${t}','${esc(code)}')" title="${esc(nm)}">★ ${t==='s'?'⬢ ':''}${esc(nm.slice(0,16))}${nm.length>16?'…':''}</button>`}).join('')+'</div>'}
 function frequentItems(n){const m={};
   cur.points.forEach(p=>(p.items||[]).forEach(it=>{if(it.t==='c')return;
     const k=it.t+'|'+it.code; if(!m[k])m[k]={t:it.t,code:it.code,name:it.name,c:0}; m[k].c++}));
@@ -1094,6 +1115,8 @@ function runSearch(){
     (deptFil===''||e._bs.includes(deptFil))&&
     (srchMode!=='wire'||(e.t==='m'&&/^(CONDUCTOR|CABLE,)/.test((e.n||'').toUpperCase())))&&
     toks.every(t=>e._s.includes(t)));
+  const _fav=new Set(favList());
+  res.sort((a,b)=>(_fav.has(a.t+'|'+a.c)?0:1)-(_fav.has(b.t+'|'+b.c)?0:1));
   res=res.slice(0,60);
   let h='';
   if(srchMode==='item'&&q&&/^\w+$/.test(q)&&SETS[q.toUpperCase()]&&!res.some(e=>e.t==='s'&&e.c.toLowerCase()===q)){
@@ -1106,10 +1129,13 @@ function runSearch(){
 function srchResHTML(e){
   const u=e.t==='m'?matInfo(e.c).u:'ชุด';
   const inb=srchMode==='item'&&basket.some(b=>b.t===e.t&&b.code===e.c);
-  return `<div class="srch-res${inb?' in':''}" onclick="pickItem('${e.t}','${esc(e.c)}')">
+  const fav=favHas(e.t,e.c);
+  return `<div class="srch-res${inb?' in':''}">
+    <div class="grow" onclick="pickItem('${e.t}','${esc(e.c)}')">
     <div class="nm">${esc(e.n)}${inb?' <span class="inbadge">✓ ในตะกร้า</span>':''}</div>
     <div class="cd"><span class="pill ${e.t==='s'?'set':'mat'}">${e.t==='s'?'ชุด SET':'พัสดุ'}</span>
-    ${esc(e.c)}${u?' · '+esc(u):''}${e._bs&&e._bs.length?' · '+esc(e._bs.join(' / ')):''}</div></div>`;
+    ${esc(e.c)}${u?' · '+esc(u):''}${e._bs&&e._bs.length?' · '+esc(e._bs.join(' / ')):''}</div></div>
+    <button class="favbtn${fav?' on':''}" title="ติดดาว/ถอดดาว" onclick="event.stopPropagation();toggleFav('${e.t}','${esc(e.c)}')">${fav?'★':'☆'}</button></div>`;
 }
 function pickItem(t,code){
   if(srchMode==='comp'){
