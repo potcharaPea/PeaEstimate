@@ -765,7 +765,8 @@ function delTreeConfirm(id){if(!confirm('ยืนยันลบบริเว
 function delTree(id){if(!confirm('ลบบริเวณตัดต้นไม้นี้?'))return;
   cur.trees=cur.trees.filter(x=>x.id!==id);save();renderPlan()}
 function delLine(id){if(!confirm('ลบเส้นพาดสายนี้?'))return;
-  cur.lines=cur.lines.filter(x=>x.id!==id);save();renderPlan()}
+  cur.lines=cur.lines.filter(x=>x.id!==id);save();renderPlan();
+  if(!$('#view-points').classList.contains('hidden'))renderPoints()}
 
 /* ---------- Line sheet (พาดสาย) ---------- */
 function openLineSheet(id){
@@ -822,7 +823,9 @@ function saveLine(){
   if(L.id){const i=cur.lines.findIndex(x=>x.id===L.id);if(i>=0)cur.lines[i]=L}
   else{L.id=uid();cur.lines.push(L)}
   draftPts=[];planMode=null;lineDraft=null;$('#sheets').innerHTML='';
-  save();renderPlan();toast('บันทึกพาดสายแล้ว — รวมเข้าสรุป BOM อัตโนมัติ');
+  save();renderPlan();
+  if(!$('#view-points').classList.contains('hidden'))renderPoints();
+  toast('บันทึกพาดสายแล้ว — รวมเข้าสรุป BOM อัตโนมัติ');
 }
 /* ---------- Points tab ---------- */
 let ptFilter='all';
@@ -853,19 +856,31 @@ function applyPtFilter(){const el=$('#pt-list');if(!el)return;
 function setPtFilter(f,btn){ptFilter=f;
   document.querySelectorAll('#pt-filters button').forEach(b=>b.classList.remove('on'));
   if(btn)btn.classList.add('on'); applyPtFilter()}
+function linesSectionHTML(){
+  const lns=cur.lines||[]; if(!lns.length)return '';
+  let s='<div class="section-label">⚡ พาดสายไฟฟ้า ('+lns.length+')</div>';
+  lns.forEach(l=>{const pl=l.planId&&cur.plans.find(x=>x.id===l.planId);
+    const stx=l.st==='both'?'ติดตั้ง+รื้อถอน':STL[l.st];
+    s+=`<div class="card tap" onclick="openLineSheet('${l.id}')"><div class="row"><div class="grow">
+      <div class="t1">⚡ ${esc(l.wireName||'สายไฟ')}</div>
+      <div class="t2">${deptBadge({dept:l.dept,st:l.st})} ${l.phases} เส้น · ${fmt(l.dist)} ม. → ใช้สายรวม <b>${fmt(l.dist*l.phases)} ม.</b> · ${esc(stx)}${pl?' · '+esc(pl.name):''}</div>
+      </div><button class="delbtn" onclick="event.stopPropagation();delLine('${l.id}')">🗑</button></div></div>`});
+  return s}
 function renderPoints(){
   const v=$('#view-points');
   if(!cur.points.length){
     v.innerHTML='<div class="section-label">จุดสำรวจทั้งหมด (0)</div><div class="empty"><div class="big">⚡</div>ยังไม่มีจุดสำรวจ<br>ปักหมุดบนผัง หรือกดเพิ่มจุดด้านล่าง</div>'
-      +'<button class="btn amber" onclick="addPointNoPin()">+ เพิ่มจุดสำรวจ (ไม่ปักหมุด)</button>';
+      +'<button class="btn amber" onclick="addPointNoPin()">+ เพิ่มจุดสำรวจ (ไม่ปักหมุด)</button>'
+      +linesSectionHTML();
     return}
   const fl=[['all','ทั้งหมด'],['undone','ยังไม่ตรวจ'],['done','ตรวจแล้ว'],['cons','มีติดตั้ง'],['rem','มีรื้อถอน'],['tr','หม้อแปลง'],['pole','เสาไฟ'],['cap','คาปาฯ']];
   let h='<div class="section-label">จุดสำรวจทั้งหมด ('+cur.points.length+')</div>'
     +'<div style="padding:0 14px 4px"><input type="search" id="pt-q" placeholder="🔍 ค้นหาจุด: เลขจุด / ชื่อ / รหัสพัสดุ" oninput="applyPtFilter()"></div>'
     +'<div class="chips" id="pt-filters">'+fl.map(([f,l])=>`<button class="${ptFilter===f?'on':''}" onclick="setPtFilter('${f}',this)">${l}</button>`).join('')+'</div>'
     +'<div id="pt-list"></div>'
-    +`<button class="btn amber" onclick="addPointNoPin()">+ เพิ่มจุดสำรวจ (ไม่ปักหมุด)</button>
-      <button class="btn ghost" onclick="backupProject()">สำรองข้อมูลงานนี้ (JSON)</button>`;
+    +`<button class="btn amber" onclick="addPointNoPin()">+ เพิ่มจุดสำรวจ (ไม่ปักหมุด)</button>`
+    +linesSectionHTML()
+    +`<button class="btn ghost" onclick="backupProject()">สำรองข้อมูลงานนี้ (JSON)</button>`;
   v.innerHTML=h;
   applyPtFilter();
 }
