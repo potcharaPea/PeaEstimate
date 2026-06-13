@@ -13,38 +13,41 @@
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem('pea-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 <style>
+/* ===== ธีม Arc Raiders — ไซไฟ-เรโทร (อำพันทอง + เทียล) : โหมดสว่าง ===== */
 :root{
-  --canvas:#eef1f8; --canvas-deep:#cdd5e6; --carbon:#222a44; --indigo:#3d4f97;
-  --muted:#6b6f8c; --amber:#ecab37; --signal:#f68d1f; --red:#e60012;
-  --sky:#aebfe0; --plat:#eef2fa; --white:#ffffff; --line:#e3e7f1; --ink:#222a44;
-  --shadow:0 1px 3px rgba(30,40,90,.07),0 1px 2px rgba(30,40,90,.04);
-  --shadow-lg:0 6px 20px rgba(30,40,90,.13);
-  --ok-bg:#e1f0e1; --ok-tx:#2c5f2c; --rem-bg:#fbe3e3; --rem-tx:#a32d2d; --reu-bg:#e3ecfb; --reu-tx:#1d4f91;
+  --canvas:#efebdf; --canvas-deep:#ccc4b1; --carbon:#1a2026; --indigo:#2c8c83;
+  --muted:#6e7480; --amber:#e6ad39; --signal:#e59124; --red:#d8443a;
+  --sky:#9fb4c2; --plat:#e8e3d4; --white:#fffdf6; --line:#e1dbc9; --ink:#252a32;
+  --shadow:0 1px 3px rgba(40,38,28,.09),0 1px 2px rgba(40,38,28,.05);
+  --shadow-lg:0 6px 22px rgba(40,38,28,.16);
+  --ok-bg:#e3efdd; --ok-tx:#3a6b34; --rem-bg:#f7e2df; --rem-tx:#a83b30; --reu-bg:#dbeee9; --reu-tx:#1f7a6e;
 }
+/* ===== ธีม Arc Raiders — โหมดมืด: สเลทเย็นไซไฟ + อำพัน/เทียล (ไม่น้ำตาล) ===== */
 html.dark{
-  --canvas:#0f1422; --canvas-deep:#39435f; --carbon:#161d2e; --ink:#e7eaf3;
-  --muted:#97a1bd; --sky:#b6c4e4; --plat:#222c43; --white:#1b2236; --line:#2b3550;
-  --shadow:0 1px 3px rgba(0,0,0,.4); --shadow-lg:0 8px 24px rgba(0,0,0,.55);
-  --ok-bg:#1c3324; --ok-tx:#8fe0a6; --rem-bg:#3a1f22; --rem-tx:#f3a4a4; --reu-bg:#1d2b45; --reu-tx:#9fc2ff;
+  --canvas:#11151b; --canvas-deep:#39424f; --carbon:#0c1015; --ink:#e9e3d4;
+  --muted:#98a1ac; --sky:#bcd0d6; --plat:#1e2530; --white:#1a212a; --line:#29313c;
+  --indigo:#46c2b0; --signal:#ed9f38; --amber:#f2bb54;
+  --shadow:0 1px 3px rgba(0,0,0,.45); --shadow-lg:0 10px 28px rgba(0,0,0,.6);
+  --ok-bg:#192d22; --ok-tx:#8fdca6; --rem-bg:#33201d; --rem-tx:#f0a892; --reu-bg:#15302b; --reu-tx:#5fd3c0;
 }
-html.dark .section-label{color:#8fa3da}
-html.dark .empty,html.dark .btn.ghost,html.dark .pill.mat,html.dark .loadmask .msg,html.dark .basket .brow button,html.dark .zoombar button,html.dark .stepper button{color:#9fb2e8}
-html.dark .btn.ghost{border-color:#4a5ea8}
-html.dark .basket{background:#222c43}
-html.dark .planscroll,html.dark .minimap{background:#10172a}
-html.dark .progbar{background:#2b3550}
+html.dark .section-label{color:#46c2b0; letter-spacing:1.3px}
+html.dark .empty,html.dark .btn.ghost,html.dark .pill.mat,html.dark .loadmask .msg,html.dark .basket .brow button,html.dark .zoombar button,html.dark .stepper button{color:#6fd0c0}
+html.dark .btn.ghost{border-color:#2f7d72; background:#1a212a}
+html.dark .basket{background:#1e2530}
+html.dark .planscroll,html.dark .minimap{background:#0d1116}
+html.dark .progbar{background:#29313c}
 html.dark .card.done{background:#15281e; border-color:#2d5f40}
-html.dark .inbadge{background:#1d2b45; color:#9fc2ff}
-html.dark input[type=text],html.dark input[type=number],html.dark input[type=search],html.dark textarea,html.dark select{background:#141a29; color:var(--ink); border-color:#39435f}
-html.dark ::placeholder{color:#71799a}
-html.dark .logo-pill{background:#fff; color:var(--red)}
-html.dark .dcard .dv{color:#8fa3da}
-html.dark table.bom td{border-top-color:#2b3550}
+html.dark .inbadge{background:#15302b; color:#5fd3c0}
+html.dark input[type=text],html.dark input[type=number],html.dark input[type=search],html.dark textarea,html.dark select{background:#0e1318; color:var(--ink); border-color:#39424f}
+html.dark ::placeholder{color:#6c7480}
+html.dark .logo-pill{background:#f2e9d6; color:#c0392b}
+html.dark .dcard .dv{color:#46c2b0}
+html.dark table.bom td{border-top-color:#29313c}
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
 html,body{margin:0; padding:0; background:var(--canvas); font-family:'Sarabun','Noto Sans Thai','Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,'Helvetica Neue',Arial,sans-serif; color:var(--ink)}
 body{padding-bottom:90px}
 .wrap{max-width:680px; margin:0 auto}
-.appbar{position:sticky; top:0; z-index:50; background:linear-gradient(135deg,#3d4f97,#222a44); padding:11px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 2px 10px rgba(30,40,90,.18)}
+.appbar{position:sticky; top:0; z-index:50; background:linear-gradient(135deg,#27323c,#141a20); padding:11px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 2px 12px rgba(0,0,0,.22); border-bottom:1px solid rgba(230,173,57,.4)}
 .logo-pill{background:var(--white); color:var(--red); font-weight:900; font-size:13px; padding:4px 12px; border-radius:9999px; letter-spacing:.5px; white-space:nowrap}
 .appbar .ttl{color:var(--amber); font-size:12px; font-weight:700; letter-spacing:1px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .appbar button{background:none; border:0; color:var(--sky); font-size:13px; font-weight:700; padding:8px; cursor:pointer}
@@ -187,7 +190,7 @@ table.bom .v.reu{color:var(--reu-tx)}
 .progtop{display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; color:var(--ink); margin-bottom:8px}
 .progtop b{font-size:15px; color:var(--ok-tx)}
 .progbar{height:10px; border-radius:9999px; background:#e7ebf4; overflow:hidden}
-.progfill{height:100%; border-radius:9999px; background:linear-gradient(90deg,#3bbf6e,#2c9f57); transition:width .3s}
+.progfill{height:100%; border-radius:9999px; background:linear-gradient(90deg,#46c2b0,#2c8c83); transition:width .3s}
 .pcheck{flex:0 0 auto; width:30px; height:30px; border-radius:50%; border:2px solid var(--canvas-deep); background:#fff; color:transparent; font-size:15px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0}
 .pcheck.on{background:#2c9f57; border-color:#2c9f57; color:#fff}
 .card.done{background:#f3faf5; border-color:#bfe6cd}
@@ -262,7 +265,7 @@ async function dbPut(p){const d=await db();return new Promise((res,rej)=>{const 
 async function dbAll(){const d=await db();return new Promise((res,rej)=>{const r=d.transaction('projects').objectStore('projects').getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)})}
 async function dbDel(id){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('projects','readwrite');t.objectStore('projects').delete(id);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 let _saveT=null;
-function save(){if(!cur)return;cur.updatedAt=Date.now();if(!cur.team)cur.team=teamGet();clearTimeout(_saveT);
+function save(){if(!cur)return;cur.updatedAt=Date.now();cur.updatedBy=userName()||cur.updatedBy||'';if(!cur.team)cur.team=teamGet();clearTimeout(_saveT);
   _saveT=setTimeout(()=>{dbPut(cur).catch(()=>toast('บันทึกไม่สำเร็จ!'));cloudPushCur()},250)}
 
 /* ---------- Cloud sync (Firebase) — แชร์งานสำรวจให้ทีมเห็นร่วมกันสดๆ ---------- */
@@ -284,12 +287,16 @@ const TEAMS=[
   {id:'koktum',     name:'กฟส.กกตูม'}
 ];
 const TEAM_KEY='pea-team';
+function userName(){return localStorage.getItem('pea-user')||''}
+function setUserName(){const n=prompt('ชื่อผู้บันทึก / ผู้สำรวจ (แสดงให้ทีมเห็นว่าใครแก้งาน)',userName());
+  if(n!=null){localStorage.setItem('pea-user',n.trim());toast('ตั้งชื่อผู้บันทึกแล้ว');renderHome()}}
 function teamGet(){return localStorage.getItem(TEAM_KEY)||TEAMS[0].id}
 function teamName(id){const t=TEAMS.find(x=>x.id===(id||teamGet()));return t?t.name:(id||teamGet())}
 function cloudCfg(){return {fb:DEFAULT_FB,team:teamGet()}}
 function cloudSetTeam(id){localStorage.setItem(TEAM_KEY,id);_cloudRemote={};
   if(window.__cloud)window.__cloud.init(cloudCfg());
-  $('#sheets').innerHTML='';toast('ใช้ทีม: '+teamName(id));renderHome()}
+  $('#sheets').innerHTML='';toast('ใช้ทีม: '+teamName(id));renderHome();
+  if(!userName())setTimeout(setUserName,300)}
 function cloudPickTeam(){const c0=teamGet();
   let h=`<div class="sheet-bg" onclick="if(event.target===this)$('#sheets').innerHTML=''"><div class="sheet">
     <div class="sheet-head"><span class="ttl">เลือกทีม / หน่วยงาน</span><button onclick="$('#sheets').innerHTML=''">✕</button></div>
@@ -303,16 +310,16 @@ function cloudOn(){return !!(cloudCfg()&&window.__cloud&&window.__cloud.ready)}
 function cloudStatus(t){const el=$('#cloud-status');if(el)el.textContent=t}
 function cloudStrip(p){const c=JSON.parse(JSON.stringify(p));
   (c.points||[]).forEach(pt=>{pt.photoN=(pt.photos||[]).length;pt.photos=[]});return c}
-function cloudDoc(p){return {id:p.id,name:p.name||'',updatedAt:p.updatedAt||Date.now(),by:(window.__USER||''),json:JSON.stringify(cloudStrip(p))}}
+function cloudDoc(p){return {id:p.id,name:p.name||'',updatedAt:p.updatedAt||Date.now(),by:(p.updatedBy||userName()||''),json:JSON.stringify(cloudStrip(p))}}
 async function cloudPushCur(){if(!cloudOn()||!cur)return;
   if((cur.updatedAt||0)<(_cloudRemote[cur.id]||0))return;
   try{await window.__cloud.push(cur.team||teamGet(),cloudDoc(cur))}catch(e){}}
 async function cloudSyncNow(){if(!cloudOn()){toast('ยังไม่ได้เชื่อม Cloud หรือออฟไลน์อยู่');return}
   const all=await dbAll();const tm=teamGet();let n=0;
   for(const p of all){if((p.team||tm)!==tm)continue;
-    if((p.updatedAt||0)<(_cloudRemote[p.id]||0))continue;
-    try{await window.__cloud.push(tm,cloudDoc(p));n++}catch(e){}}
-  toast('ส่งงานทีม '+teamName(tm)+' ขึ้น Cloud แล้ว ('+n+' งาน)')}
+    if((p.updatedAt||0)>=(_cloudRemote[p.id]||0)){try{await window.__cloud.push(tm,cloudDoc(p));n++}catch(e){}}
+    (p.points||[]).forEach(pt=>{if((pt.photos||[]).length)cloudUploadPointPhotos(p,pt)})}
+  toast('ส่งงาน+รูป ทีม '+teamName(tm)+' ขึ้น Cloud แล้ว ('+n+' งาน)')}
 async function cloudOnSnapshot(list,team){
   if(!Array.isArray(list))return;
   team=team||teamGet();
@@ -468,7 +475,8 @@ async function renderHome(){
     const npl=p.plans?p.plans.length:(p.plan?1:0);
     h+=`<div class="card tap" onclick="openById('${p.id}')"><div class="row">
       <div class="grow"><div class="t1">${esc(p.name)}</div>
-      <div class="t2">${new Date(p.created).toLocaleDateString('th-TH')} · ${np} จุด · ${ni} รายการ${npl?' · '+npl+' ผัง':''}</div></div>
+      <div class="t2">${new Date(p.created).toLocaleDateString('th-TH')} · ${np} จุด · ${ni} รายการ${npl?' · '+npl+' ผัง':''}</div>
+      ${p.updatedAt?`<div class="t2" style="color:var(--indigo)">✎ แก้ล่าสุด ${new Date(p.updatedAt).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${p.updatedBy?' · โดย '+esc(p.updatedBy):''}</div>`:''}</div>
       <button class="delbtn" onclick="event.stopPropagation();delProject('${p.id}')">🗑</button></div></div>`});
   h+=`<button class="btn" onclick="newProject()">+ สร้างงานใหม่</button>
       <button class="btn ghost" onclick="$('#file-restore').click()">นำเข้าไฟล์สำรอง (JSON)</button>
@@ -476,8 +484,10 @@ async function renderHome(){
   h+=`<div class="section-label">ข้อมูลกลาง (Cloud) — แชร์งานสำรวจให้ทีม</div>
     <div class="card"><div class="t1">☁️ ทีม: ${esc(teamName(tm))}</div>
     <div class="t2" id="cloud-status">${window.__cloud&&window.__cloud.ready?(navigator.onLine?'ออนไลน์ · เห็นงานร่วมกันทั้งทีมแบบสด':'ออฟไลน์ — จะซิงก์เมื่อมีเน็ต'):'กำลังเชื่อม Cloud…'}</div>
+    <div class="t2" style="margin-top:3px">ผู้บันทึก: <b>${userName()?esc(userName()):'— ยังไม่ตั้งชื่อ'}</b></div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
       <button class="btn sm amber" onclick="cloudPickTeam()">เปลี่ยนทีม</button>
+      <button class="btn sm ghost" onclick="setUserName()">ตั้งชื่อผู้บันทึก</button>
       <button class="btn sm" onclick="cloudSyncNow()">ซิงก์ตอนนี้</button>
     </div></div>`;
   const sid=sheetIdGet(), cache=readCache();
@@ -930,6 +940,7 @@ function renderPointSheet(){
     ${items||'<div class="empty">ยังไม่มีอุปกรณ์ — กดเพิ่มด้านล่าง</div>'}
     <button class="btn" onclick="openSearch()">+ เพิ่มอุปกรณ์ / ชุด SET</button>
     <div class="section-label">รูปถ่ายหน้างาน (${p.photos.length})</div>
+    ${(p.photoN||0)>p.photos.length?`<button class="btn ghost" onclick="loadCloudPhotos('${p.id}')">⬇ โหลดรูปจากคลาวด์ (${p.photoN} รูป)</button>`:''}
     <div class="photos">${photos}</div>
     <button class="btn amber" onclick="$('#file-photo').click()">📷 ถ่ายรูป / แนบรูป</button>
     <input type="file" id="file-photo" accept="image/*" capture="environment" class="hidden" onchange="addPhoto(this)">
@@ -980,8 +991,21 @@ function resetComps(ix){if(!confirm('คืนไส้ในชุดกลั�
 function addComp(ix){ensureComps(ix);compTarget=ix;openSearch('comp')}
 function swapComp(ix,ci){ensureComps(ix);compTarget=ix;compSwap=ci;openSearch('swapc')}
 async function addPhoto(inp){const f=inp.files[0];if(!f)return;
-  pt().photos.push(await compressImage(f,1280,.72));save();renderPointSheet();toast('แนบรูปแล้ว');inp.value=''}
-function delPhoto(ix){if(!confirm('ลบรูปนี้?'))return;pt().photos.splice(ix,1);save();renderPointSheet()}
+  pt().photos.push(await compressImage(f,1280,.72));save();renderPointSheet();toast('แนบรูปแล้ว'+(cloudOn()?' — กำลังอัปขึ้นคลาวด์':''));inp.value='';
+  cloudUploadPointPhotos(cur,pt())}
+function delPhoto(ix){if(!confirm('ลบรูปนี้?'))return;pt().photos.splice(ix,1);save();renderPointSheet();cloudUploadPointPhotos(cur,pt())}
+function cloudUploadPointPhotos(p,pt){if(!cloudOn()||!p||!pt)return;
+  const team=p.team||teamGet(), pp=p.id+'_'+pt.id, ph=pt.photos||[];
+  ph.forEach((data,i)=>{window.__cloud.phPush(team,p.id+'_'+pt.id+'_'+i,{pp,proj:p.id,pt:pt.id,idx:i,data,updatedAt:Date.now()}).catch(()=>{})});
+  for(let i=ph.length;i<ph.length+8;i++)window.__cloud.phDel(team,p.id+'_'+pt.id+'_'+i).catch(()=>{})}
+async function loadCloudPhotos(ptId){if(!cloudOn()){toast('ต้องออนไลน์เพื่อโหลดรูป');return}
+  const p=cur, pt=cur.points.find(x=>x.id===ptId); if(!pt)return;
+  toast('กำลังโหลดรูป…');
+  try{const arr=await window.__cloud.phGet(p.team||teamGet(),p.id+'_'+pt.id);
+    arr.sort((a,b)=>(a.idx||0)-(b.idx||0));
+    if(arr.length){pt.photos=arr.map(x=>x.data);pt.photoN=pt.photos.length;
+      dbPut(p).catch(()=>{});renderPointSheet();toast('โหลดรูปแล้ว '+arr.length+' รูป')}
+    else toast('ไม่พบรูปในคลาวด์')}catch(e){toast('โหลดรูปไม่สำเร็จ')}}
 function delPointFromSheet(){const p=pt();if(!p)return;
   if(!confirm('ลบ "จุดที่ '+p.no+' — '+p.name+'" และหมุดบนผัง?\nอุปกรณ์ '+p.items.length+' รายการ / รูป '+p.photos.length+' รูป จะถูกลบด้วย'))return;
   if(!confirm('ยืนยันอีกครั้ง — ลบถาวร กู้คืนไม่ได้'))return;
@@ -1233,8 +1257,10 @@ function renderSummary(){
       h+=`<div class="linecard">🌳 บริเวณที่ ${i+1} · <b>${esc(t.density||'-')}</b> · <b>${fmt(t.dist||0)} ม.</b>${pl?' · '+esc(pl.name):''}${t.note?'<br><small>'+esc(t.note)+'</small>':''}</div>`});
   }
   h+=`<div class="section-label" style="font-weight:400;text-transform:none">* แตกชุด SET: ติดตั้ง/รื้อถอน ใช้จำนวนก่อสร้างต่อชุด · นำกลับมาใช้ใหม่ ใช้จำนวนนำกลับมาใช้ใหม่ต่อชุด (ชุดที่แก้ไส้ใน ใช้ค่าที่แก้)</div>
-  <button class="btn" onclick="exportBOM()">⬇ EXPORT สรุปพัสดุ (CSV / Excel)</button>
-  <button class="btn amber" onclick="exportPoints()">⬇ EXPORT รายจุดสำรวจ (CSV)</button>`;
+  <button class="btn" onclick="exportExcel()">⬇ EXPORT Excel แยกชีตต่อแผนก (.xls)</button>
+  <button class="btn ghost" onclick="exportReportPDF()">🖨️ รายงาน PDF ทั้งงาน (พร้อมภาพผัง)</button>
+  <button class="btn ghost" onclick="exportBOM()">⬇ สรุปพัสดุ (CSV)</button>
+  <button class="btn ghost" onclick="exportPoints()">⬇ รายจุดสำรวจ (CSV)</button>`;
   v.innerHTML=h;
 }
 function csvCell(s){s=String(s??'');
@@ -1313,42 +1339,131 @@ function exportPoints(){
   csvDl(rows,'รายจุด_'+cur.name.replace(/\s+/g,'_')+'_'+today()+'.csv');
 }
 /* ---------- Export ผังพร้อมหมุดเป็นรูป / PDF ---------- */
-function buildPlanCanvas(cb){
-  const pl=curPlan(); if(!pl){toast('ยังไม่มีผัง');return}
+function _rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function buildPlanCanvas(cb,plArg){
+  const pl=plArg||curPlan(); if(!pl){toast('ยังไม่มีผัง');cb&&cb(null,null);return}
+  const pid=pl.id;
   const img=new Image();
   img.onload=()=>{
     const W=img.naturalWidth||img.width, H=img.naturalHeight||img.height;
     const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
     const ctx=cv.getContext('2d'); ctx.drawImage(img,0,0,W,H);
-    cur.trees.filter(t=>t.planId===curPlanId).forEach(t=>{
+    cur.trees.filter(t=>t.planId===pid).forEach(t=>{
       ctx.beginPath(); t.pts.forEach((p,i)=>{const x=p[0]*W,y=p[1]*H; i?ctx.lineTo(x,y):ctx.moveTo(x,y)}); ctx.closePath();
       ctx.fillStyle='rgba(60,160,60,.30)'; ctx.fill(); ctx.lineWidth=Math.max(2,W/450); ctx.strokeStyle='#2c7a2c'; ctx.stroke()});
-    cur.lines.filter(l=>l.planId===curPlanId).forEach(l=>{
+    cur.lines.filter(l=>l.planId===pid).forEach(l=>{
       ctx.beginPath(); l.pts.forEach((p,i)=>{const x=p[0]*W,y=p[1]*H; i?ctx.lineTo(x,y):ctx.moveTo(x,y)});
       ctx.lineWidth=Math.max(3,W/300); ctx.setLineDash([W/120,W/200]);
       ctx.strokeStyle=l.st==='both'?'#7b2fbe':(l.st==='rem'?'#e60012':'#185fa5'); ctx.stroke(); ctx.setLineDash([])});
-    const R=Math.max(14,W/55);
-    cur.points.filter(p=>p.x!=null&&p.planId===curPlanId).forEach(p=>{
+    const R=Math.max(14,W/55), lw=Math.max(2,W/450);
+    cur.points.filter(p=>p.x!=null&&p.planId===pid).forEach(p=>{
       const x=p.x*W,y=p.y*H;
       const hasC=p.items.some(i=>i.st==='cons'||i.st==='reu'),hasR=p.items.some(i=>i.st==='rem');
       const color=hasC&&hasR?'#7b2fbe':(hasR?'#e60012':(hasC?'#185fa5':'#f68d1f'));
-      ctx.beginPath(); ctx.moveTo(x-R*0.55,y-R*0.55); ctx.lineTo(x+R*0.55,y-R*0.55); ctx.lineTo(x,y); ctx.closePath(); ctx.fillStyle=color; ctx.fill();
-      ctx.beginPath(); ctx.arc(x,y-R,R,0,2*Math.PI); ctx.fillStyle=color; ctx.fill();
-      ctx.lineWidth=Math.max(2,W/450); ctx.strokeStyle='#fff'; ctx.stroke();
-      ctx.fillStyle='#fff'; ctx.font='900 '+Math.round(R*1.05)+'px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText(String(p.no),x,y-R)});
+      const kind=pointKind(p);
+      if(kind){
+        const cx=x, cy=y-R, s=R*1.65;
+        ctx.beginPath(); ctx.moveTo(cx-s*0.16,cy+s*0.42); ctx.lineTo(cx+s*0.16,cy+s*0.42); ctx.lineTo(cx,cy+s*0.72); ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+        _rr(ctx,cx-s/2,cy-s/2,s,s,s*0.26); ctx.fillStyle=color; ctx.fill(); ctx.lineWidth=lw; ctx.strokeStyle='#fff'; ctx.stroke();
+        ctx.strokeStyle='#fff'; ctx.lineWidth=Math.max(2,s/12); ctx.lineCap='round'; const g=s*0.27;
+        if(kind==='tr'){ctx.beginPath(); ctx.arc(cx-g*0.55,cy,g*0.66,0,2*Math.PI); ctx.stroke(); ctx.beginPath(); ctx.arc(cx+g*0.55,cy,g*0.66,0,2*Math.PI); ctx.stroke();}
+        else if(kind==='cap'){ctx.beginPath(); ctx.moveTo(cx-g,cy); ctx.lineTo(cx-g*0.35,cy); ctx.moveTo(cx+g*0.35,cy); ctx.lineTo(cx+g,cy); ctx.moveTo(cx-g*0.35,cy-g); ctx.lineTo(cx-g*0.35,cy+g); ctx.moveTo(cx+g*0.35,cy-g); ctx.lineTo(cx+g*0.35,cy+g); ctx.stroke();}
+        else{ctx.beginPath(); ctx.moveTo(cx,cy-g); ctx.lineTo(cx,cy+g); ctx.moveTo(cx-g,cy-g*0.5); ctx.lineTo(cx+g,cy-g*0.5); ctx.moveTo(cx-g*0.5,cy+g); ctx.lineTo(cx+g*0.5,cy+g); ctx.stroke();}
+        const bx=cx+s*0.44, by=cy-s*0.44, br=s*0.30;
+        ctx.beginPath(); ctx.arc(bx,by,br,0,2*Math.PI); ctx.fillStyle='#fff'; ctx.fill(); ctx.lineWidth=lw*0.7; ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.stroke();
+        ctx.fillStyle='#111'; ctx.font='900 '+Math.round(br*1.3)+'px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(p.no),bx,by);
+      } else {
+        ctx.beginPath(); ctx.moveTo(x-R*0.55,y-R*0.55); ctx.lineTo(x+R*0.55,y-R*0.55); ctx.lineTo(x,y); ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+        ctx.beginPath(); ctx.arc(x,y-R,R,0,2*Math.PI); ctx.fillStyle=color; ctx.fill();
+        ctx.lineWidth=lw; ctx.strokeStyle='#fff'; ctx.stroke();
+        ctx.fillStyle='#fff'; ctx.font='900 '+Math.round(R*1.05)+'px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(String(p.no),x,y-R);
+      }
+    });
     cb(cv,pl);
   };
-  img.onerror=()=>toast('โหลดภาพผังไม่สำเร็จ');
+  img.onerror=()=>{toast('โหลดภาพผังไม่สำเร็จ');cb&&cb(null,pl)};
   img.src=pl.img;
 }
+function planCanvasURL(pl){return new Promise(res=>{buildPlanCanvas(cv=>res(cv?cv.toDataURL('image/jpeg',.85):null),pl)})}
 function exportPlanImage(){toast('กำลังสร้างรูปผัง…');
-  buildPlanCanvas((cv,pl)=>cv.toBlob(b=>{dl(b,'ผัง_'+((pl.name||'plan')+'_'+cur.name).replace(/\s+/g,'_')+'.png');toast('บันทึกรูปผังแล้ว')},'image/png'))}
+  buildPlanCanvas((cv,pl)=>{if(!cv)return;cv.toBlob(b=>{dl(b,'ผัง_'+((pl.name||'plan')+'_'+cur.name).replace(/\s+/g,'_')+'.png');toast('บันทึกรูปผังแล้ว')},'image/png')})}
 function printPlanImage(){toast('กำลังเตรียมพิมพ์…');
-  buildPlanCanvas((cv,pl)=>{const url=cv.toDataURL('image/jpeg',.9);
+  buildPlanCanvas((cv,pl)=>{if(!cv)return;const url=cv.toDataURL('image/jpeg',.9);
     const w=window.open('','_blank'); if(!w){toast('เบราว์เซอร์บล็อกหน้าต่างใหม่ — อนุญาต popup ก่อน');return}
     w.document.write('<html><head><title>'+esc(pl.name||'ผัง')+'</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>@media print{@page{margin:8mm}}body{margin:0;padding:10px;text-align:center;font-family:sans-serif}h3{font-size:15px;margin:6px 0}img{max-width:100%;height:auto}</style></head><body><h3>'+esc(cur.name)+' — '+esc(pl.name||'')+'</h3><img src="'+url+'" onload="setTimeout(function(){window.focus();window.print()},250)"></body></html>');
     w.document.close()})}
+/* ---------- Export Excel (.xls หลายชีต) ---------- */
+function _xx(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function _xc(v,num){return '<Cell><Data ss:Type="'+(num?'Number':'String')+'">'+_xx(v)+'</Data></Cell>'}
+function _xh(v){return '<Cell ss:StyleID="h"><Data ss:Type="String">'+_xx(v)+'</Data></Cell>'}
+function _xr(s){return '<Row>'+s+'</Row>'}
+function _xsn(n){return String(n).replace(/[\[\]\*\?\/\\:]/g,' ').slice(0,31)}
+function exportExcel(){
+  const {set}=aggregate(); const SV=Object.values(set); let body='';
+  BASE_DEPTS.forEach(d=>{
+    const items=SV.filter(r=>r.dept===d&&(r.cons||r.rem||r.reu)).sort((a,b)=>a.n.localeCompare(b.n));
+    if(!items.length)return;
+    let rows=_xr(_xh('ประเภท')+_xh('รหัส')+_xh('ชื่อ')+_xh('หน่วย')+_xh('ติดตั้ง')+_xh('รื้อถอน')+_xh('นำกลับใช้ใหม่'));
+    items.forEach(r=>{const code=String(r.code||'').startsWith('c:')?'':r.code;
+      rows+=_xr(_xc(r.t==='s'?'ชุด SET':(r.t==='c'?'กำหนดเอง':'พัสดุ'))+_xc(code)+_xc(r.n)+_xc(r.u)+_xc(r.cons||0,1)+_xc(r.rem||0,1)+_xc(r.reu||0,1))});
+    body+='<Worksheet ss:Name="'+_xsn('แผนก'+d)+'"><Table>'+rows+'</Table></Worksheet>'});
+  if(cur.lines.length){let rows=_xr(_xh('ผัง')+_xh('ชนิดสาย')+_xh('รหัสพัสดุ')+_xh('จำนวนเส้น')+_xh('ระยะทาง(ม.)')+_xh('ใช้สายรวม(ม.)')+_xh('แผนก')+_xh('สถานะ'));
+    cur.lines.forEach(l=>{const pl=cur.plans.find(x=>x.id===l.planId);
+      rows+=_xr(_xc(pl?pl.name:'-')+_xc(l.wireName)+_xc(l.wireCode||'')+_xc(l.phases,1)+_xc(l.dist,1)+_xc(l.dist*l.phases,1)+_xc('แผนก'+l.dept)+_xc(l.st==='both'?'ติดตั้ง+รื้อถอน':STL[l.st]))});
+    body+='<Worksheet ss:Name="พาดสาย"><Table>'+rows+'</Table></Worksheet>'}
+  if(cur.trees.length){let rows=_xr(_xh('ผัง')+_xh('บริเวณที่')+_xh('ความหนาแน่น')+_xh('ระยะทาง(ม.)')+_xh('หมายเหตุ'));
+    cur.trees.forEach((t,i)=>{const pl=cur.plans.find(x=>x.id===t.planId);
+      rows+=_xr(_xc(pl?pl.name:'-')+_xc(i+1,1)+_xc(t.density||'')+_xc(t.dist||0,1)+_xc(t.note||''))});
+    body+='<Worksheet ss:Name="ตัดต้นไม้"><Table>'+rows+'</Table></Worksheet>'}
+  if(!body){toast('ยังไม่มีข้อมูลให้ส่งออก');return}
+  const xml='<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n'+
+    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
+    '<Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#D9E1F2" ss:Pattern="Solid"/></Style></Styles>'+body+'</Workbook>';
+  dl(new Blob(['﻿'+xml],{type:'application/vnd.ms-excel'}),'BOM_'+cur.name.replace(/\s+/g,'_')+'_'+today()+'.xls');
+  toast('บันทึก Excel แล้ว (เปิดด้วย Excel — ถ้าถามรูปแบบไฟล์ กด Yes/ใช่)')}
+/* ---------- รายงาน PDF ทั้งงาน ---------- */
+async function exportReportPDF(){
+  toast('กำลังสร้างรายงาน…');
+  const {set}=aggregate(); const SV=Object.values(set);
+  let nTr=0,nCap=0,nPole=0;
+  cur.points.forEach(p=>{const k=new Set();(p.items||[]).forEach(it=>{const a=n=>{const x=_kindOf(n);if(x)k.add(x)};a(it.name);if(it.t==='s')compsOf(it).forEach(c=>a(matInfo(c[0]).n))});if(k.has('tr'))nTr++;if(k.has('cap'))nCap++;if(k.has('pole'))nPole++});
+  let wCons=0,wRem=0;cur.lines.forEach(l=>{const d=l.dist||0;if(l.st==='cons'||l.st==='both')wCons+=d*l.phases;if(l.st==='rem')wRem+=d*l.phases;if(l.st==='both')wRem+=d*(l.remPhases||l.phases)});
+  const treeDist=cur.trees.reduce((s,t)=>s+(t.dist||0),0);
+  const nDone=cur.points.filter(p=>p.done).length;
+  const planImgs=[];for(const pl of cur.plans){const u=await planCanvasURL(pl);if(u)planImgs.push({name:pl.name,url:u})}
+  const stat=(v,l)=>`<div class="st"><div class="sv">${v}</div><div class="sl">${l}</div></div>`;
+  let bom='';
+  BASE_DEPTS.forEach(d=>{const items=SV.filter(r=>r.dept===d&&(r.cons||r.rem||r.reu)).sort((a,b)=>a.n.localeCompare(b.n));
+    if(!items.length)return;
+    bom+=`<h3>แผนก${esc(d)}</h3><table><tr><th>รหัส</th><th>รายการ</th><th>หน่วย</th><th>ติดตั้ง</th><th>รื้อถอน</th><th>นำกลับใช้ใหม่</th></tr>`;
+    items.forEach(r=>{const code=String(r.code||'').startsWith('c:')?'':r.code;
+      bom+=`<tr><td>${esc(code)}</td><td>${esc(r.n)}</td><td>${esc(r.u)}</td><td class="n">${r.cons?fmt(r.cons):'-'}</td><td class="n">${r.rem?fmt(r.rem):'-'}</td><td class="n">${r.reu?fmt(r.reu):'-'}</td></tr>`});
+    bom+='</table>'});
+  if(cur.lines.length){bom+='<h3>พาดสาย</h3><table><tr><th>ชนิดสาย</th><th>เฟส</th><th>ระยะ(ม.)</th><th>ใช้สายรวม(ม.)</th><th>แผนก</th><th>สถานะ</th></tr>';
+    cur.lines.forEach(l=>{bom+=`<tr><td>${esc(l.wireName)}</td><td class="n">${l.phases}</td><td class="n">${fmt(l.dist)}</td><td class="n">${fmt(l.dist*l.phases)}</td><td>${esc(l.dept)}</td><td>${l.st==='both'?'ติดตั้ง+รื้อ':STL[l.st]}</td></tr>`});bom+='</table>'}
+  if(cur.trees.length){bom+='<h3>ตัดต้นไม้ (รวม '+fmt(treeDist)+' ม.)</h3><table><tr><th>บริเวณ</th><th>ความหนาแน่น</th><th>ระยะ(ม.)</th><th>หมายเหตุ</th></tr>';
+    cur.trees.forEach((t,i)=>{bom+=`<tr><td class="n">${i+1}</td><td>${esc(t.density||'-')}</td><td class="n">${fmt(t.dist||0)}</td><td>${esc(t.note||'')}</td></tr>`});bom+='</table>'}
+  let pts='<h3>รายจุดสำรวจ</h3>';
+  [...cur.points].sort((a,b)=>a.no-b.no).forEach(p=>{
+    pts+=`<div class="pt"><b>📍 ${p.no}. ${esc(p.name)}</b>${p.lat?' · '+p.lat+','+p.lng:''}${p.done?' · ✓ตรวจแล้ว':''}<br>`;
+    pts+=p.items.length?p.items.map(i=>'• ['+esc((i.dept||'แรงสูง'))+'] '+esc(i.name)+' ×'+fmt(i.qty)+' ('+STL[i.st]+')').join('<br>'):'<i>ยังไม่มีอุปกรณ์</i>';
+    pts+='</div>'});
+  let plansHtml='';planImgs.forEach(pi=>{plansHtml+=`<div class="plan"><h3>ผัง: ${esc(pi.name||'')}</h3><img src="${pi.url}"></div>`});
+  const css=`@page{margin:10mm} body{font-family:'Sarabun','Noto Sans Thai',sans-serif;color:#1a1f33;margin:0;padding:14px;font-size:12px}
+    h1{font-size:20px;margin:0 0 2px} h2{font-size:13px;color:#3d4f97;font-weight:700;margin:2px 0 10px}
+    h3{font-size:13px;background:#eef1f8;padding:6px 8px;border-left:3px solid #3d4f97;margin:14px 0 6px}
+    table{width:100%;border-collapse:collapse;margin-bottom:8px} th{background:#3d4f97;color:#fff;font-size:11px;padding:4px 6px;text-align:left}
+    td{border-bottom:1px solid #e3e7f1;padding:4px 6px;font-size:11px} td.n{text-align:right}
+    .stats{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0} .st{border:1px solid #e3e7f1;border-radius:8px;padding:6px 12px;text-align:center}
+    .sv{font-size:18px;font-weight:800;color:#3d4f97} .sl{font-size:10px;color:#666}
+    .pt{border:1px solid #e3e7f1;border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:11px}
+    .plan{page-break-inside:avoid;margin-top:10px} .plan img{max-width:100%;border:1px solid #ccc}
+    h3,table,.pt{page-break-inside:avoid}`;
+  const cover=`<h1>${esc(cur.name)}</h1><h2>ทีม ${esc(teamName(cur.team||teamGet()))} · วันที่ ${new Date().toLocaleDateString('th-TH')}${cur.updatedBy?' · ผู้บันทึก '+esc(cur.updatedBy):''}</h2>
+    <div class="stats">${stat(cur.points.length,'จุดสำรวจ')}${stat(nDone+'/'+cur.points.length,'ตรวจแล้ว')}${stat(nTr,'หม้อแปลง')}${stat(nPole,'เสาไฟ')}${stat(nCap,'คาปาฯ')}${stat(fmt(wCons),'สายติดตั้ง(ม.)')}${stat(fmt(wRem),'สายรื้อ(ม.)')}${stat(cur.trees.length,'ตัดต้นไม้')}</div>`;
+  const w=window.open('','_blank');if(!w){toast('เบราว์เซอร์บล็อก popup — อนุญาตก่อน');return}
+  w.document.write(`<html><head><meta charset="utf-8"><title>รายงาน ${esc(cur.name)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body>${cover}${bom}${pts}${plansHtml}<script>setTimeout(function(){window.focus();window.print()},400)<\/script></body></html>`);
+  w.document.close();toast('เปิดหน้ารายงาน — เลือก "บันทึกเป็น PDF" ตอนพิมพ์')}
 
 /* ---------- Init ---------- */
 (async function(){
@@ -1368,7 +1483,7 @@ function printPlanImage(){toast('กำลังเตรียมพิมพ�
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 const C={ready:false,db:null,team:'main',unsub:null};
 C.init=function(cfg){
   try{
@@ -1383,6 +1498,10 @@ C.init=function(cfg){
 };
 C.push=function(team,o){if(!C.ready)return Promise.resolve();return setDoc(doc(C.db,'pea_'+(team||C.team),o.id),o);};
 C.del=function(team,id){if(!C.ready)return Promise.resolve();return deleteDoc(doc(C.db,'pea_'+(team||C.team),id));};
+C.phPush=function(team,id,o){if(!C.ready)return Promise.resolve();return setDoc(doc(C.db,'pea_'+(team||C.team)+'_ph',id),o);};
+C.phDel=function(team,id){if(!C.ready)return Promise.resolve();return deleteDoc(doc(C.db,'pea_'+(team||C.team)+'_ph',id));};
+C.phGet=function(team,pp){if(!C.ready)return Promise.resolve([]);
+  return getDocs(query(collection(C.db,'pea_'+(team||C.team)+'_ph'),where('pp','==',pp))).then(s=>{const a=[];s.forEach(d=>a.push(d.data()));return a;});};
 window.__cloud=C;
 try{const c=(window.cloudCfg&&window.cloudCfg());if(c)C.init(c);}catch(e){}
 </script>
