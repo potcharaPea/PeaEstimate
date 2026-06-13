@@ -262,7 +262,7 @@ async function dbPut(p){const d=await db();return new Promise((res,rej)=>{const 
 async function dbAll(){const d=await db();return new Promise((res,rej)=>{const r=d.transaction('projects').objectStore('projects').getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)})}
 async function dbDel(id){const d=await db();return new Promise((res,rej)=>{const t=d.transaction('projects','readwrite');t.objectStore('projects').delete(id);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
 let _saveT=null;
-function save(){if(!cur)return;cur.updatedAt=Date.now();clearTimeout(_saveT);
+function save(){if(!cur)return;cur.updatedAt=Date.now();if(!cur.team)cur.team=teamGet();clearTimeout(_saveT);
   _saveT=setTimeout(()=>{dbPut(cur).catch(()=>toast('บันทึกไม่สำเร็จ!'));cloudPushCur()},250)}
 
 /* ---------- Cloud sync (Firebase) — แชร์งานสำรวจให้ทีมเห็นร่วมกันสดๆ ---------- */
@@ -276,9 +276,28 @@ const DEFAULT_FB={
   messagingSenderId:"342200599260",
   appId:"1:342200599260:web:d37a89d94630114a6f6a19"
 };
-const DEFAULT_TEAM='main';
-function cloudCfgRaw(){try{return JSON.parse(localStorage.getItem(CLOUD_KEY)||'null')}catch(e){return null}}
-function cloudCfg(){return cloudCfgRaw()||{fb:DEFAULT_FB,team:DEFAULT_TEAM,builtin:true}}
+const TEAMS=[
+  {id:'ppr-kch',    name:'ผปร.คช.'},
+  {id:'pbk-kch',    name:'ผบค.คช.'},
+  {id:'nongsung',   name:'กฟส.หนองสูง'},
+  {id:'donghluang', name:'กฟส.ดงหลวง'},
+  {id:'koktum',     name:'กฟส.กกตูม'}
+];
+const TEAM_KEY='pea-team';
+function teamGet(){return localStorage.getItem(TEAM_KEY)||TEAMS[0].id}
+function teamName(id){const t=TEAMS.find(x=>x.id===(id||teamGet()));return t?t.name:(id||teamGet())}
+function cloudCfg(){return {fb:DEFAULT_FB,team:teamGet()}}
+function cloudSetTeam(id){localStorage.setItem(TEAM_KEY,id);_cloudRemote={};
+  if(window.__cloud)window.__cloud.init(cloudCfg());
+  $('#sheets').innerHTML='';toast('ใช้ทีม: '+teamName(id));renderHome()}
+function cloudPickTeam(){const c0=teamGet();
+  let h=`<div class="sheet-bg" onclick="if(event.target===this)$('#sheets').innerHTML=''"><div class="sheet">
+    <div class="sheet-head"><span class="ttl">เลือกทีม / หน่วยงาน</span><button onclick="$('#sheets').innerHTML=''">✕</button></div>
+    <div class="section-label" style="text-transform:none;font-weight:400">งานของแต่ละทีมแยกกัน ไม่ปนกัน · เลือกทีมของคุณ (เลือกครั้งเดียว เครื่องจำไว้)</div>`;
+  TEAMS.forEach(t=>{h+=`<div class="card tap" onclick="cloudSetTeam('${t.id}')"><div class="row"><div class="grow">
+    <div class="t1">${t.id===c0?'✅ ':'☁️ '}${esc(t.name)}</div>
+    <div class="t2">${t.id===c0?'ทีมที่ใช้อยู่ตอนนี้':'แตะเพื่อสลับมาทีมนี้'}</div></div></div></div>`});
+  h+=`</div></div>`;$('#sheets').innerHTML=h}
 function cloudCur(){return cur}
 function cloudOn(){return !!(cloudCfg()&&window.__cloud&&window.__cloud.ready)}
 function cloudStatus(t){const el=$('#cloud-status');if(el)el.textContent=t}
@@ -287,19 +306,21 @@ function cloudStrip(p){const c=JSON.parse(JSON.stringify(p));
 function cloudDoc(p){return {id:p.id,name:p.name||'',updatedAt:p.updatedAt||Date.now(),by:(window.__USER||''),json:JSON.stringify(cloudStrip(p))}}
 async function cloudPushCur(){if(!cloudOn()||!cur)return;
   if((cur.updatedAt||0)<(_cloudRemote[cur.id]||0))return;
-  try{await window.__cloud.push(cloudDoc(cur))}catch(e){}}
+  try{await window.__cloud.push(cur.team||teamGet(),cloudDoc(cur))}catch(e){}}
 async function cloudSyncNow(){if(!cloudOn()){toast('ยังไม่ได้เชื่อม Cloud หรือออฟไลน์อยู่');return}
-  const all=await dbAll();let n=0;
-  for(const p of all){if((p.updatedAt||0)<(_cloudRemote[p.id]||0))continue;
-    try{await window.__cloud.push(cloudDoc(p));n++}catch(e){}}
-  toast('ส่งงานขึ้น Cloud แล้ว ('+n+' งาน)')}
-async function cloudOnSnapshot(list){
+  const all=await dbAll();const tm=teamGet();let n=0;
+  for(const p of all){if((p.team||tm)!==tm)continue;
+    if((p.updatedAt||0)<(_cloudRemote[p.id]||0))continue;
+    try{await window.__cloud.push(tm,cloudDoc(p));n++}catch(e){}}
+  toast('ส่งงานทีม '+teamName(tm)+' ขึ้น Cloud แล้ว ('+n+' งาน)')}
+async function cloudOnSnapshot(list,team){
   if(!Array.isArray(list))return;
+  team=team||teamGet();
   const localAll=await dbAll();const byId={};localAll.forEach(p=>byId[p.id]=p);
   let changed=false;
   for(const d of list){if(!d||!d.json)continue;
     let r;try{r=JSON.parse(d.json)}catch(e){continue}
-    if(!r.id)r.id=d.id;
+    if(!r.id)r.id=d.id;r.team=team;
     const ru=d.updatedAt||r.updatedAt||0;_cloudRemote[r.id]=ru;
     const loc=byId[r.id];const lu=loc?(loc.updatedAt||0):-1;
     if(ru>lu){r.updatedAt=ru;
@@ -438,9 +459,11 @@ function showTab(t){['plan','points','summary'].forEach(v=>{$('#view-'+v).classL
 
 /* ---------- Home ---------- */
 async function renderHome(){
-  const list=await dbAll(); list.sort((a,b)=>b.created-a.created);
-  let h='<div class="section-label">งานสำรวจของฉัน</div>';
-  if(!list.length) h+='<div class="empty"><div class="big">⚡</div>ยังไม่มีงานสำรวจ<br>กด "สร้างงานใหม่" เพื่อเริ่มต้น</div>';
+  const tm=teamGet();
+  const all=await dbAll(); all.sort((a,b)=>b.created-a.created);
+  const list=all.filter(p=>(p.team||tm)===tm);
+  let h='<div class="section-label">งานสำรวจ — ทีม '+esc(teamName(tm))+'</div>';
+  if(!list.length) h+='<div class="empty"><div class="big">⚡</div>ทีมนี้ยังไม่มีงานสำรวจ<br>กด "สร้างงานใหม่" เพื่อเริ่มต้น</div>';
   list.forEach(p=>{const np=p.points.length,ni=p.points.reduce((s,pt)=>s+pt.items.length,0);
     const npl=p.plans?p.plans.length:(p.plan?1:0);
     h+=`<div class="card tap" onclick="openById('${p.id}')"><div class="row">
@@ -450,14 +473,12 @@ async function renderHome(){
   h+=`<button class="btn" onclick="newProject()">+ สร้างงานใหม่</button>
       <button class="btn ghost" onclick="$('#file-restore').click()">นำเข้าไฟล์สำรอง (JSON)</button>
       <input type="file" id="file-restore" accept=".json" class="hidden" onchange="restoreBackup(this)">`;
-  const cc=cloudCfg(), ov=cloudCfgRaw();
   h+=`<div class="section-label">ข้อมูลกลาง (Cloud) — แชร์งานสำรวจให้ทีม</div>
-    <div class="card"><div class="t1">☁️ ระบบกลาง (Firebase)</div>
-    <div class="t2" id="cloud-status">เชื่อมแล้ว · ทีม "${esc(cc.team||'main')}"${ov?' (กำหนดเอง)':''} · ${window.__cloud&&window.__cloud.ready?(navigator.onLine?'ออนไลน์ พร้อมซิงก์':'ออฟไลน์ — จะซิงก์เมื่อมีเน็ต'):'กำลังเชื่อม…'}</div>
+    <div class="card"><div class="t1">☁️ ทีม: ${esc(teamName(tm))}</div>
+    <div class="t2" id="cloud-status">${window.__cloud&&window.__cloud.ready?(navigator.onLine?'ออนไลน์ · เห็นงานร่วมกันทั้งทีมแบบสด':'ออฟไลน์ — จะซิงก์เมื่อมีเน็ต'):'กำลังเชื่อม Cloud…'}</div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <button class="btn sm amber" onclick="cloudSetup()">เปลี่ยนทีม / การเชื่อมต่อ</button>
+      <button class="btn sm amber" onclick="cloudPickTeam()">เปลี่ยนทีม</button>
       <button class="btn sm" onclick="cloudSyncNow()">ซิงก์ตอนนี้</button>
-      ${ov?'<button class="btn sm ghost" onclick="cloudUnlink()">กลับเป็นค่าเริ่มต้น</button>':''}
     </div></div>`;
   const sid=sheetIdGet(), cache=readCache();
   h+=`<div class="section-label">แหล่งข้อมูลอุปกรณ์ (แคตตาล็อก / ชุด Set)</div>
@@ -474,11 +495,12 @@ async function renderHome(){
 async function openById(id){const list=await dbAll();const p=list.find(x=>x.id===id);if(p)openProject(p)}
 function newProject(){
   const name=prompt('ชื่องาน (เช่น ปรับปรุงไลน์ บ้านหนองแวง)');if(!name)return;
-  cur={id:uid(),name:name.trim(),created:Date.now(),plan:null,points:[]};
-  dbPut(cur).then(()=>openProject(cur));
+  cur={id:uid(),name:name.trim(),created:Date.now(),plan:null,points:[],team:teamGet()};
+  dbPut(cur).then(()=>{cloudPushCur();openProject(cur)});
 }
 async function delProject(id){if(!confirm('ลบงานนี้ทั้งหมด? ข้อมูลจุดสำรวจและรูปจะหายถาวร'+(cloudOn()?'\n(จะลบออกจาก Cloud ของทีมด้วย)':'')))return;
-  await dbDel(id);if(cloudOn()){try{await window.__cloud.del(id)}catch(e){}}renderHome()}
+  const _p=(await dbAll()).find(x=>x.id===id);
+  await dbDel(id);if(cloudOn()){try{await window.__cloud.del((_p&&_p.team)||teamGet(),id)}catch(e){}}renderHome()}
 async function restoreBackup(inp){const f=inp.files[0];if(!f)return;
   try{const p=JSON.parse(await f.text());
     if(!p.points||!p.name)throw 0; p.id=uid();
@@ -1335,6 +1357,7 @@ function printPlanImage(){toast('กำลังเตรียมพิมพ�
   $('#loadmask').remove();
   applyTheme(document.documentElement.classList.contains('dark')?'dark':'light');
   goHome();
+  if(!localStorage.getItem(TEAM_KEY))setTimeout(cloudPickTeam,500);
   const c0=readCache();
   if(c0)$('#statusbar').textContent='ข้อมูลจากชีต · ซิงก์ล่าสุด '+new Date(c0.ts).toLocaleString('th-TH');
   if(sheetIdGet())setTimeout(()=>syncSheet(false),800);
@@ -1354,12 +1377,12 @@ C.init=function(cfg){
     C.db=getFirestore(app); C.team=(cfg.team||'main'); C.ready=true;
     const col=collection(C.db,'pea_'+C.team);
     C.unsub=onSnapshot(col,snap=>{const list=[];snap.forEach(d=>list.push(d.data()));
-      if(window.cloudOnSnapshot)window.cloudOnSnapshot(list);},
+      if(window.cloudOnSnapshot)window.cloudOnSnapshot(list,C.team);},
       err=>{if(window.cloudStatus)window.cloudStatus('เชื่อม Cloud ไม่สำเร็จ: '+(err&&err.code||err));});
   }catch(e){C.ready=false;if(window.cloudStatus)window.cloudStatus('ตั้งค่า Cloud ผิดพลาด — ตรวจ config');}
 };
-C.push=function(o){if(!C.ready)return Promise.resolve();return setDoc(doc(C.db,'pea_'+C.team,o.id),o);};
-C.del=function(id){if(!C.ready)return Promise.resolve();return deleteDoc(doc(C.db,'pea_'+C.team,id));};
+C.push=function(team,o){if(!C.ready)return Promise.resolve();return setDoc(doc(C.db,'pea_'+(team||C.team),o.id),o);};
+C.del=function(team,id){if(!C.ready)return Promise.resolve();return deleteDoc(doc(C.db,'pea_'+(team||C.team),id));};
 window.__cloud=C;
 try{const c=(window.cloudCfg&&window.cloudCfg());if(c)C.init(c);}catch(e){}
 </script>
