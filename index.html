@@ -268,7 +268,17 @@ function save(){if(!cur)return;cur.updatedAt=Date.now();clearTimeout(_saveT);
 /* ---------- Cloud sync (Firebase) — แชร์งานสำรวจให้ทีมเห็นร่วมกันสดๆ ---------- */
 const CLOUD_KEY='pea-cloud-cfg';
 let _cloudRemote={};
-function cloudCfg(){try{return JSON.parse(localStorage.getItem(CLOUD_KEY)||'null')}catch(e){return null}}
+const DEFAULT_FB={
+  apiKey:"AIzaSyC8iUuuwmhl-jaoSlPSZ6Lz0ssnCc_P9EQ",
+  authDomain:"estimate-pea.firebaseapp.com",
+  projectId:"estimate-pea",
+  storageBucket:"estimate-pea.firebasestorage.app",
+  messagingSenderId:"342200599260",
+  appId:"1:342200599260:web:d37a89d94630114a6f6a19"
+};
+const DEFAULT_TEAM='main';
+function cloudCfgRaw(){try{return JSON.parse(localStorage.getItem(CLOUD_KEY)||'null')}catch(e){return null}}
+function cloudCfg(){return cloudCfgRaw()||{fb:DEFAULT_FB,team:DEFAULT_TEAM,builtin:true}}
 function cloudCur(){return cur}
 function cloudOn(){return !!(cloudCfg()&&window.__cloud&&window.__cloud.ready)}
 function cloudStatus(t){const el=$('#cloud-status');if(el)el.textContent=t}
@@ -320,8 +330,8 @@ function cloudSetup(){const c0=cloudCfg();
   toast('บันทึกแล้ว — กำลังเชื่อม Cloud…');
   if(window.__cloud)window.__cloud.init({fb,team});else setTimeout(()=>location.reload(),600);
   renderHome()}
-function cloudUnlink(){if(!confirm('ยกเลิกการเชื่อม Cloud? ข้อมูลในเครื่องยังอยู่ครบ'))return;
-  localStorage.removeItem(CLOUD_KEY);toast('ยกเลิกการเชื่อมแล้ว');setTimeout(()=>location.reload(),500)}
+function cloudUnlink(){if(!confirm('กลับไปใช้ทีมเริ่มต้น (main) ที่ฝังมากับแอป? ข้อมูลในเครื่องยังอยู่ครบ'))return;
+  localStorage.removeItem(CLOUD_KEY);toast('กลับเป็นค่าเริ่มต้นแล้ว');setTimeout(()=>location.reload(),500)}
 
 /* ---------- Data load ---------- */
 function readCache(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');
@@ -440,13 +450,14 @@ async function renderHome(){
   h+=`<button class="btn" onclick="newProject()">+ สร้างงานใหม่</button>
       <button class="btn ghost" onclick="$('#file-restore').click()">นำเข้าไฟล์สำรอง (JSON)</button>
       <input type="file" id="file-restore" accept=".json" class="hidden" onchange="restoreBackup(this)">`;
-  const cc=cloudCfg();
+  const cc=cloudCfg(), ov=cloudCfgRaw();
   h+=`<div class="section-label">ข้อมูลกลาง (Cloud) — แชร์งานสำรวจให้ทีม</div>
     <div class="card"><div class="t1">☁️ ระบบกลาง (Firebase)</div>
-    <div class="t2" id="cloud-status">${cc?('เชื่อมแล้ว · ทีม "'+esc(cc.team||'main')+'" · '+(window.__cloud&&window.__cloud.ready?(navigator.onLine?'ออนไลน์ พร้อมซิงก์':'ออฟไลน์ — จะซิงก์เมื่อมีเน็ต'):'กำลังเชื่อม…')):'ยังไม่ตั้งค่า — งานสำรวจเก็บเฉพาะในเครื่องนี้ คนอื่นยังไม่เห็น'}</div>
+    <div class="t2" id="cloud-status">เชื่อมแล้ว · ทีม "${esc(cc.team||'main')}"${ov?' (กำหนดเอง)':''} · ${window.__cloud&&window.__cloud.ready?(navigator.onLine?'ออนไลน์ พร้อมซิงก์':'ออฟไลน์ — จะซิงก์เมื่อมีเน็ต'):'กำลังเชื่อม…'}</div>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-      <button class="btn sm amber" onclick="cloudSetup()">${cc?'แก้ไขการเชื่อมต่อ':'ตั้งค่า Cloud'}</button>
-      ${cc?'<button class="btn sm" onclick="cloudSyncNow()">ซิงก์ตอนนี้</button><button class="btn sm ghost" onclick="cloudUnlink()">ยกเลิกเชื่อม</button>':''}
+      <button class="btn sm amber" onclick="cloudSetup()">เปลี่ยนทีม / การเชื่อมต่อ</button>
+      <button class="btn sm" onclick="cloudSyncNow()">ซิงก์ตอนนี้</button>
+      ${ov?'<button class="btn sm ghost" onclick="cloudUnlink()">กลับเป็นค่าเริ่มต้น</button>':''}
     </div></div>`;
   const sid=sheetIdGet(), cache=readCache();
   h+=`<div class="section-label">แหล่งข้อมูลอุปกรณ์ (แคตตาล็อก / ชุด Set)</div>
@@ -1350,7 +1361,7 @@ C.init=function(cfg){
 C.push=function(o){if(!C.ready)return Promise.resolve();return setDoc(doc(C.db,'pea_'+C.team,o.id),o);};
 C.del=function(id){if(!C.ready)return Promise.resolve();return deleteDoc(doc(C.db,'pea_'+C.team,id));};
 window.__cloud=C;
-try{const raw=localStorage.getItem('pea-cloud-cfg');if(raw)C.init(JSON.parse(raw));}catch(e){}
+try{const c=(window.cloudCfg&&window.cloudCfg());if(c)C.init(c);}catch(e){}
 </script>
 </body>
 </html>
