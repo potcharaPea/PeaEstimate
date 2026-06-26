@@ -653,7 +653,7 @@ function applyZoom(){const el=$('#planinner');if(!el)return;
   box.classList.toggle('grab',planScale>1&&!planMode)}
 // ซูมโดยตรึงจุดใต้เคอร์เซอร์ (vx,vy = ตำแหน่งในกรอบผัง)
 function zoomTo(ns,vx,vy){const box=$('#planscroll');if(!box)return;
-  ns=Math.min(4,Math.max(1,Math.round(ns*10)/10)); if(ns===planScale)return;
+  ns=Math.min(4,Math.max(1,Math.round(ns*100)/100)); if(ns===planScale)return;
   const fx=(box.scrollLeft+vx)/(box.scrollWidth||1), fy=(box.scrollTop+vy)/(box.scrollHeight||1);
   planScale=ns; applyZoom();
   box.scrollLeft=fx*box.scrollWidth-vx; box.scrollTop=fy*box.scrollHeight-vy}
@@ -674,9 +674,27 @@ function planDragMove(e){if(!_pan)return; const box=$('#planscroll');if(!box)ret
   if(Math.abs(dx)+Math.abs(dy)>3)_panMoved=true;
   box.scrollLeft=_pan.sl-dx; box.scrollTop=_pan.st-dy}
 function planDragUp(){const box=$('#planscroll'); if(box)box.classList.remove('grabbing'); _pan=null}
+let _pinch=null;
+function _touchDist(a,b){return Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY)}
+function planTouchStart(e){
+  if(e.touches.length===2){const box=$('#planscroll');if(!box)return;
+    const r=box.getBoundingClientRect(),t1=e.touches[0],t2=e.touches[1];
+    _pinch={d0:_touchDist(t1,t2),s0:planScale,
+      cx:(t1.clientX+t2.clientX)/2-r.left, cy:(t1.clientY+t2.clientY)/2-r.top};
+    _pan=null; e.preventDefault()}}
+function planTouchMove(e){
+  if(_pinch&&e.touches.length===2){e.preventDefault();
+    const t1=e.touches[0],t2=e.touches[1],d=_touchDist(t1,t2);
+    if(_pinch.d0>0)zoomTo(_pinch.s0*d/_pinch.d0,_pinch.cx,_pinch.cy)}}
+function planTouchEnd(e){if(!e.touches||e.touches.length<2)_pinch=null}
 function bindPlanGestures(){const box=$('#planscroll');if(!box)return;
   box.addEventListener('wheel',planWheel,{passive:false});
   box.addEventListener('mousedown',planDragDown);
+  box.addEventListener('touchstart',planTouchStart,{passive:false});
+  box.addEventListener('touchmove',planTouchMove,{passive:false});
+  box.addEventListener('touchend',planTouchEnd);
+  box.addEventListener('touchcancel',planTouchEnd);
+  box.addEventListener('gesturestart',e=>e.preventDefault());
   box.addEventListener('click',e=>{if(_panMoved){_panMoved=false;e.stopPropagation();e.preventDefault()}},true);
   if(!_gestBound){document.addEventListener('mousemove',planDragMove);document.addEventListener('mouseup',planDragUp);_gestBound=true}}
 function planTap(e){
