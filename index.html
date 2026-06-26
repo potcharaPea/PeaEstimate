@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3d4f97">
 <title>Pea Easy Estimation</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +16,7 @@
 /* ===== ธีม Arc Raiders — ไซไฟ-เรโทร (อำพันทอง + เทียล) : โหมดสว่าง ===== */
 :root{
   --canvas:#efebdf; --canvas-deep:#ccc4b1; --carbon:#1a2026; --indigo:#2c8c83;
-  --muted:#6e7480; --amber:#e6ad39; --signal:#e59124; --red:#d8443a;
+  --muted:#565b64; --amber:#e6ad39; --signal:#e59124; --red:#d8443a;
   --sky:#9fb4c2; --plat:#e8e3d4; --white:#fffdf6; --line:#e1dbc9; --ink:#252a32;
   --shadow:0 1px 3px rgba(40,38,28,.09),0 1px 2px rgba(40,38,28,.05);
   --shadow-lg:0 6px 22px rgba(40,38,28,.16);
@@ -50,8 +50,8 @@ body{padding-bottom:90px}
 .appbar{position:sticky; top:0; z-index:50; background:linear-gradient(135deg,#27323c,#141a20); padding:11px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 2px 12px rgba(0,0,0,.22); border-bottom:1px solid rgba(230,173,57,.4)}
 .logo-pill{background:var(--white); color:var(--red); font-weight:900; font-size:13px; padding:4px 12px; border-radius:9999px; letter-spacing:.5px; white-space:nowrap}
 .appbar .ttl{color:var(--amber); font-size:12px; font-weight:700; letter-spacing:1px; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.appbar button{background:none; border:0; color:var(--sky); font-size:13px; font-weight:700; padding:8px; cursor:pointer}
-.section-label{font-size:11px; font-weight:700; letter-spacing:1px; color:var(--indigo); text-transform:uppercase; margin:16px 14px 8px}
+.appbar button{background:none; border:0; color:var(--sky); font-size:13px; font-weight:700; padding:10px; min-height:44px; cursor:pointer}
+.section-label{font-size:12px; font-weight:700; letter-spacing:1px; color:#1c6b61; text-transform:uppercase; margin:16px 14px 8px}
 .card{background:var(--white); border-radius:14px; margin:0 14px 10px; padding:13px 15px; box-shadow:var(--shadow); border:1px solid var(--line)}
 .card.tap{transition:transform .08s, box-shadow .2s}
 .card.tap:active{transform:scale(.99)}
@@ -92,7 +92,7 @@ body{padding-bottom:90px}
 .basket{background:#dfe6f5; border-radius:10px; margin:0 14px 8px; padding:8px 12px}
 .basket .brow{display:flex; align-items:center; gap:8px; padding:4px 0; font-size:12px}
 .basket .brow b{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.basket .brow button{width:32px; height:32px; border:1px solid var(--canvas-deep); background:#fff; border-radius:8px; font-weight:700; color:var(--indigo); cursor:pointer}
+.basket .brow button{width:40px; height:40px; border:1px solid var(--canvas-deep); background:#fff; border-radius:8px; font-size:17px; font-weight:700; color:var(--indigo); cursor:pointer}
 .linecard{background:var(--white); border-radius:12px; margin:0 14px 8px; padding:10px 12px; font-size:13px; box-shadow:var(--shadow); border:1px solid var(--line)}
 .tabs{position:fixed; bottom:0; left:0; right:0; z-index:50; background:var(--carbon); display:flex; padding:6px 8px calc(6px + env(safe-area-inset-bottom)); box-shadow:0 -2px 12px rgba(30,40,90,.18)}
 .tabs button{flex:1; background:none; border:0; color:var(--sky); font-size:11px; font-weight:700; letter-spacing:.5px; padding:10px 4px; cursor:pointer; border-radius:10px; font-family:inherit; transition:background .15s}
@@ -103,7 +103,7 @@ body{padding-bottom:90px}
 .empty .big{font-size:40px; margin-bottom:8px}
 input[type=text],input[type=number],input[type=search],textarea,select{
   width:100%; border:1.5px solid var(--canvas-deep); border-radius:12px; padding:12px;
-  font-size:15px; font-family:inherit; background:var(--white); color:var(--ink); transition:border-color .15s, box-shadow .15s}
+  font-size:16px; font-family:inherit; background:var(--white); color:var(--ink); transition:border-color .15s, box-shadow .15s}
 input:focus,select:focus{outline:none; border-color:var(--signal); box-shadow:0 0 0 3px rgba(246,141,31,.2)}
 .planbox{margin:0 14px 10px; background:var(--white); border-radius:12px; overflow:hidden}
 .planscroll{overflow:auto; max-height:62vh; touch-action:pan-x pan-y; background:#dfe6f5}
@@ -133,29 +133,29 @@ input:focus,select:focus{outline:none; border-color:var(--signal); box-shadow:0 
 .plantools{display:flex; gap:8px; padding:10px; align-items:center; flex-wrap:wrap; background:var(--white)}
 .plantools .btn.sm{flex:1; min-width:110px}
 .zoombar{display:flex; gap:4px}
-.zoombar button{width:42px; height:38px; border:1px solid var(--canvas-deep); background:var(--plat); border-radius:8px; font-size:17px; font-weight:700; color:var(--indigo); cursor:pointer}
+.zoombar button{width:46px; height:44px; border:1px solid var(--canvas-deep); background:var(--plat); border-radius:8px; font-size:17px; font-weight:700; color:var(--indigo); cursor:pointer}
 .sheet-bg{position:fixed; inset:0; background:rgba(33,36,46,.55); z-index:100; display:flex; align-items:flex-end; justify-content:center}
 .sheet{background:var(--canvas); width:100%; max-width:680px; max-height:92vh; border-radius:18px 18px 0 0; overflow-y:auto; padding-bottom:20px}
 .sheet-head{position:sticky; top:0; background:var(--carbon); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:10px; z-index:5; border-radius:18px 18px 0 0}
 .sheet-head .ttl{flex:1; font-size:14px; font-weight:700; color:var(--amber); letter-spacing:.5px}
-.sheet-head button{background:none; border:0; color:#fff; font-size:22px; cursor:pointer; padding:0 4px}
+.sheet-head button{background:none; border:0; color:#fff; font-size:22px; cursor:pointer; padding:6px 8px; min-width:40px; min-height:40px}
 .itemrow{background:var(--white); border-radius:12px; margin:0 14px 8px; padding:10px 12px; box-shadow:var(--shadow); border:1px solid var(--line)}
 .itemrow .nm{font-size:13px; font-weight:700; line-height:1.3}
 .itemrow .cd{font-size:11px; color:var(--muted); margin-top:2px}
 .qtyrow{display:flex; align-items:center; gap:8px; margin-top:8px}
 .qtyrow .stat{display:flex; gap:4px; flex:1}
-.statbtn{border:1px solid var(--canvas-deep); background:var(--plat); border-radius:9999px; font-size:11px; font-weight:700; padding:7px 10px; cursor:pointer; color:var(--muted); font-family:inherit}
+.statbtn{border:1px solid var(--canvas-deep); background:var(--plat); border-radius:9999px; font-size:12px; font-weight:700; padding:10px 13px; min-height:40px; cursor:pointer; color:var(--ink); font-family:inherit}
 .statbtn.cons.on{background:var(--ok-bg); color:var(--ok-tx); border-color:var(--ok-tx)}
 .statbtn.rem.on{background:var(--rem-bg); color:var(--rem-tx); border-color:var(--rem-tx)}
 .statbtn.reu.on{background:var(--reu-bg); color:var(--reu-tx); border-color:var(--reu-tx)}
 .stepper{display:flex; align-items:center; gap:2px}
-.stepper button{width:38px; height:38px; border:1px solid var(--canvas-deep); background:var(--plat); border-radius:8px; font-size:18px; font-weight:700; color:var(--indigo); cursor:pointer}
-.stepper input{width:64px; text-align:center; padding:8px 2px; font-weight:700}
-.delbtn{background:none; border:0; color:var(--red); font-size:18px; cursor:pointer; padding:6px}
+.stepper button{width:44px; height:44px; border:1px solid var(--canvas-deep); background:var(--plat); border-radius:8px; font-size:18px; font-weight:700; color:var(--indigo); cursor:pointer}
+.stepper input{width:64px; text-align:center; padding:11px 2px; font-weight:700}
+.delbtn{background:none; border:0; color:var(--red); font-size:18px; cursor:pointer; padding:10px; min-width:44px; min-height:44px}
 .srch-res{background:var(--white); border-radius:12px; margin:0 14px 8px; padding:10px 12px; box-shadow:var(--shadow); border:1px solid var(--line); display:flex; align-items:center; gap:8px}
 .srch-res .grow{flex:1; min-width:0; cursor:pointer; transition:transform .08s}
 .srch-res .grow:active{transform:scale(.99)}
-.favbtn{flex:0 0 auto; background:none; border:0; font-size:24px; line-height:1; color:#d6b13c; cursor:pointer; padding:2px 4px; font-family:inherit}
+.favbtn{flex:0 0 auto; background:none; border:0; font-size:24px; line-height:1; color:#d6b13c; cursor:pointer; padding:8px 12px; min-width:44px; min-height:44px; font-family:inherit}
 .favbtn.on{color:#e8a32a}
 .srch-res .nm{font-size:13px; font-weight:700; line-height:1.3}
 .srch-res .cd{font-size:11px; color:var(--muted); margin-top:3px; display:flex; gap:6px; align-items:center; flex-wrap:wrap}
@@ -175,26 +175,27 @@ table.bom .v.reu{color:var(--reu-tx)}
 .photos{display:flex; gap:8px; flex-wrap:wrap; padding:4px 14px}
 .photos .ph{position:relative; width:84px; height:84px; border-radius:10px; overflow:hidden; border:2px solid var(--white)}
 .photos .ph img{width:100%; height:100%; object-fit:cover}
-.photos .ph button{position:absolute; top:2px; right:2px; width:24px; height:24px; border-radius:50%; border:0; background:rgba(33,36,46,.75); color:#fff; font-size:13px; cursor:pointer}
-.statusbar{background:var(--carbon); color:var(--sky); font-size:10px; padding:5px 14px; text-align:center; letter-spacing:.5px}
+.photos .ph button{position:absolute; top:2px; right:2px; width:30px; height:30px; border-radius:50%; border:0; background:rgba(33,36,46,.8); color:#fff; font-size:15px; cursor:pointer}
+.statusbar{background:var(--carbon); color:var(--sky); font-size:11px; padding:5px 14px; text-align:center; letter-spacing:.5px}
 .toast{position:fixed; bottom:100px; left:50%; transform:translateX(-50%); background:var(--carbon); color:var(--amber); font-size:13px; font-weight:700; padding:12px 22px; border-radius:9999px; z-index:300; opacity:0; transition:opacity .25s; pointer-events:none; max-width:86vw; text-align:center}
 .toast.show{opacity:1}
+.toast.act{pointer-events:auto}
 .summary-cards{display:flex; gap:8px; margin:0 14px 10px}
 .scard{flex:1; background:var(--white); border-radius:14px; padding:12px 10px; text-align:center; box-shadow:var(--shadow); border:1px solid var(--line)}
 .scard .v{font-size:22px; font-weight:800}
-.scard .l{font-size:10px; font-weight:700; letter-spacing:.5px; color:var(--muted); margin-top:2px}
+.scard .l{font-size:11px; font-weight:700; letter-spacing:.5px; color:var(--muted); margin-top:2px}
 .scard.cons .v{color:var(--ok-tx)} .scard.rem .v{color:var(--rem-tx)} .scard.reu .v{color:var(--reu-tx)}
 .dash{display:grid; grid-template-columns:repeat(auto-fit,minmax(88px,1fr)); gap:8px; margin:0 14px 10px}
 .dcard{background:var(--white); border-radius:14px; padding:11px 8px; text-align:center; box-shadow:var(--shadow); border:1px solid var(--line)}
 .dcard .di{font-size:16px; line-height:1}
 .dcard .dv{font-size:19px; font-weight:800; margin-top:3px; color:var(--indigo)}
-.dcard .dl{font-size:10px; font-weight:700; color:var(--muted); margin-top:1px}
+.dcard .dl{font-size:11px; font-weight:700; color:var(--muted); margin-top:1px}
 .progwrap{margin:0 14px 12px; background:var(--white); border-radius:14px; padding:12px 14px; box-shadow:var(--shadow); border:1px solid var(--line)}
 .progtop{display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:700; color:var(--ink); margin-bottom:8px}
 .progtop b{font-size:15px; color:var(--ok-tx)}
 .progbar{height:10px; border-radius:9999px; background:#e7ebf4; overflow:hidden}
 .progfill{height:100%; border-radius:9999px; background:linear-gradient(90deg,#46c2b0,#2c8c83); transition:width .3s}
-.pcheck{flex:0 0 auto; width:30px; height:30px; border-radius:50%; border:2px solid var(--canvas-deep); background:#fff; color:transparent; font-size:15px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0}
+.pcheck{flex:0 0 auto; width:38px; height:38px; border-radius:50%; border:2px solid var(--canvas-deep); background:#fff; color:transparent; font-size:18px; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0}
 .pcheck.on{background:#2c9f57; border-color:#2c9f57; color:#fff}
 .card.done{background:#f3faf5; border-color:#bfe6cd}
 .setdetail{margin-top:8px; border-top:1px dashed var(--canvas-deep); padding-top:8px; font-size:11px; color:var(--muted)}
@@ -256,7 +257,13 @@ let CAT=[],SETS={},MATS={},DEPTS=[];
 let cur=null, curPointId=null, curPlanId=null, planMode=null, draftPts=[], movePinId=null, planScale=1, expandMode=false, compTarget=null, srchMode='item';
 let basket=[], basketDept='', basketStat='cons', lineDraft=null, treeDraft=null, compSwap=null, curTreeNote='';
 
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800)}
+function toast(m){const t=$('#toast');t.innerHTML='';t.textContent=m;t.classList.remove('act');t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800)}
+let _undoT=null;
+function toastUndo(msg,fn){const t=$('#toast');clearTimeout(t._h);clearTimeout(_undoT);
+  t.innerHTML=esc(msg)+' <button onclick="_doUndo()" style="margin-left:10px;background:var(--amber);color:var(--carbon);border:0;border-radius:9999px;font-weight:800;font-family:inherit;font-size:13px;padding:7px 15px;cursor:pointer">↩ เลิกทำ</button>';
+  t._undo=fn;t.classList.add('show','act');
+  _undoT=setTimeout(()=>{t.classList.remove('show','act');t._undo=null},5500)}
+function _doUndo(){const t=$('#toast');const f=t._undo;t._undo=null;t.classList.remove('show','act');clearTimeout(_undoT);if(f)f()}
 
 /* ---------- IndexedDB ---------- */
 let _db=null;
@@ -762,11 +769,13 @@ function saveTree(){const T=treeDraft;if(!T)return;
 function closeTreeSheet(){treeDraft=null;$('#sheets').innerHTML='';renderPlan()}
 function delTreeConfirm(id){if(!confirm('ยืนยันลบบริเวณตัดต้นไม้นี้?'))return;
   treeDraft=null;$('#sheets').innerHTML='';cur.trees=cur.trees.filter(x=>x.id!==id);save();renderPlan();toast('ลบบริเวณแล้ว')}
-function delTree(id){if(!confirm('ลบบริเวณตัดต้นไม้นี้?'))return;
-  cur.trees=cur.trees.filter(x=>x.id!==id);save();renderPlan()}
-function delLine(id){if(!confirm('ลบเส้นพาดสายนี้?'))return;
-  cur.lines=cur.lines.filter(x=>x.id!==id);save();renderPlan();
-  if(!$('#view-points').classList.contains('hidden'))renderPoints()}
+function delTree(id){const idx=cur.trees.findIndex(x=>x.id===id);if(idx<0)return;const t=cur.trees[idx];
+  cur.trees.splice(idx,1);save();renderPlan();
+  toastUndo('ลบบริเวณตัดต้นไม้แล้ว',()=>{cur.trees.splice(idx,0,t);save();renderPlan();});}
+function delLine(id){const idx=cur.lines.findIndex(x=>x.id===id);if(idx<0)return;const l=cur.lines[idx];
+  cur.lines.splice(idx,1);save();renderPlan();
+  if(!$('#view-points').classList.contains('hidden'))renderPoints();
+  toastUndo('ลบเส้นพาดสายแล้ว',()=>{cur.lines.splice(idx,0,l);save();renderPlan();if(!$('#view-points').classList.contains('hidden'))renderPoints();});}
 
 /* ---------- Line sheet (พาดสาย) ---------- */
 function openLineSheet(id){
@@ -905,10 +914,10 @@ function captureGPS(ptId,silent){
   },err=>{if(!silent)toast('ขอพิกัดไม่สำเร็จ — '+(err&&err.code===1?'ยังไม่อนุญาตให้เข้าถึงตำแหน่ง':'หาสัญญาณไม่ได้'))},
   {enableHighAccuracy:true,timeout:8000,maximumAge:10000});
 }
-function delPoint(id){const p=cur.points.find(x=>x.id===id);
-  if(!confirm('ลบ "จุดที่ '+(p?p.no+' — '+p.name:'')+'" ?'))return;
-  if(p&&p.items.length&&!confirm('จุดนี้มีอุปกรณ์ '+p.items.length+' รายการ — ยืนยันลบถาวร?'))return;
-  cur.points=cur.points.filter(x=>x.id!==id);save();renderPoints();if($('#view-plan').offsetParent)drawPins()}
+function delPoint(id){const idx=cur.points.findIndex(x=>x.id===id);if(idx<0)return;const p=cur.points[idx];
+  if(!confirm('ลบจุดที่ '+p.no+' — '+p.name+'?'+(p.items.length?'\n(มีอุปกรณ์ '+p.items.length+' รายการ · กด เลิกทำ ได้ทันทีถ้าพลาด)':'')))return;
+  cur.points.splice(idx,1);save();renderPoints();if($('#view-plan').offsetParent)drawPins();
+  toastUndo('ลบจุดที่ '+p.no+' แล้ว',()=>{cur.points.splice(idx,0,p);save();renderPoints();if($('#view-plan').offsetParent)drawPins();});}
 
 /* ---------- Point sheet ---------- */
 function pt(){return cur.points.find(p=>p.id===curPointId)}
@@ -975,9 +984,9 @@ function setStat(ix,s){pt().items[ix].st=s;save();renderPointSheet()}
 function setDept(ix,v){pt().items[ix].dept=v;save();renderPointSheet()}
 function setQty(ix,v){const q=Math.max(0,parseFloat(v)||0);pt().items[ix].qty=q;save()}
 function bumpQty(ix,d){const it=pt().items[ix];it.qty=Math.max(0,parseFloat((it.qty+d).toFixed(3)));save();renderPointSheet()}
-function delItem(ix){const it=pt().items[ix];
-  if(!confirm('ลบ "'+(it?it.name.slice(0,45):'รายการนี้')+'" ออกจากจุดนี้?'))return;
-  pt().items.splice(ix,1);save();renderPointSheet()}
+function delItem(ix){const it=pt().items[ix];const _pid=curPointId;
+  pt().items.splice(ix,1);save();renderPointSheet();
+  toastUndo('ลบ "'+(it?it.name.slice(0,28):'รายการ')+'" แล้ว',()=>{const p=cur.points.find(x=>x.id===_pid);if(p){p.items.splice(ix,0,it);save();if(curPointId===_pid)renderPointSheet()}});}
 
 /* ---------- Set internals editing ---------- */
 function toggleSetDetail(ix){
@@ -1027,17 +1036,17 @@ async function loadCloudPhotos(ptId){if(!cloudOn()){toast('ต้องออน
     if(arr.length){pt.photos=arr.map(x=>x.data);pt.photoN=pt.photos.length;
       dbPut(p).catch(()=>{});renderPointSheet();toast('โหลดรูปแล้ว '+arr.length+' รูป')}
     else toast('ไม่พบรูปในคลาวด์')}catch(e){toast('โหลดรูปไม่สำเร็จ')}}
-function delPointFromSheet(){const p=pt();if(!p)return;
-  if(!confirm('ลบ "จุดที่ '+p.no+' — '+p.name+'" และหมุดบนผัง?\nอุปกรณ์ '+p.items.length+' รายการ / รูป '+p.photos.length+' รูป จะถูกลบด้วย'))return;
-  if(!confirm('ยืนยันอีกครั้ง — ลบถาวร กู้คืนไม่ได้'))return;
-  cur.points=cur.points.filter(x=>x.id!==p.id);save();closeSheet();toast('ลบจุดสำรวจแล้ว')}
+function delPointFromSheet(){const p=pt();if(!p)return;const idx=cur.points.findIndex(x=>x.id===p.id);
+  if(!confirm('ลบ "จุดที่ '+p.no+' — '+p.name+'" และหมุดบนผัง?\nอุปกรณ์ '+p.items.length+' รายการ / รูป '+p.photos.length+' รูป จะถูกลบด้วย\n(กด เลิกทำ ได้ทันทีถ้าพลาด)'))return;
+  cur.points.splice(idx,1);save();closeSheet();
+  toastUndo('ลบจุดที่ '+p.no+' แล้ว',()=>{cur.points.splice(idx,0,p);save();renderPoints();if($('#view-plan').offsetParent)drawPins();});}
 
 /* ---------- Search sheet (ตะกร้าหลายรายการ) ---------- */
 let srchType='s', srchDept='';
 function openSearch(mode,keep){
   srchMode=(mode==='comp'||mode==='wire'||mode==='swapc')?mode:'item';
   if(srchMode!=='item')srchType='m';
-  if(srchMode==='item'&&!keep){basket=[];basketDept='';basketStat='cons'}
+  if(srchMode==='item'&&!keep){basket=[];basketDept=localStorage.getItem('pea-last-dept')||'';basketStat=localStorage.getItem('pea-last-stat')||'cons'}
   if(srchType==='all')srchType='s';
   const ttl=srchMode==='comp'?'เพิ่มพัสดุเข้าชุด SET':(srchMode==='wire'?'เลือกชนิดสายจากแคตตาล็อก':(srchMode==='swapc'?'เลือกพัสดุใหม่มาแทนที่':'เพิ่มอุปกรณ์ (เลือกได้หลายรายการ)'));
   $('#sheets').insertAdjacentHTML('beforeend',`<div class="sheet-bg" id="srch-bg" onclick="if(event.target===this)closeSearch()"><div class="sheet">
@@ -1091,10 +1100,10 @@ function renderFreq(){const el=$('#srch-freq');if(!el)return;
   if(!fi.length){el.innerHTML='';return}
   el.innerHTML='<div class="section-label" style="margin:8px 14px 2px;text-transform:none">⭐ พัสดุใช้บ่อยในงานนี้ — แตะเพื่อหยิบใส่ตะกร้า</div>'
     +'<div class="chips">'+fi.map(f=>`<button onclick="pickItem('${f.t}','${esc(f.code)}')" title="${esc(f.name)}">${f.t==='s'?'⬢ ':''}${esc(f.name.slice(0,18))}${f.name.length>18?'…':''}</button>`).join('')+'</div>'}
-function setBasketDept(d,btn){basketDept=d;
+function setBasketDept(d,btn){basketDept=d;try{localStorage.setItem('pea-last-dept',d)}catch(e){}
   document.querySelectorAll('#basket-dept button').forEach(b=>b.classList.remove('on'));
   if(btn)btn.classList.add('on');runSearch()}
-function setBasketStat(s,btn){basketStat=s;
+function setBasketStat(s,btn){basketStat=s;try{localStorage.setItem('pea-last-stat',s)}catch(e){}
   document.querySelectorAll('#basket-stat button').forEach(b=>b.classList.remove('on'));
   if(btn)btn.classList.add('on')}
 function renderBasket(){
@@ -1109,7 +1118,6 @@ function bumpBasket(i,d){basket[i].qty=Math.max(1,basket[i].qty+d);renderBasket(
 function commitBasket(){
   if(!basketDept){toast('เลือกแผนกด้านบนก่อน');return}
   if(!basket.length){toast('ยังไม่ได้หยิบรายการใส่ตะกร้า');return}
-  if(!confirm('ยืนยันเพิ่ม '+basket.length+' รายการ ('+STL[basketStat]+') เข้าแผนก'+basketDept+' ที่จุดนี้?'))return;
   basket.forEach(b=>pt().items.push({t:b.t,code:b.code,name:b.name,unit:b.unit||'',st:basketStat,qty:b.qty,dept:basketDept}));
   const n=basket.length;basket=[];
   save();closeSearch();renderPointSheet();toast('เพิ่ม '+n+' รายการ ('+STL[basketStat]+') แล้ว — ปรับสถานะ/จำนวนได้ในรายการ');
