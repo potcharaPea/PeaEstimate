@@ -17,7 +17,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.10 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.11 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -1005,7 +1005,7 @@ async function importLinePost(inp) { // CSV จากแอปสำรวจล
     rows.map(r => ({ r, n: parseInt(String(r[2]).replace(/\D/g, '')) || 0 })).sort((a, b) => a.n - b.n).forEach(({ r }) => {
       const lat = parseFloat(r[4]), lng = parseFloat(r[5]);
       const p = newPoint('pole', isFinite(lat) && isFinite(lng) ? { lat, lng } : null, 'import', parseFloat(r[6]) || null);
-      p.label = (r[2] || p.label).trim(); p.no = parseInt(p.label.replace(/\D/g, '')) || p.no; p.note = (r[11] || '').trim(); p.done = /เสร็จ/.test(r[3] || '');
+      p.label = (r[2] || p.label).trim(); p.no = parseInt(p.label.replace(/\D/g, '')) || p.no; p.note = (r[11] || '').trim(); p.done = /เสร็จ|ดำเนินการแล้ว/.test(r[3] || '');
       const rm = parseInt(r[7]) || 0, inn = parseInt(r[8]) || 0, [cR, cI] = j.counters;
       if (rm) p.items.push(mkItem(cR.t, cR.code, 'rem', rm, { short: cR.short }));
       if (inn) p.items.push(mkItem(cI.t, cI.code, 'cons', inn, { short: cI.short }));
