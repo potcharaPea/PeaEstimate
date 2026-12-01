@@ -17,7 +17,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.14 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.15 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -244,10 +244,14 @@ async function renderHome() {
   const offs = [...new Set(all.map(j => j.office).filter(Boolean))];
   const list = homeOffice ? all.filter(j => j.office === homeOffice) : all;
   const pf = profile(), hr = new Date().getHours();
-  let h = `<div class="hero"><div style="opacity:.85;font-size:14px">${hr < 12 ? 'สวัสดีตอนเช้า' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'}${userName() ? ' คุณ' + esc(userName().split(' ')[0]) : ''}</div>
-    <div class="big">วันนี้จะสำรวจงานไหน?</div>
-    <div style="opacity:.85;font-size:13px;margin-top:4px">${all.length} งาน · ${esc(myOffice())}</div>
-    <button class="btn" onclick="newJobSheet()">${ic('plus')} สร้างงานสำรวจใหม่</button></div>`;
+  /* กรอบชื่อแบบ title block มุมผัง กฟภ.: หัว = ชื่อแอป/วันที่, ล่าง = ช่องตัวเลข */
+  const nPoles = all.reduce((a, j) => a + (j.points || []).filter(p => p.cat === 'pole' && !p.del).length, 0);
+  const d = new Date(), dTh = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+  let h = `<div class="hero">
+    <div class="tb-top"><span><b>PEA</b> SURVEY</span><span>${esc(dTh)}</span></div>
+    <div class="tb-body"><div class="big">${hr < 12 ? 'สวัสดีตอนเช้า' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'}${userName() ? ' คุณ' + esc(userName().split(' ')[0]) : ''}</div>
+      <button class="btn" onclick="newJobSheet()">${ic('plus')} สร้างงานสำรวจใหม่</button></div>
+    <div class="tb-grid"><div><span>งาน</span><b class="mono">${all.length}</b></div><div><span>เสา</span><b class="mono">${nPoles}</b></div><div><span>หน่วยงาน</span><b>${esc(myOffice())}</b></div></div></div>`;
   h += authBanner();
   if (offs.length > 1) h += `<div class="chips scroll" style="margin-bottom:10px"><button class="chip ${!homeOffice ? 'on' : ''}" onclick="homeOffice='';renderHome()">ทั้งหมด</button>
       ${offs.map(o => `<button class="chip ${homeOffice === o ? 'on' : ''}" data-o="${esc(o)}" onclick="homeOffice=this.dataset.o;renderHome()">${esc(o)}</button>`).join('')}</div>`;
@@ -838,7 +842,7 @@ function renderBom() {
 
 /* ---------- EXPORT ---------- */
 function renderExport() {
-  const card = (icon, t, d, btn) => `<div class="card"><div class="row" style="align-items:flex-start"><div class="ji job improve" style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--primary-c);color:var(--primary)">${ic(icon)}</div><div class="grow"><div class="t1">${t}</div><div class="t2">${d}</div></div></div>${btn}</div>`;
+  const card = (icon, t, d, btn) => `<div class="card"><div class="row" style="align-items:flex-start"><div class="ji job improve" style="width:42px;height:42px;border-radius:6px;display:grid;place-items:center;border:1px solid var(--line-2);color:var(--ink)">${ic(icon)}</div><div class="grow"><div class="t1">${t}</div><div class="t2">${d}</div></div></div>${btn}</div>`;
   $('#view-export').innerHTML = `<div class="h1">ส่งออก</div><div class="t2" style="margin:0 4px 12px">ไฟล์ทั้งหมดสร้างในเครื่อง ใช้ได้แม้ไม่มีเน็ต</div>
     ${card('package-export', 'แพ็กเขียนแบบ (ZIP)', 'Shapefile ของเสา สาย โยง ข้อความบ่งชี้ (UTM 47N แบบผัง กฟภ. + WGS84) · drawing_plan.md ให้ Claude ช่วยเขียนแบบใน GIS · BOM · รูปหน้างาน', `<button class="btn accent" onclick="exportPack()">${ic('download')} ดาวน์โหลดแพ็กเขียนแบบ</button>`)}
     ${card('file-spreadsheet', 'Excel ประมาณการ', 'BOM แยกแผนก ทั้งแบบชุด SET และกระจายเป็นพัสดุ + รายเสา + ช่วงสาย', `<button class="btn tonal" onclick="exportXls()">${ic('download', 's')} ดาวน์โหลด .xls</button>`)}

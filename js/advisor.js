@@ -122,7 +122,7 @@ const ADV = (() => {
   /* ---------- UI ---------- */
   function cardHTML(p, list) {
     if (!list.length) return '';
-    return `<div class="card" style="border:1.5px solid var(--accent)"><div class="row"><span style="color:#b97a00">${ic('info-circle')}</span><div class="grow t1">คำแนะนำตามมาตรฐาน <span class="t2">(ไม่บังคับ)</span></div></div>
+    return `<div class="card" style="border-left:4px solid var(--hl)"><div class="row"><span style="color:#b97a00">${ic('info-circle')}</span><div class="grow t1">คำแนะนำตามมาตรฐาน <span class="t2">(ไม่บังคับ)</span></div></div>
       ${list.map((x, i) => `<div class="item" style="flex-wrap:wrap"><div class="grow"><div class="nm" style="color:${x.level === 'warn' ? 'var(--red)' : 'var(--ink)'}">${esc(x.title)}</div><div class="cd" style="font-size:13px">${esc(x.detail)}</div></div>
         <button class="x" onclick="ADV.dismiss('${p.id}','${x.key}')" aria-label="ไม่ใช้">${ic('x', 's')}</button>
         <div class="chips" style="width:100%;margin-top:6px">${x.acts.map((a, j) => `<button class="chip" onclick="ADV.apply('${p.id}',${i},${j})">${ic('check', 's')} ${esc(a.label)}</button>`).join('')}</div></div>`).join('')}</div>`;
@@ -146,7 +146,7 @@ const ADV = (() => {
   function pop(p, x) {
     closePop();
     const el = document.createElement('div'); el.id = 'adv-pop';
-    el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + var(--safe-b));z-index:1500;max-width:560px;margin:0 auto;background:var(--surface);border-radius:20px;box-shadow:var(--sh-3);padding:14px;border-left:6px solid ' + (x.level === 'warn' ? 'var(--red)' : 'var(--accent)') + ';animation:up .22s';
+    el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + var(--safe-b));z-index:1500;max-width:560px;margin:0 auto;background:var(--surface);border-radius:8px;border:1px solid var(--line);box-shadow:var(--sh-3);padding:14px;border-left:6px solid ' + (x.level === 'warn' ? 'var(--red)' : 'var(--hl)') + ';animation:up .22s';
     el.innerHTML = `<div class="row" style="align-items:flex-start"><span style="color:${x.level === 'warn' ? 'var(--red)' : '#b97a00'}">${ic(x.level === 'warn' ? 'alert-triangle' : 'info-circle')}</span>
       <div class="grow"><div class="t1">${esc(p.label)} · ${esc(x.title)}</div><div class="t2" style="color:var(--ink)">${esc(x.detail)}</div></div>
       <button class="x" onclick="ADV.closePop()" aria-label="ปิด">${ic('x', 's')}</button></div>
