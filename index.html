@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta name="theme-color" content="#f2f0ea">
+<meta name="theme-color" content="#3b1260">
 <title>PEA Survey — สำรวจขยายเขต / ปรับปรุง</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/favicon-v2-64.png">
@@ -12,28 +12,29 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script>try{if(localStorage.getItem('pea2-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
 <style>
-/* ============ Design tokens — แนว "กระดาษสำรวจ / ผัง กฟภ." ============
-   พื้นสีกระดาษ เส้นบางแทนเงา มุมเหลี่ยม ตัวเลขเป็น monospace แบบตารางในผัง
-   แดง = รื้อถอน น้ำเงิน = ติดตั้ง (ภาษาเดียวกับผัง) · ดำ = ปุ่มหลัก · เหลือง = ไฮไลต์เล็ก ๆ เท่านั้น */
+/* ============ Design tokens — แบบ H "ปักหมุด" (ผู้ใช้เลือก 1 ธ.ค. 2569) ============
+   แถบบนม่วง กฟภ. เข้ม + ปุ่มหลักเหลือง · การ์ดขาวมุมมน · ตัวเลข monospace
+   แดง = รื้อถอน น้ำเงิน = ติดตั้ง (ภาษาเดียวกับผัง) · ทุกการกดมีการเคลื่อนไหว + เสียง (ปิดได้ในตั้งค่า) */
 :root{
-  --brand:#5b2a86;
-  --primary:#1d1f22; --on-primary:#fff; --primary-c:#e7e4dc; --on-primary-c:#1d1f22;
-  --accent:#1d1f22; --on-accent:#fff; --hl:#f5c400;
-  --bg:#f2f0ea; --surface:#fbfaf7; --surface-2:#eae7df; --surface-3:#dedad0;
-  --ink:#1d1f22; --muted:#6d6b64; --line:#d8d4c9; --line-2:#c4bfb2; --grid:rgba(0,0,0,.05);
-  --red:#c8102e; --red-c:#f8e3e5; --blue:#0b5cd5; --blue-c:#e1ebfa; --green:#16803c; --green-c:#e0f0e5; --purple:#7e3aa8;
-  --r-s:6px; --r:8px; --r-l:14px;
-  --sh-1:none;
-  --sh-2:0 1px 2px rgba(0,0,0,.06),0 3px 10px rgba(0,0,0,.10);
-  --sh-3:0 10px 28px rgba(0,0,0,.20);
+  --brand:#3b1260; --band:#3b1260; --band-2:#4a1d73; --on-band:#fff; --on-band-2:#cdb8e6;
+  --primary:#3b1260; --on-primary:#fff; --primary-c:#ece4f6; --on-primary-c:#3b1260;
+  --accent:#ffc93c; --on-accent:#3b1260; --hl:#ffc93c;
+  --bg:#f4f2f7; --surface:#fff; --surface-2:#efebf4; --surface-3:#e4dfeb;
+  --ink:#1d1a24; --muted:#6d6878; --line:#e4dfeb; --line-2:#d3cbe0; --grid:rgba(255,255,255,.06);
+  --red:#c8102e; --red-c:#fbe3e6; --blue:#0b5cd5; --blue-c:#e0eafb; --green:#15803d; --green-c:#e0f2e6; --purple:#7e3aa8;
+  --r-s:12px; --r:20px; --r-l:26px;
+  --sh-1:0 1px 0 #e4dfeb;
+  --sh-2:0 2px 4px rgba(40,10,70,.08),0 6px 16px rgba(40,10,70,.12);
+  --sh-3:0 12px 32px rgba(40,10,70,.24);
+  --spring:cubic-bezier(.3,1.6,.5,1);
   --mono:ui-monospace,"SF Mono","Roboto Mono",Menlo,Consolas,monospace;
   --safe-b:env(safe-area-inset-bottom,0px);
 }
 .dark{
-  --primary:#ecebe7; --on-primary:#141517; --primary-c:#2c2e32; --on-primary-c:#ecebe7;
-  --accent:#ecebe7; --on-accent:#141517;
-  --bg:#141517; --surface:#1b1c1f; --surface-2:#25272b; --surface-3:#303236;
-  --ink:#ecebe7; --muted:#9b9993; --line:#303236; --line-2:#44464b; --grid:rgba(255,255,255,.05);
+  --band:#25093f; --band-2:#31104f;
+  --primary:#d9c2f5; --on-primary:#25093f; --primary-c:#33224a; --on-primary-c:#ecdfff;
+  --bg:#130f18; --surface:#1d1824; --surface-2:#27212f; --surface-3:#322a3c;
+  --ink:#efeaf5; --muted:#a69eb3; --line:#2f2838; --line-2:#433a50;
   --red:#ff6b7c; --red-c:#3a191e; --blue:#6aa4ff; --blue-c:#16243f; --green:#4ade80; --green-c:#122c1c;
   --sh-1:none; --sh-2:0 3px 12px rgba(0,0,0,.5); --sh-3:0 10px 30px rgba(0,0,0,.6);
 }
@@ -233,102 +234,110 @@ body:has(#adv-pop) .toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12
 .toast button{background:none;border:0;color:var(--accent);font-weight:700;padding:4px 6px}
 .compass{width:36px;height:36px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;color:var(--ink)}
 
-/* ================= ชั้นดีไซน์ "กระดาษสำรวจ" (ทับกฎด้านบน) ================= */
-.mono,.stat .v,.counter .cv,.sv-lab,.instab .n,table.bom td:not(:first-child),.gpschip,.leaflet-tooltip.plab{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:0}
-input,select,textarea{border-width:1px;border-radius:var(--r-s);background:var(--surface)}
-input:focus,select:focus,textarea:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(245,196,0,.35)}
-/* แถบบน / แถบล่าง: เส้นบาง ไม่มีพื้นสีหนา */
-.appbar{border-bottom:1px solid var(--line)}
-body.in-map .appbar{border-bottom:0}
-.appbar .logo{border-radius:8px;box-shadow:none}
-.appbar .ttl{letter-spacing:-.1px}
-body.in-map .appbar .brand{border-radius:var(--r);border:1px solid var(--line)}
-body.in-map .appbar .ibtn{border:1px solid var(--line)}
-.navbar{box-shadow:none;border-top:1px solid var(--line);background:var(--surface)}
-.navbar button{position:relative;font-weight:500}
-.navbar .pill{width:auto;height:28px;background:none!important}
-.navbar button.on{color:var(--ink)}
-.navbar button.on:before{content:'';position:absolute;top:-1px;left:26%;right:26%;height:3px;background:var(--ink);border-radius:0 0 2px 2px}
-.navbar button.on .ic{stroke-width:2.4}
-/* พื้นผิว: กรอบเส้นบางแทนเงา */
-.card,.work,.stat,details.fold,.res,table.bom{box-shadow:none;border:1px solid var(--line)}
-.card.outline{border:1px solid var(--line);background:transparent}
-.card.tap:active{transform:none;background:var(--surface-2)}
-.work{border-left-width:4px}
-.work.rem,.work.cons{border-color:var(--line)} .work.rem{border-left-color:var(--red)} .work.cons{border-left-color:var(--blue)}
-.lbl{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.04em;margin:20px 2px 8px}
-.lbl:after{content:'';flex:1;height:1px;background:var(--line)}
-.h1{font-size:24px;letter-spacing:-.2px}
-.t2{color:var(--muted)}
-/* ปุ่ม: เหลี่ยม ดำ ชัด */
-.btn{border-radius:var(--r);min-height:50px;font-weight:600;letter-spacing:.1px}
-.btn:active{transform:none;filter:brightness(.88)}
-.btn.tonal{background:var(--surface);color:var(--ink);border:1px solid var(--line-2)}
-.btn.ghost{color:var(--ink);border:1px solid var(--line-2)}
-.btn.danger{border:1px solid var(--line)}
-.btn.sm{min-height:36px;border-radius:var(--r-s)}
-.chip{border-width:1px;border-radius:var(--r-s);font-weight:500}
-.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.seg{border-radius:var(--r);border:1px solid var(--line);background:var(--surface-2);padding:3px}
-.seg button{border-radius:var(--r-s);font-weight:500}
-.seg button.on{background:var(--surface);box-shadow:0 0 0 1px var(--line-2);font-weight:600}
-.badge{border-radius:4px;font-weight:500}
-.x{border-radius:var(--r-s)}
-.step{border-radius:var(--r-s);border:1px solid var(--line)}
-.step button{border-radius:4px;box-shadow:none;border:1px solid var(--line)}
-/* หน้าแรก: กรอบชื่อแบบ title block ของผัง + เส้นกริดจาง ๆ แบบกริดพิกัด */
-.hero{color:var(--ink);background-color:var(--surface);border:1.5px solid var(--ink);border-radius:var(--r);box-shadow:none;padding:0;
-  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;background-position:-1px -1px}
+/* ================= ชั้นดีไซน์ H "ปักหมุด" (ทับกฎด้านบน) ================= */
+.mono,.stat .v,.counter .cv,.sv-lab,.instab .n,table.bom td:not(:first-child),.gpschip,.leaflet-tooltip.plab,.svmap .pin b{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:0}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(255,201,60,.45)}
+/* ทุกปุ่ม: กดแล้วยุบ ปล่อยแล้วเด้ง */
+.btn,.chip,.fab,.fab-s,.ibtn,.x,.seg button,.toolbar button,.counter .pm button,.counter .qk button,.step button{transition:transform .16s var(--spring),background .15s,color .15s}
+.btn:active,.chip:active,.fab:active,.fab-s:active,.ibtn:active,.x:active,.seg button:active,.toolbar button:active,.counter .pm button:active,.counter .qk button:active,.step button:active{transform:scale(.9);filter:none}
+.card.tap{transition:transform .16s var(--spring)}
+.card.tap:active{transform:scale(.97)}
+/* แถบบน: ม่วง กฟภ. เข้ม */
+.appbar{background:var(--band);color:var(--on-band)}
+.appbar .ibtn{color:var(--on-band)}
+.appbar .ibtn:active{background:rgba(255,255,255,.14)}
+.appbar .sub{color:var(--on-band-2)}
+.appbar .logo{box-shadow:none;border-radius:10px}
+body.in-map .appbar{background:transparent;color:var(--ink)}
+body.in-map .appbar .ibtn{color:var(--ink)}
+body.in-map .appbar .sub{color:var(--muted)}
+/* แถบล่าง */
+.navbar{box-shadow:0 -1px 0 var(--line)}
+.navbar button.on{color:var(--primary)}
+.navbar button.on .pill{background:var(--primary-c);color:var(--primary);animation:pillIn .4s var(--spring)}
+@keyframes pillIn{from{transform:scale(.5);opacity:.3}}
+/* การ์ดขาว มุมมน */
+.card,.work,.stat,details.fold,.res,table.bom{box-shadow:var(--sh-1);border:0}
+.card.outline{box-shadow:none;border:1.5px solid var(--line)}
+.work{border-left:0;position:relative;padding-left:18px}
+.work:before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:5px;border-radius:0 4px 4px 0}
+.work.rem:before{background:var(--red)} .work.cons:before{background:var(--blue)}
+.btn{border-radius:16px}
+.btn.sm{border-radius:12px}
+.btn.accent{background:var(--accent);color:var(--on-accent)}
+.btn.tonal{background:var(--primary-c);color:var(--on-primary-c)}
+.chip{border-radius:12px}
+.chip.on{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.seg{border-radius:14px}
+.seg button{border-radius:11px}
+.seg button.on{color:var(--primary)}
+.job .ji{border-radius:14px}
+/* หน้าแรก: แถบม่วงต่อจากแถบบน มีกริดพิกัดจาง ๆ */
+.hero{background-color:var(--band);color:var(--on-band);border-radius:0 0 var(--r-l) var(--r-l);margin:-6px -14px 14px;padding:6px 18px 18px;box-shadow:none;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px}
 .hero:after{display:none}
-.hero .tb-top{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--ink);font:600 11px/1.4 var(--mono);letter-spacing:.08em;background:var(--surface)}
-.hero .tb-top b{color:var(--brand)}
-.dark .hero .tb-top b{color:#c9a6ef}
-.hero .tb-body{padding:16px 14px 14px}
-.hero .big{font-size:21px;font-weight:700;letter-spacing:-.2px;line-height:1.3}
-.hero .tb-grid{display:grid;grid-template-columns:1fr 1fr 1.4fr;border-top:1px solid var(--ink);background:var(--surface)}
-.hero .tb-grid>div{padding:8px 12px;border-right:1px solid var(--line-2);min-width:0}
-.hero .tb-grid>div:last-child{border-right:0}
-.hero .tb-grid span{display:block;font-size:11px;color:var(--muted)}
-.hero .tb-grid b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hero .btn{background:var(--ink);color:var(--bg);margin-top:14px}
-.job .ji{width:42px;height:42px;border-radius:var(--r-s);border:1px solid currentColor;background:transparent!important}
-.job .ji.expand{color:#b25e00} .job .ji.improve{color:var(--brand)} .job .ji.insulator{color:#0f766e}
-.dark .job .ji.improve{color:#c9a6ef}
-.prog{height:3px;border-radius:0;background:var(--surface-3)}
-.prog i{border-radius:0}
-/* ตัวนับลูกถ้วย: สีเรียบ ไม่ไล่สี */
-.counter{border-radius:var(--r)}
-.counter.rem{background:#c8102e} .counter.cons{background:#0b5cd5} /* สีทึบเดียวกันทั้งโหมดสว่าง/มืด ให้ตัวขาวอ่านชัด */
-.counter .cv{font-weight:600;letter-spacing:-1px}
-.counter .pm button{border-radius:var(--r-s)}
-.counter .qk button{border-radius:4px;font-family:var(--mono)}
-.sv-lab{color:var(--ink);font-weight:600;border:1px solid var(--line-2)}
-/* สถิติ: ตัวเลขชิดซ้ายแบบช่องในตาราง */
-.stats{gap:1px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--line)}
-.stats .stat{border:0;border-radius:0;text-align:left;padding:10px 12px;margin:0}
-.stats .stat .v{font-size:22px;font-weight:600}
-.stats .stat .l{font-size:11.5px}
-/* bottom sheet */
-.sheet{border-radius:var(--r-l) var(--r-l) 0 0}
-.sheet-bg{background:rgba(15,16,18,.45)}
-.sheet-head .close{background:transparent;border:1px solid var(--line);border-radius:var(--r-s)}
+.hero .big{font-size:24px;font-weight:700;line-height:1.25}
+.hero .hstats{display:flex;gap:22px;margin-top:8px;color:var(--on-band-2);font-size:13px}
+.hero .hstats b{font:700 20px var(--mono);color:var(--on-band);margin-right:5px}
+.hero .hstats b.y{color:var(--hl)}
+.hero .btn{background:var(--accent);color:var(--on-accent);margin-top:16px;min-height:56px;font-size:17px}
+/* ตัวนับลูกถ้วย: การ์ดขาว เลขสี ปุ่มลบอ่อน ปุ่มบวกทึบ */
+.counter,.counter.rem,.counter.cons{background:var(--surface);color:var(--ink);border-radius:var(--r);box-shadow:var(--sh-1)}
+.counter .cl{opacity:1;font-weight:700}
+.counter.rem .cl,.counter.rem .cv{color:var(--red)} .counter.cons .cl,.counter.cons .cv{color:var(--blue)}
+.counter .cv{font-size:58px;font-weight:700;line-height:1.1}
+.counter .pm button{border-radius:14px;height:52px;font-weight:700}
+.counter.rem .pm button{background:var(--red-c);color:var(--red)} .counter.rem .pm button.plus{background:var(--red);color:#fff}
+.counter.cons .pm button{background:var(--blue-c);color:var(--blue)} .counter.cons .pm button.plus{background:var(--blue);color:#fff}
+.counter .qk button{background:var(--surface-2);color:var(--ink);border-radius:10px;font-family:var(--mono)}
+@keyframes flipA{from{transform:perspective(300px) rotateX(-90deg);opacity:.2}}
+@keyframes flipB{from{transform:perspective(300px) rotateX(-90deg);opacity:.2}}
+.flipA{animation:flipA .32s cubic-bezier(.3,1.4,.5,1)} .flipB{animation:flipB .32s cubic-bezier(.3,1.4,.5,1)}
+.sv-lab{color:var(--primary);border:1.5px solid var(--line-2)}
+.sv-quick .chip{border-radius:14px;border:0;box-shadow:var(--sh-1)}
+.sv-quick .chip.on{box-shadow:none}
+.stats{gap:8px}
+.stat{border-radius:16px}
+/* bottom sheet: ขึ้นแบบเด้ง */
+@keyframes up{from{transform:translateY(70px);opacity:.3}}
+.sheet{animation:up .42s var(--spring)}
 /* แผนที่ */
-.toolbar{border-radius:var(--r);border:1px solid var(--line);box-shadow:var(--sh-2)}
-.toolbar button{border-radius:var(--r-s)}
-.toolbar button.on{background:var(--ink);color:var(--bg)}
-.maphint{border-radius:var(--r-s);background:rgba(20,21,23,.82)}
+.toolbar button.on{background:var(--primary);color:var(--on-primary)}
+.fab{background:var(--accent);color:var(--on-accent);border-radius:18px}
 .maphint u{color:var(--hl)}
-.fab-s{border-radius:var(--r);border:1px solid var(--line)}
-.fab{border-radius:var(--r);min-height:56px;background:var(--ink);color:var(--bg)}
-.gpschip,.fromchip{border-radius:var(--r-s);border:1px solid var(--line)}
 .pm-icon.active{outline-color:var(--hl)}
-.leaflet-tooltip.plab{border-radius:3px;font-weight:600}
-.photos .ph{border-radius:var(--r-s)}
-.photos .add{border-width:1px}
-.toast{border-radius:var(--r);background:#1d1f22}
+@keyframes pinDrop{0%{transform:translateY(-110px);opacity:0}55%{transform:none;opacity:1}70%{transform:translateY(-12px)}85%{transform:none}93%{transform:translateY(-3px)}100%{transform:none}}
+.pm-icon.drop{animation:pinDrop .7s cubic-bezier(.3,.7,.4,1) both}
+@keyframes ripple{0%{transform:scale(.2);opacity:.9}100%{transform:scale(3.4);opacity:0}}
+.pm-ripple{position:absolute;left:-3px;top:-3px;width:24px;height:24px;border-radius:50%;border:3px solid var(--hl);animation:ripple .8s .38s ease-out both;pointer-events:none}
+.toast{border-radius:16px;background:var(--band)}
 .toast button{color:var(--hl)}
-.syncdot{width:8px;height:8px}
 .stickbar .btn{box-shadow:var(--sh-2)}
+/* เปลี่ยนแท็บ: การ์ดค่อย ๆ ลอยขึ้นทีละใบ */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.view.enter>*{animation:rise .42s cubic-bezier(.2,.8,.2,1) both}
+.view.enter>*:nth-child(2){animation-delay:.04s} .view.enter>*:nth-child(3){animation-delay:.08s} .view.enter>*:nth-child(4){animation-delay:.12s}
+.view.enter>*:nth-child(5){animation-delay:.16s} .view.enter>*:nth-child(6){animation-delay:.2s} .view.enter>*:nth-child(n+7){animation-delay:.24s}
+/* สำรวจด่วน: แผนที่เล็ก หมุดตกลงมาตอนบันทึก */
+.svmap{position:relative;height:140px;margin:-6px -14px 12px;background-color:var(--band-2);overflow:hidden;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px}
+.svmap svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.svmap .pin{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.svmap .pin b{background:#e9dcf7;color:#3b1260;border-radius:8px;padding:1px 6px;font-size:11px;white-space:nowrap}
+.svmap .pin .st{width:2px;height:9px;background:#e9dcf7}
+.svmap .pin .dt{width:8px;height:8px;border-radius:50%;background:#e9dcf7;box-shadow:0 0 0 3px rgba(255,201,60,.25)}
+.svmap .pin.new b,.svmap .pin.new .st,.svmap .pin.new .dt{background:var(--hl)}
+@keyframes svDrop{0%{transform:translate(-50%,-100%) translateY(-130px);opacity:0}55%{transform:translate(-50%,-100%);opacity:1}70%{transform:translate(-50%,-100%) translateY(-12px)}85%{transform:translate(-50%,-100%)}93%{transform:translate(-50%,-100%) translateY(-3px)}100%{transform:translate(-50%,-100%)}}
+.svmap .pin.new{animation:svDrop .7s cubic-bezier(.3,.7,.4,1) both}
+.svmap .rip{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:3px solid var(--hl);animation:ripple .8s .38s ease-out both}
+.svmap .me{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#4fa3ff;box-shadow:0 0 0 5px rgba(79,163,255,.28)}
+.svmap .ring{position:absolute;right:12px;top:10px;width:52px;height:52px}
+.svmap .ring div{position:absolute;inset:0;display:grid;place-items:center;font:700 12px var(--mono);color:#fff}
+.svmap .cnt{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:4px 10px;font-size:12px}
+.svmap .cnt b{font:700 16px var(--mono);color:var(--hl)}
+.svmap .acc{position:absolute;right:12px;bottom:8px;font:600 11px var(--mono);color:var(--on-band-2)}
+.svmap .nomap{position:absolute;inset:0;display:grid;place-items:center;color:var(--on-band-2);font-size:13px;text-align:center;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>

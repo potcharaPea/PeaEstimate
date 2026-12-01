@@ -8,6 +8,29 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const uid = () => crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16) });
 const fmt = n => { const v = parseFloat(Number(n || 0).toFixed(2)); return v.toLocaleString('en-US', { maximumFractionDigits: 2 }) };
 const today = () => new Date().toISOString().slice(0, 10);
+/* เสียง + สั่น ตอนกด (สังเคราะห์ด้วย WebAudio ไม่ต้องโหลดไฟล์ ใช้ได้ออฟไลน์) · ปิดได้ในตั้งค่า */
+const SFX = (() => {
+  let ac = null;
+  const on = () => localStorage.getItem('pea2-sound') !== 'off';
+  const ctx = () => { if (!on()) return null; try { if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C() } if (ac.state === 'suspended') ac.resume(); return ac } catch (e) { return null } };
+  function tone(f1, f2, dur, type, vol, delay) {
+    const a = ctx(); if (!a) return;
+    const t = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.setValueAtTime(vol || 0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.03);
+  }
+  const buzz = ms => { try { if (on() && navigator.vibrate) navigator.vibrate(ms) } catch (e) { } };
+  return {
+    up() { tone(600, 1200, 0.09, 'sine', 0.22); buzz(6) },
+    down() { tone(900, 450, 0.09, 'sine', 0.18); buzz(6) },
+    pick() { tone(700, 1050, 0.07, 'triangle', 0.18); tone(1050, 1400, 0.07, 'triangle', 0.18, 0.07); buzz(8) },
+    drop() { tone(900, 300, 0.35, 'sine', 0.1); tone(140, 60, 0.12, 'sine', 0.5, 0.36); tone(784, 784, 0.18, 'sine', 0.15, 0.48); tone(1175, 1175, 0.3, 'sine', 0.15, 0.6); setTimeout(() => buzz(25), 380) },
+    done() { tone(660, 660, 0.12, 'sine', 0.16); tone(990, 990, 0.22, 'sine', 0.16, 0.1); buzz(12) },
+    del() { tone(320, 110, 0.2, 'sine', 0.25); buzz(20) },
+    on, set(v) { localStorage.setItem('pea2-sound', v ? 'on' : 'off') }
+  };
+})();
 const safeName = s => String(s || 'งาน').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 60);
 
 /* ---------- ค่าคงที่ ---------- */
@@ -195,7 +218,8 @@ function toggleTheme() { const dk = !document.documentElement.classList.contains
 const TABS = [['map', 'map', 'แผนที่'], ['list', 'list-details', 'รายการเสา'], ['bom', 'clipboard-list', 'สรุป BOM'], ['export', 'package-export', 'ส่งออก']];
 const TABS_INS = [['survey', 'bolt', 'สำรวจด่วน'], ['map', 'map', 'แผนที่จุดงาน'], ['list', 'list-details', 'ตารางสรุป'], ['export', 'package-export', 'ส่งออก']];
 function renderTabs() { $('#tabs').innerHTML = (isIns() ? TABS_INS : TABS).map(([k, i, n]) => `<button class="${tab === k ? 'on' : ''}" onclick="showTab('${k}')"><span class="pill">${ic(i)}</span>${n}</button>`).join('') }
-function showView(v) { ['home', 'map', 'survey', 'list', 'bom', 'export'].forEach(x => $('#view-' + x).classList.toggle('hidden', x !== v)); document.body.classList.toggle('in-map', v === 'map') }
+function showView(v) { ['home', 'map', 'survey', 'list', 'bom', 'export'].forEach(x => $('#view-' + x).classList.toggle('hidden', x !== v)); document.body.classList.toggle('in-map', v === 'map');
+  const el = $('#view-' + v); if (v === 'map') return; el.classList.add('enter'); clearTimeout(el._en); el._en = setTimeout(() => el.classList.remove('enter'), 800) } /* การ์ดลอยขึ้นเฉพาะตอนเปลี่ยนหน้า ไม่ใช่ทุกครั้งที่วาดใหม่ */
 let _barSub = '';
 function setBar(title, sub) { $('#bar-title').textContent = title; _barSub = sub || ''; $('#bar-sub').innerHTML = esc(_barSub) + (job ? syncBadge() : '') }
 /* สถานะซิงก์บนแถบบน (เห็นทุกหน้าในงาน) — แตะเพื่อซิงก์ทันที */
@@ -213,7 +237,7 @@ function onSynced() { /* มีของใหม่จากคนอื่น 
 }
 function goHome() {
   closeAllSheets(); if (window.ADV) ADV.closePop(); job = null; stopGPS(); $('#tabs').classList.add('hidden'); $('#wrap').classList.add('nomenu'); $('#bar-back').classList.add('hidden');
-  $('#logo').classList.remove('hidden'); setBar('PEA Survey', 'สำรวจขยายเขต · ปรับปรุง'); showView('home'); renderHome(); history.replaceState(null, '', location.pathname);
+  $('#logo').classList.remove('hidden'); setBar('PEA Survey', myOffice()); showView('home'); renderHome(); history.replaceState(null, '', location.pathname);
 }
 async function openJob(id) {
   const all = await dbAll(); job = all.find(j => j.id === id); if (!job) return goHome();
@@ -244,14 +268,12 @@ async function renderHome() {
   const offs = [...new Set(all.map(j => j.office).filter(Boolean))];
   const list = homeOffice ? all.filter(j => j.office === homeOffice) : all;
   const pf = profile(), hr = new Date().getHours();
-  /* กรอบชื่อแบบ title block มุมผัง กฟภ.: หัว = ชื่อแอป/วันที่, ล่าง = ช่องตัวเลข */
-  const nPoles = all.reduce((a, j) => a + (j.points || []).filter(p => p.cat === 'pole' && !p.del).length, 0);
-  const d = new Date(), dTh = d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
+  /* แถบม่วงต่อจากแถบบน: ทักทาย + ตัวเลขรวม (เหลือง = เสร็จแล้ว) + ปุ่มเหลือง */
+  const allPoles = all.flatMap(j => (j.points || []).filter(p => p.cat === 'pole' && !p.del));
   let h = `<div class="hero">
-    <div class="tb-top"><span><b>PEA</b> SURVEY</span><span>${esc(dTh)}</span></div>
-    <div class="tb-body"><div class="big">${hr < 12 ? 'สวัสดีตอนเช้า' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'}${userName() ? ' คุณ' + esc(userName().split(' ')[0]) : ''}</div>
-      <button class="btn" onclick="newJobSheet()">${ic('plus')} สร้างงานสำรวจใหม่</button></div>
-    <div class="tb-grid"><div><span>งาน</span><b class="mono">${all.length}</b></div><div><span>เสา</span><b class="mono">${nPoles}</b></div><div><span>หน่วยงาน</span><b>${esc(myOffice())}</b></div></div></div>`;
+    <div class="big">${hr < 12 ? 'สวัสดีตอนเช้า' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'}${userName() ? ' คุณ' + esc(userName().split(' ')[0]) : ''}</div>
+    <div class="hstats"><span><b>${all.length}</b>งาน</span><span><b>${allPoles.length}</b>เสา</span><span><b class="y">${allPoles.filter(p => p.done).length}</b>เสร็จ</span></div>
+    <button class="btn" onclick="newJobSheet()">${ic('plus')} สร้างงานสำรวจใหม่</button></div>`;
   h += authBanner();
   if (offs.length > 1) h += `<div class="chips scroll" style="margin-bottom:10px"><button class="chip ${!homeOffice ? 'on' : ''}" onclick="homeOffice='';renderHome()">ทั้งหมด</button>
       ${offs.map(o => `<button class="chip ${homeOffice === o ? 'on' : ''}" data-o="${esc(o)}" onclick="homeOffice=this.dataset.o;renderHome()">${esc(o)}</button>`).join('')}</div>`;
@@ -382,9 +404,10 @@ function drawFeatures() {
   job.points.filter(p => !p.del && p.lat != null).forEach(p => {
     let icon;
     if (p.cat === 'pole') { const s = poleStyle(p), act = job.activeId === p.id || linkFrom === p.id;
+      const dr = p.id === _dropId && Date.now() - _dropAt < 1200; if (dr) _dropId = null; /* เล่นครั้งเดียว ไม่เล่นซ้ำตอนวาดใหม่ */
       const lt = (p.equip || []).find(e => e.k === 'light'), ltc = lt ? (lt.st === 'cons' ? COLOR.cons : lt.st === 'rem' ? COLOR.rem : '#26232e') : '';
       icon = L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9],
-        html: `${lt ? `<svg width="34" height="34" viewBox="0 0 34 34" style="position:absolute;left:-8px;top:-8px;overflow:visible"><path d="M1 1l7 7M33 1l-7 7M1 33l7-7M33 33l-7-7" stroke="${ltc}" stroke-width="3.5" stroke-linecap="round"/></svg>` : ''}<div class="pm-icon ${act ? 'active' : ''} ${p.done ? 'done' : ''}" style="width:18px;height:18px;background:${s.bg};border-color:${s.bd};border-width:${s.w}px"></div>` });
+        html: `${lt ? `<svg width="34" height="34" viewBox="0 0 34 34" style="position:absolute;left:-8px;top:-8px;overflow:visible"><path d="M1 1l7 7M33 1l-7 7M1 33l7-7M33 33l-7-7" stroke="${ltc}" stroke-width="3.5" stroke-linecap="round"/></svg>` : ''}${dr ? '<div class="pm-ripple"></div>' : ''}<div class="pm-icon ${act ? 'active' : ''} ${p.done ? 'done' : ''} ${dr ? 'drop' : ''}" style="width:18px;height:18px;background:${s.bg};border-color:${s.bd};border-width:${s.w}px"></div>` });
     } else icon = L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: `<div class="mk-icon">${ic((MARKS[p.cat] || MARKS.note).i, 's')}</div>` });
     const m = L.marker([p.lat, p.lng], { icon }).addTo(featLayer);
     if (p.cat === 'pole') { const east = (p.guys || []).some(g => g.brg > 20 && g.brg < 160); // ป้ายหลบไปฝั่งที่ไม่มีโยง
@@ -454,11 +477,16 @@ function getFix() {
 
 /* ---------- เพิ่ม / แก้ไขเสา ---------- */
 function nextNo(cat) { const ns = job.points.filter(p => p.cat === cat).map(p => p.no || 0); return ns.length ? Math.max(...ns) + 1 : 1 }
+/* ตัวเลขพลิก (เฉพาะช่องที่เพิ่งกด) / หมุดตกบนแผนที่ (เฉพาะเสาที่เพิ่งปัก) */
+let _flip = null, _dropId = null, _dropAt = 0;
+function markFlip(i) { _flip = { i, t: Date.now(), n: (_flip ? _flip.n : 0) + 1 } }
+const flipCls = i => _flip && (_flip.i === i || _flip.i === -1) && Date.now() - _flip.t < 400 ? (_flip.n % 2 ? 'flipA' : 'flipB') : '';
 function newPoint(cat, ll, src, acc) {
   const no = nextNo(cat);
   const p = { id: uid(), cat, no, label: (PREFIX[cat] || 'X-') + String(no).padStart(2, '0'), lat: ll ? +ll.lat.toFixed(7) : null, lng: ll ? +ll.lng.toFixed(7) : null,
     acc: acc == null ? null : Math.round(acc), src, items: [], guys: [], note: '', photos: [], done: false, created: Date.now() };
   if (cat === 'pole') { p.kind = JOB_TYPES[job.type].kind; p.height = job.type === 'expand' ? '12' : ''; p.struct = ''; p.structRm = '' }
+  if (cat === 'pole') { _dropId = p.id; _dropAt = Date.now() }
   touch(p); job.points.push(p); return p;
 }
 function newSpan(a, b) { const d = job.defWire, s = { id: uid(), a, b, volt: d.volt, wire: d.wire, code: d.code || '', phases: d.phases, st: d.st, remWire: '', remPhases: d.phases }; touch(s); job.spans.push(s); return s }
@@ -474,14 +502,14 @@ async function addPoleGPS() {
   const f = await getFix();
   if (!f) { toast('จับ GPS ไม่ได้ — ใช้ "วางเสา" แตะบนแผนที่แทน'); return }
   if (f.acc > 15 && !await ask('GPS คลาดเคลื่อน ±' + Math.round(f.acc) + ' ม. (เกิน 15 ม.) วางเสาตรงนี้เลยไหม? ย้ายทีหลังได้', 'วางเลย')) return;
-  const p = newPoint('pole', f, 'gps', f.acc); autoSpan(p); insDefaults(p); save(p); drawFeatures(); renderMapUI();
+  const p = newPoint('pole', f, 'gps', f.acc); autoSpan(p); insDefaults(p); save(p); SFX.drop(); drawFeatures(); renderMapUI();
   if (map) map.panTo([p.lat, p.lng]); openPole(p.id);
 }
 function onMapTap(ll) {
   if (!job) return;
   if (moveId) { const p = P(moveId); p.lat = +ll.lat.toFixed(7); p.lng = +ll.lng.toFixed(7); p.src = 'map'; p.acc = null; moveId = null; save(p); drawFeatures(); renderMapUI(); toast('ย้าย ' + p.label + ' แล้ว'); if (adv()) ADV.check([p.id, ...neighbors(p).map(n => n.id)]); return }
   if (guyPick) { const p = P(guyPick.pid), g = p.guys.find(x => x.id === guyPick.gid); if (g) { g.brg = Math.round(GEO.bearing(p, ll)); g.auto = false } guyPick = null; save(p); drawFeatures(); renderMapUI(); openPole(p.id); return }
-  if (mode === 'place') { const p = newPoint('pole', ll, 'map'); autoSpan(p); insDefaults(p); save(p); drawFeatures(); renderMapUI(); if (isIns()) return openPole(p.id); toast('วาง ' + p.label + ' แล้ว — แตะจุดถัดไปได้เลย'); return }
+  if (mode === 'place') { const p = newPoint('pole', ll, 'map'); autoSpan(p); insDefaults(p); save(p); SFX.drop(); drawFeatures(); renderMapUI(); if (isIns()) return openPole(p.id); toast('วาง ' + p.label + ' แล้ว — แตะจุดถัดไปได้เลย'); return }
   if (mode === 'mark') { const p = newPoint('tree', ll, 'map'); save(p); drawFeatures(); openPole(p.id) }
 }
 function onPointTap(id) {
@@ -507,7 +535,7 @@ function renderPole() {
   const isP = p.cat === 'pole', its = p.items || [], prev = isP ? prevPole(p) : null, C = isP ? (job.counters || []) : [];
   const isCounter = it => C.some(c => c.code === it.code && c.st === it.st && c.t === it.t);
   const cnt = C.map((c, i) => { const it = its.find(x => x.code === c.code && x.st === c.st && x.t === c.t), q = it ? it.qty : 0;
-    return `<div class="counter ${c.st === 'cons' ? 'cons' : 'rem'}"><div class="cl">${c.st === 'cons' ? 'ติดตั้ง' : 'รื้อถอน'} ${esc(c.short)}</div><div class="cv">${q}</div>
+    return `<div class="counter ${c.st === 'cons' ? 'cons' : 'rem'}"><div class="cl">${c.st === 'cons' ? 'ติดตั้ง' : 'รื้อถอน'} ${esc(c.short)}</div><div class="cv ${flipCls(i)}">${q}</div>
       <div class="pm"><button onclick="bumpCounter(${i},-1)">−</button><button class="plus" onclick="bumpCounter(${i},1)">＋</button></div>
       <div class="qk">${[0, 1, 3, 6].map(n => `<button onclick="setCounter(${i},${n})">${n}</button>`).join('')}</div></div>` }).join('');
   const rows = rem => its.filter(it => !isCounter(it) && (rem ? it.st !== 'cons' : it.st === 'cons')).map(it => `<div class="item">
@@ -605,7 +633,7 @@ function setEquip(id, k, v) { const p = cur(), e = p.equip.find(x => x.id === id
 function delEquip(id) { const p = cur(), i = p.equip.findIndex(x => x.id === id), e = p.equip[i]; p.equip.splice(i, 1); save(p); renderPole(); toast('ลบอุปกรณ์แล้ว', () => { p.equip.splice(i, 0, e); save(p); renderPole() }) }
 function dirName(b) { return ['เหนือ', 'ตะวันออกเฉียงเหนือ', 'ตะวันออก', 'ตะวันออกเฉียงใต้', 'ใต้', 'ตะวันตกเฉียงใต้', 'ตะวันตก', 'ตะวันตกเฉียงเหนือ'][Math.round(b / 45) % 8] }
 function prevPole(p) { const ps = poles().filter(x => x.id !== p.id && (x.items.length || x.struct)).sort((a, b) => b.no - a.no); return ps.find(x => x.no < p.no) || ps[0] || null }
-function setPole(k, v) { const p = cur(); p[k] = v; save(p); renderPole() }
+function setPole(k, v) { const p = cur(); p[k] = v; if (k === 'done' && v) SFX.done(); save(p); renderPole() }
 function addStruct(s) { // DE + DE → DE/DE (ชุดเดียวกัน), R1 + DE → R1,DE (คนละระบบ)
   const p = cur(), fam = x => /^R\d/.test(x) ? 'LV' : 'MV';
   if (!p.struct) p.struct = s; else { const last = p.struct.split(/[,/]/).pop(); p.struct += (fam(last) === fam(s) ? '/' : ',') + s }
@@ -616,8 +644,8 @@ async function renamePoint() { const p = cur(); const n = await askText('ชื�
 async function regps() { const f = await getFix(); if (!f) return toast('จับ GPS ไม่ได้'); const p = cur(); p.lat = +f.lat.toFixed(7); p.lng = +f.lng.toFixed(7); p.acc = Math.round(f.acc); p.src = 'gps'; save(p); renderPole(); toast('อัปเดตพิกัดแล้ว ±' + p.acc + ' ม.') }
 function startMove() { moveId = curPid; closeAllSheets(); if (tab !== 'map') showTab('map'); renderMapUI() }
 function counterItem(i) { const c = job.counters[i], p = cur(); let it = p.items.find(x => x.code === c.code && x.st === c.st && x.t === c.t); if (!it) { it = mkItem(c.t, c.code, c.st, 0, { short: c.short }); p.items.push(it) } return it }
-function bumpCounter(i, d) { const it = counterItem(i); it.qty = Math.max(0, (it.qty || 0) + d); save(cur()); renderPole() }
-function setCounter(i, n) { counterItem(i).qty = n; save(cur()); renderPole() }
+function bumpCounter(i, d) { markFlip(i); d > 0 ? SFX.up() : SFX.down(); const it = counterItem(i); it.qty = Math.max(0, (it.qty || 0) + d); save(cur()); renderPole() }
+function setCounter(i, n) { markFlip(i); SFX.pick(); counterItem(i).qty = n; save(cur()); renderPole() }
 function bumpItem(id, d) { const p = cur(), it = p.items.find(x => x.id === id); it.qty = Math.max(0, +(((+it.qty || 0) + d).toFixed(3))); save(p); renderPole() }
 function setItem(id, v) { const p = cur(), it = p.items.find(x => x.id === id); it.qty = Math.max(0, parseFloat(v) || 0); save(p); renderPole() }
 function toggleReu(id) { const p = cur(), it = p.items.find(x => x.id === id); it.st = it.st === 'reu' ? 'rem' : 'reu'; save(p); renderPole() }
@@ -658,7 +686,7 @@ function compressImage(file, maxPx, q) { return new Promise(res => { const img =
 async function delPoint(id) {
   const p = P(id); if (!await ask('ลบ ' + p.label + ' ? สายที่ต่อกับจุดนี้จะถูกลบด้วย', 'ลบ', true)) return;
   const sp = job.spans.filter(s => !s.del && (s.a === id || s.b === id));
-  p.del = true; touch(p); sp.forEach(s => { s.del = true; touch(s) }); if (job.activeId === id) job.activeId = null;
+  SFX.del(); p.del = true; touch(p); sp.forEach(s => { s.del = true; touch(s) }); if (job.activeId === id) job.activeId = null;
   save(); closeAllSheets(); refresh();
   toast('ลบ ' + p.label + ' แล้ว', () => { p.del = false; touch(p); sp.forEach(s => { s.del = false; touch(s) }); save(); refresh() });
 }
@@ -775,7 +803,7 @@ function renderList() {
   h += `<button class="btn accent" onclick="addPoleNoMap()">${ic('plus')} เพิ่มเสาตรงที่ยืน</button>`;
   $('#view-list').innerHTML = h;
 }
-function quickDone(id) { const p = P(id); p.done = !p.done; save(p); renderList() }
+function quickDone(id) { const p = P(id); p.done = !p.done; if (p.done) SFX.done(); save(p); renderList() }
 async function addPoleNoMap() { const f = await getFix(); const p = newPoint('pole', f, f ? 'gps' : 'none', f && f.acc); autoSpan(p); save(p); openPole(p.id); if (!f) toast('ยังไม่ได้พิกัด — กด GPS หรือ ย้าย ทีหลัง') }
 
 /* ---------- ข้อความลงผัง (แบบผัง กฟภ.) ---------- */
@@ -1022,27 +1050,53 @@ function renderSurvey() {
   if (poles().some(p => p.label === insD.label)) insD.label = insNextLabel();
   saveDraft();
   const C = job.counters, d = insD;
-  const cnt = C.map((c, i) => `<div class="counter ${c.st === 'cons' ? 'cons' : 'rem'}"><div class="cl">${c.st === 'cons' ? 'ใส่ใหม่' : 'ถอดออก'} ${esc(c.short)}</div><div class="cv">${String(d.q[i] || 0).padStart(2, '0')}</div><div class="t2" style="color:#fff;opacity:.8">ลูก</div>
-      <div class="pm"><button onclick="svBump(${i},-1)">−</button><button class="plus" onclick="svBump(${i},1)">＋</button></div>
+  const cnt = C.map((c, i) => `<div class="counter ${c.st === 'cons' ? 'cons' : 'rem'}"><div class="cl">${c.st === 'cons' ? 'ใส่ใหม่' : 'ถอดออก'} ${esc(c.short)}</div><div class="cv ${flipCls(i)}">${d.q[i] || 0}</div><div class="t2">ลูก</div>
+      <div class="pm"><button onclick="svBump(${i},-1)" aria-label="ลด">−</button><button class="plus" onclick="svBump(${i},1)" aria-label="เพิ่ม">＋</button></div>
       <div class="qk">${[1, 3, 6].map(n => `<button onclick="svSet(${i},${n})">${n}</button>`).join('')}</div></div>`).join('');
   const recent = poles().sort((a, b) => (b.created || 0) - (a.created || 0))[0];
-  $('#view-survey').innerHTML = `
-    <div class="card"><div class="row"><span class="t2">เสาที่</span><input class="sv-lab" value="${esc(d.label)}" onchange="insD.label=this.value.trim()||insNextLabel();renderSurvey()">
+  $('#view-survey').innerHTML = `${svMapHTML()}
+    <div class="row" style="margin-bottom:2px"><span class="t2">ต้นถัดไป</span><input class="sv-lab" value="${esc(d.label)}" onchange="insD.label=this.value.trim()||insNextLabel();renderSurvey()">
       <span class="grow"></span><button class="btn sm tonal" onclick="svRefreshGps()">${ic('current-location', 's')} GPS</button></div>
-      <div class="row t2" style="margin-top:8px">${ic('map-pin', 's')}<span class="grow" id="sv-gps">${svGpsText()}</span><a style="color:var(--primary);font-weight:700;cursor:pointer" onclick="showTab('map')">ดูแผนที่</a></div></div>
+    <div class="row t2" style="margin:4px 2px 12px">${ic('map-pin', 's')}<span class="grow mono" id="sv-gps">${svGpsText()}</span><a style="color:var(--primary);font-weight:700;cursor:pointer" onclick="showTab('map')">ดูแผนที่</a></div>
     <div class="counters">${cnt}</div>
-    <div class="card"><div class="row"><span class="t1 grow">${ic('bolt', 's')} สูตรจัดชุดด่วน</span><a class="t2" style="cursor:pointer" onclick="svPreset(0)">${ic('refresh', 's')} ล้างเป็น 0</a></div>
-      <div class="sv-quick">${[[3, '1 วงจร 3 เฟส'], [6, '2 วงจร 3 เฟส'], [1, '1 เฟส']].map(([n, t]) =>
-        `<button class="chip ${d.q.every(x => x === n) ? 'on' : ''}" onclick="svPreset(${n})"><b>${n} RM / ${n} IN</b><span style="font-size:11px">${t}</span></button>`).join('')}</div></div>
+    <div class="row" style="margin:4px 2px 0"><span class="t1 grow">${ic('bolt', 's')} สูตรจัดชุดด่วน</span><a class="t2" style="cursor:pointer" onclick="svPreset(0)">${ic('refresh', 's')} ล้างเป็น 0</a></div>
+    <div class="sv-quick">${[[3, '1 วงจร 3 เฟส'], [6, '2 วงจร 3 เฟส'], [1, '1 เฟส']].map(([n, t]) =>
+      `<button class="chip ${d.q.every(x => x === n) ? 'on' : ''}" onclick="svPreset(${n})"><b>${n} / ${n}</b><span style="font-size:11px">${t}</span></button>`).join('')}</div>
     <div class="lbl">หมายเหตุ</div><textarea placeholder="พิมพ์รายละเอียดเพิ่มเติม…" oninput="insD.note=this.value;saveDraft()">${esc(d.note)}</textarea>
-    ${recent ? `<div class="t2" style="text-align:center;margin-top:10px">บันทึกล่าสุด ${esc(recent.label)} · <a style="color:var(--primary);cursor:pointer" onclick="openPole('${recent.id}')">แก้ไข</a> · ทั้งหมด ${poles().length} ต้น</div>` : ''}
-    <div class="stickbar"><button class="btn accent" onclick="svRecord()">${ic('device-floppy')} บันทึกข้อมูลเสา (${esc(d.label)})</button></div>`;
+    ${recent ? `<div class="t2" style="text-align:center;margin-top:10px">ปักล่าสุด ${esc(recent.label)} · <a style="color:var(--primary);cursor:pointer" onclick="openPole('${recent.id}')">แก้ไข</a> · ทั้งหมด ${poles().length} ต้น</div>` : ''}
+    <div class="stickbar"><button class="btn accent" onclick="svRecord()">${ic('map-pin')} ปักหมุด ${esc(d.label)}</button></div>`;
+}
+/* แผนที่เล็กบนหน้าสำรวจด่วน: 7 ต้นล่าสุดจากพิกัดจริง + ตำแหน่งเรา · ต้นที่เพิ่งปักตกลงมาเด้ง (เล่นครั้งเดียว) */
+let _svDrop = null;
+function svMapHTML() {
+  const ps = poles().filter(p => p.lat != null).sort((a, b) => a.no - b.no).slice(-7), me = lastFix && lastFix.acc < 1000 ? lastFix : null;
+  const all = poles(), nd = all.filter(p => p.done).length;
+  const corner = nd ? `<div class="ring"><svg width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="5"/><circle cx="26" cy="26" r="22" fill="none" stroke="#ffc93c" stroke-width="5" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="${(138.2 * (1 - nd / all.length)).toFixed(1)}" transform="rotate(-90 26 26)"/></svg><div>${Math.round(nd * 100 / all.length)}%</div></div>`
+    : `<div class="cnt">ปักแล้ว <b>${all.length}</b> ต้น</div>`;
+  const acc = me ? `<div class="acc">GPS ±${Math.round(me.acc)} ม.</div>` : '';
+  const pts = [...ps, ...(me ? [me] : [])];
+  if (!ps.length) return `<div class="svmap">${corner}<div class="nomap">กด "ปักหมุด" ที่เสาต้นแรก แล้วหมุดจะขึ้นตรงนี้</div>${acc}</div>`;
+  const W = Math.min(innerWidth || 390, 720), H = 140, lat0 = pts.reduce((a, p) => a + p.lat, 0) / pts.length, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
+  const xs = pts.map(p => p.lng * kx), ys = pts.map(p => -p.lat * ky), minX = Math.min(...xs), minY = Math.min(...ys);
+  /* แถบกว้างแต่เตี้ย: ยืดแกนแยกกันได้ไม่เกิน 3 เท่า ให้หมุดกระจายเต็มแถบ (เป็นแผนผังคร่าว ๆ ไม่ใช่มาตราส่วนจริง) */
+  const dx = Math.max(...xs) - minX, dy = Math.max(...ys) - minY;
+  let sx = Math.min((W - 130) / (dx || 1), 6), sy = Math.min((H - 64) / (dy || 1), 6);
+  sx = Math.min(sx, sy * 3); sy = Math.min(sy, sx * 3);
+  const ox = 30 + (W - 130 - dx * sx) / 2, oy = 36 + (H - 52 - dy * sy) / 2; /* เว้นขวา ~100px ให้วงแหวนความคืบหน้า */
+  const at = p => ({ x: ox + (p.lng * kx - minX) * sx, y: oy + (-p.lat * ky - minY) * sy });
+  const fresh = _svDrop && Date.now() - _svDrop.t < 1200 ? _svDrop.id : null; if (fresh) _svDrop = null;
+  const route = ps.map(p => { const q = at(p); return q.x.toFixed(1) + ',' + q.y.toFixed(1) }).join(' ');
+  const pin = (p, k) => { const q = at(p), nw = p.id === fresh, lab = k === 0 || k >= ps.length - 3; /* ป้ายเฉพาะต้นแรก + 3 ต้นล่าสุด กันป้ายเบียด */
+    return `${nw ? `<div class="rip" style="left:${q.x}px;top:${q.y}px"></div>` : ''}<div class="pin ${nw ? 'new' : ''}" style="left:${q.x}px;top:${q.y}px">${lab ? `<b>${esc(p.label)}</b><span class="st"></span>` : ''}<span class="dt"></span></div>` };
+  const m = me ? at(me) : null;
+  return `<div class="svmap"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><polyline points="${route}" fill="none" stroke="#ffc93c" stroke-width="2.5" stroke-dasharray="6 6" opacity=".8"/></svg>
+    ${m ? `<div class="me" style="left:${m.x}px;top:${m.y}px"></div>` : ''}${ps.map(pin).join('')}${corner}${acc}</div>`;
 }
 const draftKey = () => 'pea2-draft-' + job.id;
 function saveDraft() { if (job && insD) try { localStorage.setItem(draftKey(), JSON.stringify(insD)) } catch (e) { } }
-function svBump(i, dl) { insD.q[i] = Math.max(0, (insD.q[i] || 0) + dl); renderSurvey() }
-function svSet(i, n) { insD.q[i] = n; renderSurvey() }
-function svPreset(n) { insD.q = insD.q.map(() => n); renderSurvey() }
+function svBump(i, dl) { if (dl < 0 && !insD.q[i]) return; markFlip(i); dl > 0 ? SFX.up() : SFX.down(); insD.q[i] = Math.max(0, (insD.q[i] || 0) + dl); renderSurvey() }
+function svSet(i, n) { markFlip(i); SFX.pick(); insD.q[i] = n; renderSurvey() }
+function svPreset(n) { markFlip(-1); SFX.pick(); insD.q = insD.q.map(() => n); renderSurvey() }
 async function svRefreshGps() { lastFix = null; toast('กำลังจับพิกัด GPS…'); const f = await getFix(); if (!f) return toast('จับ GPS ไม่ได้'); lastFix = f; const s = $('#sv-gps'); if (s) s.innerHTML = svGpsText() }
 let svBusy = false;
 async function svRecord() { /* กันกดซ้ำระหว่างรอ GPS — เคยได้เสาเลขเดียวกัน 2 ต้น */
@@ -1060,7 +1114,8 @@ async function svRecord1() {
   p.label = d.label; p.no = insNo(d.label) || p.no; p.note = d.note.trim();
   job.counters.forEach((c, i) => { if (d.q[i]) ctrSet(p, i, d.q[i]) });
   job.insLast = { q: d.q.slice() }; save(p);
-  toast('บันทึก ' + p.label + ' แล้ว (−' + (d.q[0] || 0) + ' / +' + (d.q[1] || 0) + ')');
+  SFX.drop(); _svDrop = { id: p.id, t: Date.now() };
+  toast('ปักหมุด ' + p.label + ' แล้ว (−' + (d.q[0] || 0) + ' / +' + (d.q[1] || 0) + ')');
   insD = { label: insNextLabel(), q: d.q.slice(), note: '' }; renderSurvey();
 }
 function renderInsList() {
@@ -1159,10 +1214,13 @@ function openSettings() {
     ${!pf ? `<div class="lbl">ชื่อผู้สำรวจ (แสดงในไฟล์ส่งออก)</div><input id="st-user" value="${esc(userName())}" placeholder="ชื่อ-สกุล">
       <div class="lbl">หน่วยงาน</div>${officeSelect('st-off')}
       <button class="btn" id="st-ok">บันทึก</button>` : ''}
+    <div class="card row" style="margin-top:12px"><div class="grow"><div class="t1">เสียงและการสั่นตอนกด</div><div class="t2">ปิดได้ถ้าทำงานในที่ที่ต้องเงียบ</div></div>
+      <button class="x" id="st-snd" style="color:${SFX.on() ? 'var(--primary)' : 'var(--muted)'}" aria-label="เปิด/ปิดเสียง">${ic(SFX.on() ? 'square-check' : 'square', 'l')}</button></div>
     <div class="t2" style="margin-top:14px;text-align:center">PEA Survey เวอร์ชัน ${APP_VER}<br>ฐานข้อมูลพัสดุ ${CAT.length.toLocaleString()} รายการ · ชุด SET ${Object.keys(SETS).length.toLocaleString()} ชุด<br>ไอคอน Tabler Icons (MIT) · ฟอนต์ IBM Plex Sans Thai (OFL)</div>
     ${creditBtn()}`);
   const q = s => el.querySelector(s);
   if (q('#st-ok')) q('#st-ok').onclick = () => { localStorage.setItem('pea2-user', q('#st-user').value.trim()); localStorage.setItem('pea2-office', q('#st-off').value); closeSheet(); toast('บันทึกแล้ว'); if (!job) renderHome() };
+  q('#st-snd').onclick = () => { const v = !SFX.on(); SFX.set(v); if (v) SFX.done(); const b = q('#st-snd'); b.style.color = v ? 'var(--primary)' : 'var(--muted)'; b.innerHTML = ic(v ? 'square-check' : 'square', 'l') };
   if (q('#st-in')) q('#st-in').onclick = () => { closeSheet(); openAuth('login') };
   if (q('#st-out')) q('#st-out').onclick = async () => { await CLOUD.signOut(); closeSheet(); toast('ออกจากระบบแล้ว — งานในเครื่องยังอยู่'); if (!job) renderHome() };
 }
