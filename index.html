@@ -310,6 +310,8 @@ body.in-map .appbar .sub{color:var(--muted)}
 .pm-icon.drop{animation:pinDrop .7s cubic-bezier(.3,.7,.4,1) both}
 @keyframes ripple{0%{transform:scale(.2);opacity:.9}100%{transform:scale(3.4);opacity:0}}
 .pm-ripple{position:absolute;left:-3px;top:-3px;width:24px;height:24px;border-radius:50%;border:3px solid var(--hl);animation:ripple .8s .38s ease-out both;pointer-events:none}
+#undo-btn{color:var(--hl)} body.in-map #undo-btn{color:var(--primary)}
+#undo-btn:not(.hidden){animation:pillIn .35s var(--spring)}
 .toast{border-radius:16px;background:var(--band)}
 .toast button{color:var(--hl)}
 .stickbar .btn{box-shadow:var(--sh-2)}
@@ -344,6 +346,7 @@ body.in-map .appbar .sub{color:var(--muted)}
 <header class="appbar">
   <button id="bar-back" class="ibtn hidden" onclick="goHome()" aria-label="กลับ"></button>
   <div class="brand"><img class="logo" id="logo" src="icons/logo.svg" alt="PEA Survey"><div class="grow"><div class="ttl" id="bar-title">PEA Survey</div><div class="sub" id="bar-sub">สำรวจขยายเขต · ปรับปรุง</div></div></div>
+  <button id="undo-btn" class="ibtn hidden" onclick="undoLast()" aria-label="ย้อนกลับ"></button>
   <button id="theme-btn" class="ibtn" onclick="toggleTheme()" aria-label="โหมดมืด/สว่าง"></button>
   <button id="set-btn" class="ibtn" onclick="openSettings()" aria-label="ตั้งค่า"></button>
 </header>

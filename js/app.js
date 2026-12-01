@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.15 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.16 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -113,7 +113,7 @@ function sheet(html, onClose) {
 function closeSheet() { const s = _sheetStack.pop(); if (!s) return; s.el.remove(); if (s.onClose) s.onClose() }
 function closeAllSheets() { while (_sheetStack.length) closeSheet() }
 function dropSheet(el) { const i = _sheetStack.findIndex(s => s.el === el); if (i >= 0) _sheetStack.splice(i, 1); el.remove() }
-function head(title) { return `<div class="sheet-head"><span class="ttl">${title}</span><button class="ibtn close" onclick="closeSheet()" aria-label="ปิด">${ic('x')}</button></div>` }
+function head(title, undo) { return `<div class="sheet-head"><span class="ttl">${title}</span>${undo ? `<button class="ibtn close sheet-undo ${undoStack.length ? '' : 'hidden'}" onclick="undoLast()" aria-label="ย้อนกลับ">${ic('arrow-back-up')}</button>` : ''}<button class="ibtn close" onclick="closeSheet()" aria-label="ปิด">${ic('x')}</button></div>` }
 function ask(msg, ok, danger) {
   return new Promise(res => {
     const el = sheet(head('ยืนยัน') + `<div class="card">${esc(msg)}</div>
@@ -197,9 +197,45 @@ async function addOffice(sel) {
 let _saveT = null;
 function touch(o) { if (o) { o.ts = Date.now(); o.by = userName() } }
 function save(o) {
-  if (!job) return; touch(o); job.updatedAt = Date.now(); job.by = userName();
+  if (!job) return; touch(o); job.updatedAt = Date.now(); job.by = userName(); undoTrack();
   const j = job; clearTimeout(_saveT);
   _saveT = setTimeout(() => { dbPut(j).catch(() => toast('บันทึกในเครื่องไม่สำเร็จ!')); if (window.CLOUD) CLOUD.queue(j) }, 250);
+}
+/* ---------- ย้อนกลับ (undo) — ทุกครั้งที่ save() เก็บสภาพงานก่อนหน้าไว้ กดย้อนได้ทีละขั้น สูงสุด 40 ขั้น ----------
+   เก็บเฉพาะเนื้องาน (ไม่รวม ts/by/activeId) · ตอนย้อน: ของที่เปลี่ยน = แทนด้วยของเดิม + touch (ซิงก์ไปเครื่องอื่นด้วย),
+   ของที่เพิ่งสร้าง = ทำเครื่องหมายลบ (ไม่ลบทิ้งจริง เพราะอาจซิงก์ไปแล้ว) */
+let undoStack = [], _undoCur = null, _undoBusy = false;
+const UNDO_KEYS = ['name', 'points', 'spans', 'presets', 'insLast', 'rules', 'counters', 'defWire', 'defGuy', 'autoSpan'];
+const undoRep = (k, v) => (k === 'ts' || k === 'by') ? undefined : v;
+function jobSnap() { const o = {}; UNDO_KEYS.forEach(k => { if (job[k] !== undefined) o[k] = job[k] }); return JSON.stringify(o, undoRep) }
+function undoReset() { undoStack = []; _undoCur = job ? jobSnap() : null; updUndo() }
+function undoTrack() {
+  if (!job || _undoBusy) return; const now = jobSnap();
+  if (_undoCur != null && now !== _undoCur) { undoStack.push(_undoCur); if (undoStack.length > 40) undoStack.shift() }
+  _undoCur = now; updUndo();
+}
+function updUndo() { const b = $('#undo-btn'); if (b) b.classList.toggle('hidden', !job || !undoStack.length); document.querySelectorAll('.sheet-undo').forEach(x => x.classList.toggle('hidden', !undoStack.length)) }
+function undoLast() {
+  if (!job || !undoStack.length) return toast('ไม่มีอะไรให้ย้อนกลับ');
+  const prev = JSON.parse(undoStack.pop()), made = [], changed = [];
+  const fix = (arr, old, isPt) => {
+    const byId = {}; (old || []).forEach(o => byId[o.id] = o);
+    arr.forEach(x => { const o = byId[x.id];
+      if (!o) { if (!x.del) { x.del = true; touch(x); if (isPt) made.push(x) } return }
+      if (JSON.stringify(x, undoRep) !== JSON.stringify(o, undoRep)) {
+        Object.keys(x).forEach(k => { if (!(k in o) && k !== 'ts' && k !== 'by') delete x[k] }); Object.assign(x, o); touch(x); if (isPt) changed.push(x) } });
+    (old || []).forEach(o => { if (!arr.some(x => x.id === o.id)) { touch(o); arr.push(o); if (isPt) changed.push(o) } });
+  };
+  fix(job.points, prev.points, true); fix(job.spans, prev.spans, false);
+  UNDO_KEYS.filter(k => k !== 'points' && k !== 'spans').forEach(k => { if (k in prev) job[k] = prev[k]; else delete job[k] });
+  if (job.activeId && (!P(job.activeId) || P(job.activeId).del)) job.activeId = null;
+  _undoBusy = true; save(); _undoBusy = false; _undoCur = jobSnap(); updUndo(); SFX.down();
+  const pl = made.find(p => p.cat === 'pole');
+  if (pl && isIns() && insD) { insD.label = pl.label; saveDraft() } /* ยกเลิกต้นที่เพิ่งปักในสำรวจด่วน → กลับไปเลขเดิม */
+  if (curPid) { const p = P(curPid); if (!p || p.del) closeAllSheets(); else if ($('#pole-sheet')) renderPole() }
+  if (curSid) { const s = curSpan(); if (!s || s.del) closeAllSheets(); else if ($('#span-sheet')) renderSpan() }
+  refresh();
+  toast(made.length ? 'ยกเลิก ' + made.map(p => p.label).join(', ') + ' แล้ว' : changed.length ? 'ย้อนการแก้ ' + [...new Set(changed.map(p => p.label))].slice(0, 3).join(', ') + ' แล้ว' : 'ย้อนกลับแล้ว');
 }
 const P = id => job.points.find(p => p.id === id);
 const poles = () => job.points.filter(p => p.cat === 'pole' && !p.del);
@@ -232,16 +268,17 @@ function onSyncState() { if (job) $('#bar-sub').innerHTML = esc(_barSub) + syncB
 const typing = () => { const a = document.activeElement; return !!a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) };
 function onSynced() { /* มีของใหม่จากคนอื่น → วาดใหม่ (ไม่วาดทับช่องที่กำลังพิมพ์) */
   if (!job) return renderHome();
+  undoReset(); /* ของใหม่จากเครื่องอื่นเข้ามา → ล้างประวัติย้อนกลับ ไม่ให้ย้อนไปทับงานของคนอื่น */
   if (tab === 'map') { drawFeatures(); renderMapUI() } else if (tab === 'list' && !typing()) renderList(); else if (tab === 'bom') renderBom(); else if (tab === 'survey' && !typing()) renderSurvey();
   if (curPid && $('#pole-sheet') && !typing()) renderPole();
 }
 function goHome() {
-  closeAllSheets(); if (window.ADV) ADV.closePop(); job = null; stopGPS(); $('#tabs').classList.add('hidden'); $('#wrap').classList.add('nomenu'); $('#bar-back').classList.add('hidden');
+  closeAllSheets(); if (window.ADV) ADV.closePop(); job = null; undoReset(); stopGPS(); $('#tabs').classList.add('hidden'); $('#wrap').classList.add('nomenu'); $('#bar-back').classList.add('hidden');
   $('#logo').classList.remove('hidden'); setBar('PEA Survey', myOffice()); showView('home'); renderHome(); history.replaceState(null, '', location.pathname);
 }
 async function openJob(id) {
   const all = await dbAll(); job = all.find(j => j.id === id); if (!job) return goHome();
-  migrateJob(job); await migratePhotos(job);
+  migrateJob(job); await migratePhotos(job); undoReset();
   $('#tabs').classList.remove('hidden'); $('#wrap').classList.remove('nomenu'); $('#bar-back').classList.remove('hidden'); $('#logo').classList.add('hidden');
   setBar(job.name, JOB_TYPES[job.type].name + ' · ' + (job.office || '')); mode = 'select'; linkFrom = null;
   insD = null; history.replaceState(null, '', '#job=' + id); showTab(isIns() ? 'survey' : 'map');
@@ -544,7 +581,7 @@ function renderPole() {
       <button class="x" onclick="delItem('${it.id}')" aria-label="ลบ">${ic('x', 's')}</button></div>`).join('');
   const T = isP ? poleTexts(p) : null;
   if (isP && isIns()) return renderInsPole(p, host, cnt);
-  host.innerHTML = head(`<span onclick="renamePoint()" style="cursor:pointer">${esc(p.label)} <span style="color:var(--muted)">${ic('pencil', 's')}</span></span>`) + `
+  host.innerHTML = head(`<span onclick="renamePoint()" style="cursor:pointer">${esc(p.label)} <span style="color:var(--muted)">${ic('pencil', 's')}</span></span>`, true) + `
     <div class="row t2" style="margin:-4px 0 12px">${ic('map-pin', 's')}<span class="grow">${p.lat != null ? `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}${p.acc != null ? ' · ±' + p.acc + ' ม.' : ''}` : 'ยังไม่มีพิกัด'}</span>
       <button class="btn sm tonal" onclick="regps()">${ic('current-location', 's')} GPS</button><button class="btn sm tonal" onclick="startMove()">${ic('arrows-move', 's')} ย้าย</button></div>
     ${isP ? `<div class="seg" style="margin-bottom:10px">${[['new', 'ปักเสาใหม่'], ['exist', 'เสาเดิม'], ['remove', 'รื้อเสาออก']].map(([k, n]) => `<button class="${p.kind === k ? 'on' : ''}" onclick="setPole('kind','${k}')">${n}</button>`).join('')}</div>
@@ -589,7 +626,7 @@ function fillPhotos(host, p) {
     if (u) im.src = u; else { const d = document.createElement('div'); d.className = 't2'; d.style.cssText = 'padding:22px 4px;font-size:11px;text-align:center'; d.textContent = 'ยังโหลดรูปไม่ได้'; im.replaceWith(d) } });
 }
 function renderInsPole(p, host, cnt) { /* งานลูกถ้วย: พิกัด + ตัวนับรื้อ/ติดตั้ง + หมายเหตุ/รูป เท่านั้น */
-  host.innerHTML = head(`<span onclick="renamePoint()" style="cursor:pointer">${esc(p.label)} <span style="color:var(--muted)">${ic('pencil', 's')}</span></span>`) + `
+  host.innerHTML = head(`<span onclick="renamePoint()" style="cursor:pointer">${esc(p.label)} <span style="color:var(--muted)">${ic('pencil', 's')}</span></span>`, true) + `
     <div class="row t2" style="margin:-4px 0 12px">${ic('map-pin', 's')}<span class="grow">${p.lat != null ? `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}${p.acc != null ? ' · ±' + p.acc + ' ม.' : ''}` : 'ยังไม่มีพิกัด'}</span>
       <button class="btn sm tonal" onclick="regps()">${ic('current-location', 's')} GPS</button><button class="btn sm tonal" onclick="startMove()">${ic('arrows-move', 's')} ย้าย</button></div>
     <div class="counters">${cnt}</div>
@@ -630,7 +667,7 @@ function equipHTML(p) {
 }
 function addEquip(k) { const p = cur(); p.equip = p.equip || []; p.equip.push({ id: uid(), k, st: p.kind === 'exist' ? 'cons' : (p.kind === 'remove' ? 'rem' : 'cons'), lv: !!EQUIP[k].lv, ph: 1, kva: 30 }); save(p); renderPole() }
 function setEquip(id, k, v) { const p = cur(), e = p.equip.find(x => x.id === id); e[k] = v; save(p); renderPole() }
-function delEquip(id) { const p = cur(), i = p.equip.findIndex(x => x.id === id), e = p.equip[i]; p.equip.splice(i, 1); save(p); renderPole(); toast('ลบอุปกรณ์แล้ว', () => { p.equip.splice(i, 0, e); save(p); renderPole() }) }
+function delEquip(id) { const p = cur(), i = p.equip.findIndex(x => x.id === id), e = p.equip[i]; p.equip.splice(i, 1); save(p); renderPole(); toast('ลบอุปกรณ์แล้ว', undoLast) }
 function dirName(b) { return ['เหนือ', 'ตะวันออกเฉียงเหนือ', 'ตะวันออก', 'ตะวันออกเฉียงใต้', 'ใต้', 'ตะวันตกเฉียงใต้', 'ตะวันตก', 'ตะวันตกเฉียงเหนือ'][Math.round(b / 45) % 8] }
 function prevPole(p) { const ps = poles().filter(x => x.id !== p.id && (x.items.length || x.struct)).sort((a, b) => b.no - a.no); return ps.find(x => x.no < p.no) || ps[0] || null }
 function setPole(k, v) { const p = cur(); p[k] = v; if (k === 'done' && v) SFX.done(); save(p); renderPole() }
@@ -649,18 +686,18 @@ function setCounter(i, n) { markFlip(i); SFX.pick(); counterItem(i).qty = n; sav
 function bumpItem(id, d) { const p = cur(), it = p.items.find(x => x.id === id); it.qty = Math.max(0, +(((+it.qty || 0) + d).toFixed(3))); save(p); renderPole() }
 function setItem(id, v) { const p = cur(), it = p.items.find(x => x.id === id); it.qty = Math.max(0, parseFloat(v) || 0); save(p); renderPole() }
 function toggleReu(id) { const p = cur(), it = p.items.find(x => x.id === id); it.st = it.st === 'reu' ? 'rem' : 'reu'; save(p); renderPole() }
-function delItem(id) { const p = cur(), i = p.items.findIndex(x => x.id === id), it = p.items[i]; p.items.splice(i, 1); save(p); renderPole(); toast('ลบรายการแล้ว', () => { p.items.splice(i, 0, it); save(p); renderPole() }) }
+function delItem(id) { const p = cur(), i = p.items.findIndex(x => x.id === id), it = p.items[i]; p.items.splice(i, 1); save(p); renderPole(); toast('ลบรายการแล้ว', undoLast) }
 function snap(p) { return JSON.stringify([p.items, p.struct, p.structRm, p.height, p.guys, p.equip]) }
 function restore(p, s) { const o = JSON.parse(s); [p.items, p.struct, p.structRm, p.height, p.guys, p.equip] = o; save(p); renderPole() }
 function copyFrom(fid) { const p = cur(), f = P(fid), old = snap(p);
   p.items = f.items.map(it => Object.assign({}, it, { id: uid() })); p.struct = f.struct; p.structRm = f.structRm; p.equip = (f.equip || []).map(e => Object.assign({}, e, { id: uid() })); if (f.height) p.height = f.height;
-  save(p); renderPole(); toast('คัดลอกจาก ' + f.label + ' แล้ว', () => restore(p, old)) }
+  save(p); renderPole(); toast('คัดลอกจาก ' + f.label + ' แล้ว', undoLast) }
 async function savePreset() { const p = cur(); if (!p.items.length && !p.struct) return toast('ใส่รายการในต้นนี้ก่อน แล้วค่อยบันทึกเป็นสูตร');
   const n = await askText('ชื่อสูตรด่วน', p.struct || '', 'เช่น เสาตั้งตรง 22kV 3 เฟส'); if (!n) return;
   job.presets.push({ id: uid(), name: n, items: p.items.map(it => Object.assign({}, it)), struct: p.struct || '', structRm: p.structRm || '', height: p.height || '', equip: (p.equip || []).map(e => Object.assign({}, e)) }); save(); renderPole(); toast('บันทึกสูตร "' + n + '" แล้ว') }
 function applyPreset(id) { const ps = job.presets.find(x => x.id === id), p = cur(), old = snap(p);
   p.items = ps.items.map(it => Object.assign({}, it, { id: uid() })); p.struct = ps.struct; p.structRm = ps.structRm; p.equip = (ps.equip || []).map(e => Object.assign({}, e, { id: uid() })); if (ps.height) p.height = ps.height;
-  save(p); renderPole(); toast('ใช้สูตร ' + ps.name, () => restore(p, old)) }
+  save(p); renderPole(); toast('ใช้สูตร ' + ps.name, undoLast) }
 function addGuy() { const p = cur(), nb = neighbors(p).filter(n => n.lat != null);
   const brg = p.lat != null && nb.length ? Math.round(GEO.guyBearing(p, nb)) : 0;
   p.guys = p.guys || []; p.guys.push({ id: uid(), brg, auto: !!nb.length, st: p.kind === 'exist' ? 'exist' : 'cons', t: job.defGuy.t, code: job.defGuy.code });
@@ -676,7 +713,7 @@ async function addPhoto(inp) {
 function delPhoto(i) { /* ลบทั้ง id รูปและไฟล์ที่ซิงก์แล้ว — เครื่องอื่นจะเห็นว่ารูปนี้ถูกลบ */
   const p = cur(), id = p.photos.splice(i, 1)[0], paths = (p.photoPaths || []).filter(x => idOf(x) === id);
   p.photoPaths = (p.photoPaths || []).filter(x => idOf(x) !== id); save(p); renderPole();
-  toast('ลบรูปแล้ว', () => { p.photos.splice(i, 0, id); p.photoPaths.push(...paths); save(p); renderPole() });
+  toast('ลบรูปแล้ว', undoLast);
 }
 async function viewPhoto(i) { const p = cur(), u = await phGet(p, p.photos[i]); if (!u) return toast('ยังโหลดรูปไม่ได้ — ต้องมีเน็ตและเข้าสู่ระบบ');
   sheet(head('รูปหน้างาน') + `<img src="${u}" style="width:100%;border-radius:18px" alt="">`) }
@@ -688,7 +725,7 @@ async function delPoint(id) {
   const sp = job.spans.filter(s => !s.del && (s.a === id || s.b === id));
   SFX.del(); p.del = true; touch(p); sp.forEach(s => { s.del = true; touch(s) }); if (job.activeId === id) job.activeId = null;
   save(); closeAllSheets(); refresh();
-  toast('ลบ ' + p.label + ' แล้ว', () => { p.del = false; touch(p); sp.forEach(s => { s.del = false; touch(s) }); save(); refresh() });
+  toast('ลบ ' + p.label + ' แล้ว', undoLast);
 }
 
 /* ---------- Span sheet ---------- */
@@ -699,7 +736,7 @@ function openSpan(id) { closeAllSheets(); curSid = id; _hlSpan = curSpan(); draw
 function renderSpan() {
   const s = curSpan(), host = $('#span-sheet'); if (!s || !host) return;
   const a = P(s.a), b = P(s.b), L = spanLen(s), auto = Math.round(GEO.dist(a, b));
-  host.innerHTML = head(`สาย ${esc(a.label)} → ${esc(b.label)}`) + `
+  host.innerHTML = head(`สาย ${esc(a.label)} → ${esc(b.label)}`, true) + `
     <div class="seg" style="margin-bottom:12px">${[['MV', 'แรงสูง 22/33kV'], ['LV', 'แรงต่ำ']].map(([k, n]) => `<button class="${s.volt === k ? 'on' : ''}" onclick="setSpan('volt','${k}')">${n}</button>`).join('')}</div>
     <div class="card"><div class="t1" style="margin-bottom:8px">งานสาย</div><div class="chips">
       ${[['cons', 'พาดสายใหม่', 'blue'], ['rem', 'รื้อสายเดิม', 'red'], ['both', 'รื้อเดิม + พาดใหม่', ''], ['exist', 'สายเดิม ไม่มีงาน', '']].map(([k, n, c]) => `<button class="chip ${c} ${s.st === k ? 'on' : ''}" onclick="setSpan('st','${k}')">${n}</button>`).join('')}</div></div>
@@ -726,7 +763,7 @@ function setSpan(k, v) { const s = curSpan(); s[k] = v; if (k === 'volt') { s.wi
 function setWire(w) { const s = curSpan(); s.wire = w; s.code = ''; save(s); renderSpan(); drawFeatures() }
 function flipSpan() { const s = curSpan(); [s.a, s.b] = [s.b, s.a]; save(s); renderSpan() }
 function useAsDefault() { const s = curSpan(); job.defWire = { volt: s.volt, wire: s.wire, code: s.code, phases: s.phases, st: s.st }; save(); toast('เส้นถัดไปจะเป็น ' + spanLabel(s)) }
-function delSpan() { const s = curSpan(); s.del = true; save(s); closeAllSheets(); refresh(); toast('ลบเส้นแล้ว', () => { s.del = false; save(s); refresh() }) }
+function delSpan() { const s = curSpan(); s.del = true; save(s); closeAllSheets(); refresh(); toast('ลบเส้นแล้ว', undoLast) }
 
 /* ---------- Search (แคตตาล็อก) ---------- */
 let srch = null;
@@ -1271,7 +1308,8 @@ async function officeDelete(n) {
 
 /* ---------- boot ---------- */
 window.addEventListener('DOMContentLoaded', async () => {
-  $('#bar-back').innerHTML = ic('chevron-left'); $('#set-btn').innerHTML = ic('settings');
+  $('#bar-back').innerHTML = ic('chevron-left'); $('#set-btn').innerHTML = ic('settings'); $('#undo-btn').innerHTML = ic('arrow-back-up');
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && job && !typing()) { e.preventDefault(); undoLast() } }); /* Ctrl+Z บนคอม */
   applyTheme(); loadCatalog();
   if (window.CLOUD && CLOUD.enabled) CLOUD.loadOffices().then(() => { if (!job) renderHome() }).catch(() => { });
   if (window.CLOUD) await CLOUD.init().catch(() => { });
