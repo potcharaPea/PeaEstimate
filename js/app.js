@@ -986,6 +986,9 @@ function exportInsCsv() { /* คอลัมน์เดียวกับที
   const C = job.counters, rows = [['ลำดับ', 'ชื่องาน', 'เสาที่', 'สถานะ', 'Lat', 'Lng', 'ความแม่นยำ(ม.)', 'RM ' + C[0].short, 'IN ' + C[1].short, 'วันที่บันทึก', 'ผู้สำรวจ', 'หมายเหตุ', 'Google Maps']];
   poles().sort((a, b) => a.no - b.no).forEach((p, i) => rows.push([i + 1, job.name, p.label, p.done ? 'ดำเนินการแล้ว' : 'รอดำเนินการ', p.lat ?? '', p.lng ?? '', p.acc ?? '',
     ctrQty(p, C[0]), ctrQty(p, C[1]), new Date(p.created || Date.now()).toLocaleString('th-TH'), p.by || '', p.note || '', p.lat != null ? `https://www.google.com/maps?q=${p.lat},${p.lng}` : '']));
+  const ps = poles(), nd = ps.filter(p => p.done).length, sum = c => ps.reduce((a, p) => a + ctrQty(p, c), 0);
+  /* แถวรวม: คอลัมน์แรกไม่ใช่ตัวเลข → importLinePost ข้ามแถวนี้เอง */
+  rows.push(['รวม', job.name, ps.length + ' ต้น', 'เสร็จ ' + nd + '/' + ps.length + ' ต้น', '', '', '', sum(C[0]), sum(C[1]), '', '', '', '']);
   EXP.download(new Blob([EXP.csv(rows)], { type: 'text/csv' }), 'ลูกถ้วย_' + safeName(job.name) + '_' + today() + '.csv');
 }
 
