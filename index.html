@@ -163,6 +163,23 @@ body.in-map .wrap{top:0}
 .toolbar{display:flex;background:var(--surface);border-radius:999px;padding:4px;box-shadow:var(--sh-2);gap:2px;max-width:100%}
 .toolbar button{border:0;background:transparent;border-radius:999px;padding:8px 12px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;color:var(--muted);white-space:nowrap}
 .toolbar button.on{background:var(--primary);color:var(--on-primary)}
+@media (max-width:380px){.toolbar button{padding:8px 8px;gap:4px;font-size:12px}}
+#view-map{overflow:hidden}
+/* ป้ายเสาตอนซูมออก: เหลือแค่เลขเสา (ตัวละเอียดซ่อน) กันป้ายทับกัน */
+.lowzoom .plab .px{display:none}
+.lowzoom .leaflet-tooltip.plab{font-size:10px}
+/* แถบปุ่มติดขอบล่าง (ปุ่มบันทึกสำรวจด่วน / ปุ่มเสร็จในหน้าเสา) */
+.stickbar{position:sticky;bottom:0;z-index:5;padding:10px 0 6px;background:linear-gradient(to bottom,transparent,var(--bg) 35%)}
+.stickbar .btn{margin-top:0}
+.sv-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.sv-quick .chip{flex-direction:column;gap:0;justify-content:center;min-height:52px;white-space:normal;padding:6px 4px;font-size:13px;text-align:center;line-height:1.25}
+details.fold{background:var(--surface);border-radius:var(--r);box-shadow:var(--sh-1);margin-bottom:10px}
+details.fold>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;align-items:center;gap:8px;font-weight:700}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .chev{margin-left:auto;color:var(--muted);transition:transform .2s}
+details.fold[open]>summary .chev{transform:rotate(180deg)}
+details.fold>.card{box-shadow:none;margin:0;background:transparent;padding-top:0}
+.syncdot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
 .maphint{background:rgba(28,27,34,.82);backdrop-filter:blur(6px);color:#fff;font-size:13px;font-weight:500;padding:7px 14px;border-radius:999px;text-align:center;max-width:94%}
 .maphint u{cursor:pointer;color:var(--accent);font-weight:700;text-decoration:none;margin-left:6px}
 .mapright{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 124px);z-index:500;display:flex;flex-direction:column;gap:10px}

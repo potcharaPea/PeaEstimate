@@ -1,5 +1,5 @@
 // PEA Survey v2 — service worker: ใช้งานออฟไลน์ + จำภาพแผนที่ที่เคยเปิด
-const CACHE = 'pea-survey-v2-12';
+const CACHE = 'pea-survey-v2-13';
 const TILES = 'pea-survey-tiles-v1';
 const MAX_TILES = 3000;
 const ASSETS = [
@@ -17,7 +17,8 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== TILES).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 const isTile = u => /tile\.openstreetmap\.org|arcgisonline\.com\/ArcGIS\/rest\/services\/World_Imagery/.test(u);
-async function trimTiles() { const c = await caches.open(TILES), k = await c.keys(); for (let i = 0; i < k.length - MAX_TILES; i++) await c.delete(k[i]) }
+let trimAt = 0; /* ล้างภาพแผนที่เกินโควตา อย่างมากนาทีละครั้ง (เดิมนับทั้งแคชทุกภาพที่โหลด ทำให้เลื่อนแผนที่หน่วง) */
+async function trimTiles() { if (Date.now() - trimAt < 60000) return; trimAt = Date.now(); const c = await caches.open(TILES), k = await c.keys(); for (let i = 0; i < k.length - MAX_TILES; i++) await c.delete(k[i]) }
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);

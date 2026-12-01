@@ -23,6 +23,10 @@ v2 รื้อใหม่ทั้งหมดบน branch `v2-map` — จ�
 ## กับดัก
 - `const X` ระดับบนสุดของ script ไม่กลายเป็น `window.X` — โมดูลที่ app.js เช็กด้วย `window.ADV` / `window.CLOUD` ต้อง assign ที่ท้ายไฟล์
 - อย่าใส่ `//` คอมเมนต์กลางบรรทัดที่ยาวต่อ — ใช้ `/* */`
+- รูป: `p.photos` = รายการ **id** (ไม่ใช่ data URL) ตัวรูปอยู่ใน IndexedDB store `photos` (DB v2) · `p.photoPaths` = ไฟล์บน Supabase ชื่อไฟล์ = id — อ่านรูปผ่าน `phGet(p,id)` (ไม่มีในเครื่องจะโหลดจาก Supabase) · งานเก่าแปลงด้วย `migratePhotos`
+- ข้อความจากผู้ใช้/ฐานข้อมูลใน `onclick="..('${...}')"` ห้ามใช้ — `esc()` กัน `'` ไม่ได้ในแอตทริบิวต์ ให้ใช้ `data-x="${esc(v)}"` + `this.dataset.x`
+- ซิงก์: งานที่เปิดอยู่ต้องใช้ตัวในหน่วยความจำ (`job`) ไม่ใช่ตัวจาก dbAll — ดู `doSync` ใน cloud.js · ค่าตั้งของงาน (rules/insLast/dismiss) ซิงก์ผ่าน `jobs.data`
+- ทดสอบขนาดมือถือ: หน้าต่าง Chrome ย่อไม่ได้ → ทำไฟล์ชั่วคราวที่มี iframe กว้าง 390/360 px ชี้ `./` (origin เดียวกันจะสั่ง JS ในกรอบได้) แล้วลบทิ้งก่อน commit
 
 ## ทดสอบ
 - เครื่องนี้ไม่มี Node/Python → เปิดด้วย static server PowerShell (HttpListener) ที่ `http://localhost:<port>/`

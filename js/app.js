@@ -17,7 +17,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.12 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.13 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -113,12 +113,36 @@ let _db = null;
 function db() {
   return new Promise((res, rej) => {
     if (_db) return res(_db);
-    const r = indexedDB.open('pea-survey', 1);
-    r.onupgradeneeded = e => { e.target.result.createObjectStore('jobs', { keyPath: 'id' }) };
+    const r = indexedDB.open('pea-survey', 2);
+    r.onupgradeneeded = e => { const d = e.target.result; /* v2: รูปแยกเก็บใน store photos — งานไม่ต้องเขียนรูปทั้งก้อนซ้ำทุกครั้งที่แก้ */
+      if (!d.objectStoreNames.contains('jobs')) d.createObjectStore('jobs', { keyPath: 'id' });
+      if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos', { keyPath: 'id' }) };
     r.onsuccess = e => { _db = e.target.result; res(_db) }; r.onerror = () => rej(r.error);
   });
 }
 async function dbPut(j) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('jobs', 'readwrite'); t.objectStore('jobs').put(j); t.oncomplete = res; t.onerror = () => rej(t.error) }) }
+/* ---------- รูปหน้างาน: p.photos = รายการ id รูป, ตัวรูปอยู่ใน store photos, p.photoPaths = ไฟล์ที่อัปขึ้น Supabase แล้ว (ชื่อไฟล์ = id) ---------- */
+const PHC = {};
+const idOf = path => String(path).split('/').pop().replace(/\.jpg$/i, '');
+async function phPut(id, data) { PHC[id] = data; const d = await db(); return new Promise((res, rej) => { const t = d.transaction('photos', 'readwrite'); t.objectStore('photos').put({ id, data }); t.oncomplete = res; t.onerror = () => rej(t.error) }) }
+async function phGetLocal(id) {
+  if (PHC[id]) return PHC[id];
+  const d = await db(), r = await new Promise(res => { const q = d.transaction('photos').objectStore('photos').get(id); q.onsuccess = () => res(q.result); q.onerror = () => res(null) });
+  if (r) PHC[id] = r.data; return r ? r.data : null;
+}
+async function phGet(p, id) { /* ในเครื่องก่อน ไม่มีค่อยโหลดจาก Supabase (รูปที่คนอื่นถ่าย) */
+  let u = await phGetLocal(id); if (u) return u;
+  const path = (p.photoPaths || []).find(x => idOf(x) === id);
+  if (path && window.CLOUD && CLOUD.profile() && CLOUD.profile().approved) { try { u = await CLOUD.getPhoto(path); if (u) await phPut(id, u) } catch (e) { } }
+  return u || null;
+}
+async function migratePhotos(j) { /* งานเก่าเก็บรูปเป็น data URL ในตัวงาน → ย้ายเข้า store photos */
+  let ch = false;
+  for (const p of j.points || []) { const ph = p.photos || [];
+    for (let i = 0; i < ph.length; i++) if (typeof ph[i] === 'string' && ph[i].startsWith('data:')) {
+      const id = (p.photoPaths || [])[i] ? idOf(p.photoPaths[i]) : uid(); await phPut(id, ph[i]); ph[i] = id; ch = true } }
+  if (ch) await dbPut(j); return ch;
+}
 async function dbAll() { const d = await db(); return new Promise((res, rej) => { const r = d.transaction('jobs').objectStore('jobs').getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error) }) }
 
 /* ---------- state ---------- */
@@ -172,14 +196,28 @@ const TABS = [['map', 'map', 'แผนที่'], ['list', 'list-details', '�
 const TABS_INS = [['survey', 'bolt', 'สำรวจด่วน'], ['map', 'map', 'แผนที่จุดงาน'], ['list', 'list-details', 'ตารางสรุป'], ['export', 'package-export', 'ส่งออก']];
 function renderTabs() { $('#tabs').innerHTML = (isIns() ? TABS_INS : TABS).map(([k, i, n]) => `<button class="${tab === k ? 'on' : ''}" onclick="showTab('${k}')"><span class="pill">${ic(i)}</span>${n}</button>`).join('') }
 function showView(v) { ['home', 'map', 'survey', 'list', 'bom', 'export'].forEach(x => $('#view-' + x).classList.toggle('hidden', x !== v)); document.body.classList.toggle('in-map', v === 'map') }
-function setBar(title, sub) { $('#bar-title').textContent = title; $('#bar-sub').textContent = sub || '' }
+let _barSub = '';
+function setBar(title, sub) { $('#bar-title').textContent = title; _barSub = sub || ''; $('#bar-sub').innerHTML = esc(_barSub) + (job ? syncBadge() : '') }
+/* สถานะซิงก์บนแถบบน (เห็นทุกหน้าในงาน) — แตะเพื่อซิงก์ทันที */
+function syncBadge() {
+  if (!window.CLOUD || !CLOUD.enabled) return '';
+  const M = { pending: ['#e0a100', 'รอส่ง'], ok: ['var(--green)', 'ซิงก์แล้ว'], error: ['var(--red)', 'ซิงก์ไม่ได้'], offline: ['var(--muted)', 'ออฟไลน์'], idle: ['var(--muted)', 'ยังไม่ซิงก์'] }[CLOUD.state()];
+  return M ? ` · <span style="cursor:pointer;white-space:nowrap" onclick="syncNow()"><span class="syncdot" style="background:${M[0]}"></span>${M[1]}</span>` : '';
+}
+function onSyncState() { if (job) $('#bar-sub').innerHTML = esc(_barSub) + syncBadge() }
+const typing = () => { const a = document.activeElement; return !!a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) };
+function onSynced() { /* มีของใหม่จากคนอื่น → วาดใหม่ (ไม่วาดทับช่องที่กำลังพิมพ์) */
+  if (!job) return renderHome();
+  if (tab === 'map') { drawFeatures(); renderMapUI() } else if (tab === 'list' && !typing()) renderList(); else if (tab === 'bom') renderBom(); else if (tab === 'survey' && !typing()) renderSurvey();
+  if (curPid && $('#pole-sheet') && !typing()) renderPole();
+}
 function goHome() {
   closeAllSheets(); if (window.ADV) ADV.closePop(); job = null; stopGPS(); $('#tabs').classList.add('hidden'); $('#wrap').classList.add('nomenu'); $('#bar-back').classList.add('hidden');
   $('#logo').classList.remove('hidden'); setBar('PEA Survey', 'สำรวจขยายเขต · ปรับปรุง'); showView('home'); renderHome(); history.replaceState(null, '', location.pathname);
 }
 async function openJob(id) {
   const all = await dbAll(); job = all.find(j => j.id === id); if (!job) return goHome();
-  migrateJob(job);
+  migrateJob(job); await migratePhotos(job);
   $('#tabs').classList.remove('hidden'); $('#wrap').classList.remove('nomenu'); $('#bar-back').classList.remove('hidden'); $('#logo').classList.add('hidden');
   setBar(job.name, JOB_TYPES[job.type].name + ' · ' + (job.office || '')); mode = 'select'; linkFrom = null;
   insD = null; history.replaceState(null, '', '#job=' + id); showTab(isIns() ? 'survey' : 'map');
@@ -212,7 +250,7 @@ async function renderHome() {
     <button class="btn" onclick="newJobSheet()">${ic('plus')} สร้างงานสำรวจใหม่</button></div>`;
   h += authBanner();
   if (offs.length > 1) h += `<div class="chips scroll" style="margin-bottom:10px"><button class="chip ${!homeOffice ? 'on' : ''}" onclick="homeOffice='';renderHome()">ทั้งหมด</button>
-      ${offs.map(o => `<button class="chip ${homeOffice === o ? 'on' : ''}" onclick="homeOffice='${esc(o)}';renderHome()">${esc(o)}</button>`).join('')}</div>`;
+      ${offs.map(o => `<button class="chip ${homeOffice === o ? 'on' : ''}" data-o="${esc(o)}" onclick="homeOffice=this.dataset.o;renderHome()">${esc(o)}</button>`).join('')}</div>`;
   if (!list.length) h += `<div class="empty">${ic('map-pin')}<div class="t1" style="color:var(--ink)">ยังไม่มีงานสำรวจ</div>กด "สร้างงานสำรวจใหม่" แล้วเดินปักเสาบนแผนที่ได้เลย
     <button class="btn tonal" style="max-width:320px;margin:14px auto 0" onclick="openDemo()">${ic('map')} ดูงานตัวอย่างก่อน</button></div>`;
   else h += '<div class="lbl">งานล่าสุด</div>';
@@ -298,6 +336,8 @@ function initMap() {
   (baseLayers[localStorage.getItem('pea2-base') || 'sat'] || baseLayers.sat).addTo(map);
   featLayer = L.layerGroup().addTo(map); meLayer = L.layerGroup().addTo(map);
   map.on('click', e => onMapTap(e.latlng));
+  const lz = () => $('#map').classList.toggle('lowzoom', map.getZoom() < 19); /* ซูมออก: ป้ายเหลือแค่เลขเสา กันทับกัน */
+  map.on('zoomend', lz); lz();
 }
 function setBase(k) { Object.values(baseLayers).forEach(l => map.removeLayer(l)); baseLayers[k].addTo(map); localStorage.setItem('pea2-base', k); renderMapUI() }
 function renderMap() {
@@ -347,7 +387,7 @@ function drawFeatures() {
     const m = L.marker([p.lat, p.lng], { icon }).addTo(featLayer);
     if (p.cat === 'pole') { const east = (p.guys || []).some(g => g.brg > 20 && g.brg < 160); // ป้ายหลบไปฝั่งที่ไม่มีโยง
       const ct = isIns() && job.counters ? job.counters.map(c => { const q = ctrQty(p, c); return q ? ` <b style="color:${COLOR[c.st]}">${c.st === 'cons' ? '+' : '−'}${q}</b>` : '' }).join('') : '';
-      m.bindTooltip(esc(p.label) + (p.height ? ' · ' + esc(p.height) : '') + (p.struct ? ' · ' + esc(p.struct) : '') + ct, { permanent: true, direction: east ? 'left' : 'right', offset: [east ? -10 : 10, 0], className: 'plab' }) }
+      m.bindTooltip(esc(p.label) + `<span class="px">${(p.height ? ' · ' + esc(p.height) : '') + (p.struct ? ' · ' + esc(p.struct) : '')}</span>` + ct, { permanent: true, direction: east ? 'left' : 'right', offset: [east ? -10 : 10, 0], className: 'plab' }) }
     m.on('click', e => { L.DomEvent.stopPropagation(e); onPointTap(p.id) });
   });
 }
@@ -432,14 +472,14 @@ async function addPoleGPS() {
   const f = await getFix();
   if (!f) { toast('จับ GPS ไม่ได้ — ใช้ "วางเสา" แตะบนแผนที่แทน'); return }
   if (f.acc > 15 && !await ask('GPS คลาดเคลื่อน ±' + Math.round(f.acc) + ' ม. (เกิน 15 ม.) วางเสาตรงนี้เลยไหม? ย้ายทีหลังได้', 'วางเลย')) return;
-  const p = newPoint('pole', f, 'gps', f.acc); autoSpan(p); save(p); drawFeatures(); renderMapUI();
+  const p = newPoint('pole', f, 'gps', f.acc); autoSpan(p); insDefaults(p); save(p); drawFeatures(); renderMapUI();
   if (map) map.panTo([p.lat, p.lng]); openPole(p.id);
 }
 function onMapTap(ll) {
   if (!job) return;
   if (moveId) { const p = P(moveId); p.lat = +ll.lat.toFixed(7); p.lng = +ll.lng.toFixed(7); p.src = 'map'; p.acc = null; moveId = null; save(p); drawFeatures(); renderMapUI(); toast('ย้าย ' + p.label + ' แล้ว'); if (adv()) ADV.check([p.id, ...neighbors(p).map(n => n.id)]); return }
   if (guyPick) { const p = P(guyPick.pid), g = p.guys.find(x => x.id === guyPick.gid); if (g) { g.brg = Math.round(GEO.bearing(p, ll)); g.auto = false } guyPick = null; save(p); drawFeatures(); renderMapUI(); openPole(p.id); return }
-  if (mode === 'place') { const p = newPoint('pole', ll, 'map'); autoSpan(p); save(p); drawFeatures(); renderMapUI(); if (isIns()) return openPole(p.id); toast('วาง ' + p.label + ' แล้ว — แตะจุดถัดไปได้เลย'); return }
+  if (mode === 'place') { const p = newPoint('pole', ll, 'map'); autoSpan(p); insDefaults(p); save(p); drawFeatures(); renderMapUI(); if (isIns()) return openPole(p.id); toast('วาง ' + p.label + ' แล้ว — แตะจุดถัดไปได้เลย'); return }
   if (mode === 'mark') { const p = newPoint('tree', ll, 'map'); save(p); drawFeatures(); openPole(p.id) }
 }
 function onPointTap(id) {
@@ -458,7 +498,7 @@ function onPointTap(id) {
 }
 
 /* ---------- Pole / mark sheet ---------- */
-function openPole(id) { closeAllSheets(); curPid = id; sheet('<div id="pole-sheet"></div>', () => { curPid = null; refresh() }); renderPole() }
+function openPole(id) { closeAllSheets(); curPid = id; Object.keys(foldSt).forEach(k => delete foldSt[k]); /* ต้นใหม่: เปิดเฉพาะหัวข้อที่มีของ */ sheet('<div id="pole-sheet"></div>', () => { curPid = null; refresh() }); renderPole() }
 const cur = () => P(curPid);
 function renderPole() {
   const p = cur(), host = $('#pole-sheet'); if (!p || !host) return;
@@ -493,15 +533,30 @@ function renderPole() {
         ${p.struct ? `<button class="chip" onclick="setPole('struct','')">${ic('x', 's')} ล้าง</button>` : ''}</div></div>` : ''}
     <div class="work rem"><div class="wh">${ic('trash', 's')} รื้อถอน<span class="grow"></span><button class="btn sm red" onclick="openSearch({to:'item',st:'rem'})">${ic('plus', 's')} เพิ่ม</button></div>${rows(true) || '<div class="t2" style="padding:6px 0">แตะ "เพิ่ม" เพื่อค้นชุด SET / พัสดุ</div>'}</div>
     <div class="work cons"><div class="wh">${ic('tool', 's')} ติดตั้ง<span class="grow"></span><button class="btn sm blue" onclick="openSearch({to:'item',st:'cons'})">${ic('plus', 's')} เพิ่ม</button></div>${rows(false) || '<div class="t2" style="padding:6px 0">แตะ "เพิ่ม" เพื่อค้นชุด SET / พัสดุ</div>'}</div>
-    ${isP ? equipHTML(p) : ''}
-    ${isP ? guysHTML(p) : ''}
+    ${isP ? fold('equip', 'อุปกรณ์บนเสา', (p.equip || []).length, equipHTML(p)) : ''}
+    ${isP ? fold('guys', 'สายยึดโยง', (p.guys || []).length, guysHTML(p)) : ''}
     ${T && (T.rem.length || T.cons.length) ? `<div class="card outline"><div class="t2" style="margin-bottom:4px">ข้อความที่จะลงผัง</div>${T.rem.map(x => `<div style="color:var(--red);font-weight:700">${esc(x)}</div>`).join('')}${T.cons.map(x => `<div style="color:var(--blue);font-weight:700">${esc(x)}</div>`).join('')}</div>` : ''}
     <div class="lbl">หมายเหตุ</div><textarea placeholder="รายละเอียดเพิ่มเติม…" onchange="setPole('note',this.value)">${esc(p.note || '')}</textarea>
-    <div class="lbl">รูปหน้างาน</div><div class="photos">${(p.photos || []).map((ph, i) => `<div class="ph"><img src="${ph}" onclick="viewPhoto(${i})" alt=""><button onclick="delPhoto(${i})" aria-label="ลบรูป">${ic('x', 's')}</button></div>`).join('')}
-      <label class="ph add">${ic('camera', 'l')}<input type="file" accept="image/*" capture="environment" class="hidden" onchange="addPhoto(this)"></label></div>
+    ${fold('photos', 'รูปหน้างาน', (p.photos || []).length, `<div class="card">${photosHTML(p)}</div>`)}
     ${isP ? `<div class="chips" style="margin-top:14px"><button class="chip ${p.done ? 'on' : ''}" onclick="setPole('done',${!p.done})">${ic(p.done ? 'square-check' : 'square', 's')} ก่อสร้างเสร็จแล้ว</button></div>` : ''}
-    <button class="btn accent" onclick="closeSheet()">${ic('check')} เสร็จ${isP ? 'ต้นนี้' : ''}</button>
+    <div class="stickbar"><button class="btn accent" onclick="closeSheet()">${ic('check')} เสร็จ${isP ? 'ต้นนี้' : ''}</button></div>
     <button class="btn danger" onclick="delPoint('${p.id}')">${ic('trash', 's')} ลบ${isP ? 'เสา' : 'หมุด'}นี้</button>`;
+  fillPhotos(host, p);
+}
+/* หัวข้อพับได้ในหน้าเสา — จำว่าเปิด/ปิดไว้ระหว่างแก้ ไม่ให้ปิดเองทุกครั้งที่หน้ารีเฟรช */
+const foldSt = {};
+function fold(k, title, n, html) {
+  const open = foldSt[k] != null ? foldSt[k] : n > 0;
+  /* จำเฉพาะตอนผู้ใช้แตะเอง (ontoggle ยิงตอนวาดด้วย ทำให้หัวข้อเปิดค้างทุกต้น) */
+  return `<details class="fold" ${open ? 'open' : ''}><summary onclick="foldSt['${k}']=!this.parentNode.open">${title}${n ? ` <span class="badge">${n}</span>` : ''}${ic('chevron-down', 's chev')}</summary>${html}</details>`;
+}
+function photosHTML(p) {
+  return `<div class="photos">${(p.photos || []).map((id, i) => `<div class="ph"><img data-ph="${esc(id)}" onclick="viewPhoto(${i})" alt=""><button onclick="delPhoto(${i})" aria-label="ลบรูป">${ic('x', 's')}</button></div>`).join('')}
+    <label class="ph add">${ic('camera', 'l')}<input type="file" accept="image/*" capture="environment" class="hidden" onchange="addPhoto(this)"></label></div>`;
+}
+function fillPhotos(host, p) {
+  host.querySelectorAll('img[data-ph]').forEach(async im => { const u = await phGet(p, im.dataset.ph);
+    if (u) im.src = u; else { const d = document.createElement('div'); d.className = 't2'; d.style.cssText = 'padding:22px 4px;font-size:11px;text-align:center'; d.textContent = 'ยังโหลดรูปไม่ได้'; im.replaceWith(d) } });
 }
 function renderInsPole(p, host, cnt) { /* งานลูกถ้วย: พิกัด + ตัวนับรื้อ/ติดตั้ง + หมายเหตุ/รูป เท่านั้น */
   host.innerHTML = head(`<span onclick="renamePoint()" style="cursor:pointer">${esc(p.label)} <span style="color:var(--muted)">${ic('pencil', 's')}</span></span>`) + `
@@ -509,14 +564,14 @@ function renderInsPole(p, host, cnt) { /* งานลูกถ้วย: พิ
       <button class="btn sm tonal" onclick="regps()">${ic('current-location', 's')} GPS</button><button class="btn sm tonal" onclick="startMove()">${ic('arrows-move', 's')} ย้าย</button></div>
     <div class="counters">${cnt}</div>
     <div class="lbl">หมายเหตุ</div><textarea placeholder="รายละเอียดเพิ่มเติม…" onchange="setPole('note',this.value)">${esc(p.note || '')}</textarea>
-    <div class="lbl">รูปหน้างาน</div><div class="photos">${(p.photos || []).map((ph, i) => `<div class="ph"><img src="${ph}" onclick="viewPhoto(${i})" alt=""><button onclick="delPhoto(${i})" aria-label="ลบรูป">${ic('x', 's')}</button></div>`).join('')}
-      <label class="ph add">${ic('camera', 'l')}<input type="file" accept="image/*" capture="environment" class="hidden" onchange="addPhoto(this)"></label></div>
+    <div class="lbl">รูปหน้างาน</div>${photosHTML(p)}
     <div class="chips" style="margin-top:14px"><button class="chip ${p.done ? 'on' : ''}" onclick="setPole('done',${!p.done})">${ic(p.done ? 'square-check' : 'square', 's')} เปลี่ยนเสร็จแล้ว</button></div>
-    <button class="btn accent" onclick="closeSheet()">${ic('check')} เสร็จต้นนี้</button>
+    <div class="stickbar"><button class="btn accent" onclick="closeSheet()">${ic('check')} เสร็จต้นนี้</button></div>
     <button class="btn danger" onclick="delPoint('${p.id}')">${ic('trash', 's')} ลบเสานี้</button>`;
+  fillPhotos(host, p);
 }
 function guysHTML(p) {
-  return `<div class="card"><div class="row"><div class="grow"><div class="t1">สายยึดโยง ${(p.guys || []).length ? '(' + p.guys.length + ')' : ''}</div><div class="t2">บอกว่ามีโยง และดึงไปทางไหน — ไม่ต้องหาพิกัดสมอ</div></div>
+  return `<div class="card"><div class="row"><div class="grow"><div class="t2">บอกว่ามีโยง และดึงไปทางไหน — ไม่ต้องหาพิกัดสมอ</div></div>
     <button class="btn sm tonal" onclick="addGuy()">${ic('plus', 's')} เพิ่มโยง</button></div>
     ${(p.guys || []).map(g => `<div class="item" style="flex-wrap:wrap">
       <div class="compass" style="color:${g.st === 'cons' ? 'var(--blue)' : g.st === 'rem' ? 'var(--red)' : 'var(--ink)'}"><span style="display:inline-flex;transform:rotate(${g.brg}deg)">${ic('arrow-up')}</span></div>
@@ -531,7 +586,7 @@ function guysHTML(p) {
 }
 function equipHTML(p) {
   const col = st => st === 'cons' ? 'var(--blue)' : st === 'rem' ? 'var(--red)' : 'var(--ink)';
-  return `<div class="card"><div class="t1">อุปกรณ์บนเสา</div><div class="t2">แตะสัญลักษณ์เพื่อเพิ่ม — วาดลงผังตามสัญลักษณ์ กฟภ. (ใส่ชุด SET ใน BOM แยกได้ที่ "เพิ่ม")</div>
+  return `<div class="card"><div class="t2">แตะสัญลักษณ์เพื่อเพิ่ม — วาดลงผังตามสัญลักษณ์ กฟภ. (ใส่ชุด SET ใน BOM แยกได้ที่ "เพิ่ม")</div>
     <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px">${Object.entries(EQUIP).map(([k, E]) => `<button class="chip" style="flex-direction:column;gap:2px;padding:8px 2px;font-size:11px;min-height:58px;justify-content:center" onclick="addEquip('${k}')">${eqSvg(k)}<span style="white-space:normal;line-height:1.15;text-align:center">${E.n}</span></button>`).join('')}</div>
     ${(p.equip || []).map(e => `<div class="item" style="flex-wrap:wrap">
       <div class="compass" style="color:${col(e.st)}">${eqSvg(e.k)}</div>
@@ -583,9 +638,18 @@ function addGuy() { const p = cur(), nb = neighbors(p).filter(n => n.lat != null
 function setGuy(gid, k, v) { const p = cur(), g = p.guys.find(x => x.id === gid); g[k] = v; if (k === 'brg') g.auto = false; save(p); renderPole() }
 function delGuy(gid) { const p = cur(); p.guys = p.guys.filter(x => x.id !== gid); save(p); renderPole() }
 function pickGuyDir(gid) { guyPick = { pid: curPid, gid }; closeAllSheets(); if (tab !== 'map') showTab('map'); renderMapUI() }
-async function addPhoto(inp) { const f = inp.files[0]; if (!f) return; const url = await compressImage(f, 1280, 0.7); const p = cur(); p.photos = p.photos || []; p.photos.push(url); save(p); renderPole(); inp.value = '' }
-function delPhoto(i) { const p = cur(), ph = p.photos.splice(i, 1)[0]; save(p); renderPole(); toast('ลบรูปแล้ว', () => { p.photos.splice(i, 0, ph); save(p); renderPole() }) }
-function viewPhoto(i) { sheet(head('รูปหน้างาน') + `<img src="${cur().photos[i]}" style="width:100%;border-radius:18px" alt="">`) }
+async function addPhoto(inp) {
+  const f = inp.files[0]; if (!f) return; const p = cur(); inp.value = '';
+  try { const url = await compressImage(f, 1280, 0.7), id = uid(); await phPut(id, url); p.photos = p.photos || []; p.photos.push(id); save(p); renderPole() }
+  catch (e) { toast('บันทึกรูปไม่สำเร็จ: ' + e.message) }
+}
+function delPhoto(i) { /* ลบทั้ง id รูปและไฟล์ที่ซิงก์แล้ว — เครื่องอื่นจะเห็นว่ารูปนี้ถูกลบ */
+  const p = cur(), id = p.photos.splice(i, 1)[0], paths = (p.photoPaths || []).filter(x => idOf(x) === id);
+  p.photoPaths = (p.photoPaths || []).filter(x => idOf(x) !== id); save(p); renderPole();
+  toast('ลบรูปแล้ว', () => { p.photos.splice(i, 0, id); p.photoPaths.push(...paths); save(p); renderPole() });
+}
+async function viewPhoto(i) { const p = cur(), u = await phGet(p, p.photos[i]); if (!u) return toast('ยังโหลดรูปไม่ได้ — ต้องมีเน็ตและเข้าสู่ระบบ');
+  sheet(head('รูปหน้างาน') + `<img src="${u}" style="width:100%;border-radius:18px" alt="">`) }
 function compressImage(file, maxPx, q) { return new Promise(res => { const img = new Image(); img.onload = () => {
   let w = img.width, h = img.height; const r = Math.min(1, maxPx / Math.max(w, h)); w = Math.round(w * r); h = Math.round(h * r);
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); res(c.toDataURL('image/jpeg', q)) }; img.src = URL.createObjectURL(file) }) }
@@ -643,7 +707,7 @@ function openSearch(o) {
   const ttl = o.to === 'wire' ? 'ผูกรหัสสาย' : o.to === 'guy' ? 'เลือกชุดยึดโยง' : o.st === 'cons' ? '<span style="color:var(--blue)">เพิ่มรายการติดตั้ง</span>' : '<span style="color:var(--red)">เพิ่มรายการรื้อถอน</span>';
   const el = sheet(head(ttl) + `
     <div style="position:relative"><span style="position:absolute;left:12px;top:12px;color:var(--muted)">${ic('search')}</span>
-      <input id="sq" style="padding-left:42px" placeholder="ค้นชื่อ / รหัสพัสดุ / ชุด SET" value="${esc(srch.q)}" oninput="srch.q=this.value;runSearch()"></div>
+      <input id="sq" style="padding-left:42px" placeholder="ค้นไทยได้ เช่น ลูกถ้วย หม้อแปลง สายยึดโยง / รหัสพัสดุ" value="${esc(srch.q)}" oninput="srch.q=this.value;runSearch()"></div>
     <div class="row" style="margin:10px 0"><div class="seg grow">${[['all', 'ทั้งหมด'], ['s', 'ชุด SET'], ['m', 'พัสดุ']].map(([k, n]) => `<button class="${srch.type === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>
       ${o.to === 'item' ? `<button class="btn sm tonal" id="s-custom">${ic('pencil', 's')} พิมพ์เอง</button>` : ''}</div>
     <div id="sres"></div>`);
@@ -651,11 +715,26 @@ function openSearch(o) {
   const cu = el.querySelector('#s-custom'); if (cu) cu.onclick = addCustom;
   runSearch(); setTimeout(() => { const i = el.querySelector('#sq'); if (i && !srch.q) i.focus() }, 80);
 }
+/* คำค้นภาษาไทย → คำอังกฤษในฐานข้อมูลพัสดุ (ชื่อพัสดุ กฟภ. เกือบทั้งหมดเป็นภาษาอังกฤษ) */
+const SYN = {
+  'ลูกถ้วย': ['insulator'], 'ไลน์โพสต์': ['post'], 'ลูกถ้วยแขวน': ['suspension'], 'หม้อแปลง': ['transformer'], 'เสา': ['pole'],
+  'สายยึดโยง': ['guy'], 'ยึดโยง': ['guy'], 'สมอ': ['anchor'], 'คอน': ['x-arm', 'crossarm'], 'คอนสาย': ['x-arm', 'crossarm'], 'แร็ค': ['rack'],
+  'ล่อฟ้า': ['arrester'], 'กับดักฟ้า': ['arrester'], 'ฟิวส์': ['fuse'], 'ดรอปเอาท์': ['dropout', 'cut-out', 'cutout'], 'คัทเอาท์': ['cut-out', 'cutout'],
+  'มิเตอร์': ['meter'], 'สาย': ['conductor', 'cable', 'wire'], 'สายไฟ': ['conductor', 'cable', 'wire'], 'เคเบิล': ['cable'], 'อลูมิเนียม': ['aluminium'],
+  'แคลมป์': ['clamp'], 'น็อต': ['bolt', 'nut'], 'สลักเกลียว': ['bolt'], 'แหวน': ['washer'], 'คอนกรีต': ['concrete'], 'โคม': ['lamp', 'luminaire'],
+  'ไฟถนน': ['lamp', 'luminaire', 'street'], 'สวิตช์': ['switch'], 'รีโคลสเซอร์': ['recloser'], 'คาปาซิเตอร์': ['capacitor'],
+  'ต่อลงดิน': ['ground'], 'สายดิน': ['ground'], 'หลักดิน': ['ground rod'], 'ข้อต่อ': ['connector', 'splice'], 'เด็ดเอนด์': ['deadend', 'dead end'],
+  'ขายึด': ['bracket'], 'ท่อ': ['pipe', 'conduit'], 'เทป': ['tape'], 'บูชชิ่ง': ['bushing'], 'ฝาครอบ': ['cover'], 'แผ่น': ['plate'], 'เบรกเกอร์': ['breaker']
+};
+/* ตรงคำไทยทั้งคำ หรือพิมพ์ต้นคำอย่างน้อย 2 ตัว เช่น "ยึด" → ยึดโยง · คำที่ไม่ใช่ไทยค้นตรงตามเดิม */
+const synOf = w => { if (!/[฀-๿]/.test(w)) return [w];
+  const ks = SYN[w] ? [w] : Object.keys(SYN).filter(k => w.length >= 2 && k.startsWith(w)); /* มีคำตรงตัวใช้คำนั้น ไม่งั้นใช้ต้นคำ */
+  return [w, ...new Set(ks.flatMap(k => SYN[k]))] };
 function runSearch() {
   const host = $('#sres'); if (!host) return;
-  const words = srch.q.toLowerCase().split(/\s+/).filter(Boolean), F = favs();
+  const words = srch.q.toLowerCase().split(/\s+/).filter(Boolean), F = favs(), alts = words.map(synOf);
   const res = !words.length ? F.map(k => CATIDX[k]).filter(e => e && (srch.type === 'all' || e.t === srch.type))
-    : CAT.filter(e => (srch.type === 'all' || e.t === srch.type) && words.every(w => e._s.includes(w))).slice(0, 80);
+    : CAT.filter(e => (srch.type === 'all' || e.t === srch.type) && alts.every(a => a.some(w => e._s.includes(w)))).slice(0, 80);
   host.innerHTML = (!words.length ? `<div class="t2" style="margin:2px 4px 8px">${res.length ? 'รายการโปรด' : 'พิมพ์ค้นหา แล้วแตะ ☆ เพื่อเก็บรายการที่ใช้บ่อยไว้ตรงนี้'}</div>` : '') +
     res.map(e => `<div class="res"><div class="grow" onclick="pick('${e.t}','${esc(e.c)}')"><div style="font-size:14px;font-weight:600;line-height:1.3">${esc(e.n)}</div>
       <div class="t2"><span class="badge ${e.t === 's' ? 'blue' : ''}">${e.t === 's' ? 'ชุด SET' : 'พัสดุ'}</span> ${esc(e.c)}${e.t === 'm' ? ' · ' + esc(matInfo(e.c).u) : ''}</div></div>
@@ -792,7 +871,11 @@ function rulesCard() {
 }
 function setRule(k, v) { job.rules = Object.assign({}, job.rules || {}, { [k]: v }); save(); renderExport() }
 function delPreset(id) { job.presets = job.presets.filter(p => p.id !== id); save(); renderExport() }
-function backupJob() { EXP.download(new Blob([JSON.stringify(job)], { type: 'application/json' }), safeName(job.name) + '_backup_' + today() + '.json'); toast('ดาวน์โหลดไฟล์สำรองแล้ว') }
+async function jobPhotoData(j) { /* รูปทั้งหมดของงาน {id: dataURL} — ใส่ในไฟล์สำรองให้กู้คืนได้ครบ */
+  const out = {}; for (const p of j.points.filter(p => !p.del)) for (const id of p.photos || []) { const u = await phGet(p, id); if (u) out[id] = u } return out;
+}
+async function backupJob() { toast('กำลังเตรียมไฟล์สำรอง…'); const photoData = await jobPhotoData(job);
+  EXP.download(new Blob([JSON.stringify(Object.assign({}, job, { photoData }))], { type: 'application/json' }), safeName(job.name) + '_backup_' + today() + '.json'); toast('ดาวน์โหลดไฟล์สำรองแล้ว') }
 function featureData() {
   const Z = 47;
   const ps = poles().filter(p => p.lat != null).sort((a, b) => a.no - b.no);
@@ -901,9 +984,10 @@ function kmlText(fd) {
   return EXP.kml(job.name, pm);
 }
 function exportKml() { const fd = featureData(); if (!fd.poleRows.length) return toast('ยังไม่มีเสาที่มีพิกัด'); EXP.download(new Blob([kmlText(fd)], { type: 'application/vnd.google-earth.kml+xml' }), safeName(job.name) + '.kml') }
-function exportPack() {
+async function exportPack() {
   try {
     const fd = featureData(); if (!fd.poleRows.length) return toast('ยังไม่มีเสาที่มีพิกัด');
+    toast('กำลังสร้างแพ็ก…'); const phd = await jobPhotoData(job);
     const H = ['แผนก', 'รหัส', 'รายการ', 'หน่วย', 'ติดตั้ง', 'รื้อถอน', 'นำกลับใช้'];
     const files = [...gisFiles(fd, 'utm47'), ...gisFiles(fd, 'wgs84'),
       { name: 'drawing_plan.md', data: drawingPlan(fd) },
@@ -913,7 +997,7 @@ function exportPack() {
       { name: 'survey.geojson', data: geojson(fd) }, { name: 'survey.kml', data: kmlText(fd) },
       { name: 'BOM_ชุดSET.csv', data: EXP.csv([H, ...bomRows(false)]) }, { name: 'BOM_พัสดุ.csv', data: EXP.csv([H, ...bomRows(true)]) },
       { name: 'รายเสา.csv', data: EXP.csv(poleCsvRows()) }, { name: 'ประมาณการ.xls', data: xlsText() }, { name: 'backup.json', data: JSON.stringify(job) }];
-    job.points.filter(p => !p.del).forEach(p => (p.photos || []).forEach((ph, i) => files.push({ name: `photos/${safeName(p.label)}_${i + 1}.jpg`, data: EXP.dataURLBytes(ph) })));
+    job.points.filter(p => !p.del).forEach(p => (p.photos || []).forEach((id, i) => { if (phd[id]) files.push({ name: `photos/${safeName(p.label)}_${i + 1}.jpg`, data: EXP.dataURLBytes(phd[id]) }) }));
     EXP.download(EXP.zip(files), 'แพ็กเขียนแบบ_' + safeName(job.name) + '_' + today() + '.zip');
     toast('ดาวน์โหลดแพ็กเขียนแบบแล้ว (' + files.length + ' ไฟล์)');
   } catch (e) { console.error(e); toast('สร้างแพ็กไม่สำเร็จ: ' + e.message) }
@@ -923,14 +1007,18 @@ function exportPack() {
 let insD = null, insQ = '', insF = 'all';
 const insNo = l => parseInt(String(l || '').replace(/\D/g, '')) || 0;
 function insNextLabel() { const n = Math.max(0, ...poles().map(p => insNo(p.label))) + 1; return 'P-' + String(n).padStart(2, '0') }
+function insDefaults(p) { /* เสาที่ปักจากแผนที่ในงานลูกถ้วย: ใช้จำนวนเท่าต้นก่อน เหมือนหน้าสำรวจด่วน */
+  if (!isIns() || !job.counters) return; const q = (job.insLast || { q: [3, 3] }).q; job.counters.forEach((c, i) => { if (q[i]) ctrSet(p, i, q[i]) }) }
 function ctrSet(p, i, q) { const c = job.counters[i]; let it = p.items.find(x => x.code === c.code && x.st === c.st && x.t === c.t);
   if (!it) { it = mkItem(c.t, c.code, c.st, 0, { short: c.short }); p.items.push(it) } it.qty = Math.max(0, q) }
 function svGpsText() { return lastFix ? `${lastFix.lat.toFixed(5)}, ${lastFix.lng.toFixed(5)} · <b style="color:${lastFix.acc > 15 ? 'var(--red)' : 'var(--green)'}">±${Math.round(lastFix.acc)} ม.</b>` : 'กำลังหา GPS…' }
 function renderSurvey() {
   if (!job || !isIns()) return;
   const lp = job.insLast || { q: [3, 3] };
-  if (!insD) insD = { label: insNextLabel(), q: lp.q.slice(), note: '' };
+  if (!insD) { try { insD = JSON.parse(localStorage.getItem(draftKey()) || 'null') } catch (e) { } } /* ร่างที่ค้างไว้ (เช่น แอปรีโหลดเองตอนขึ้นเวอร์ชันใหม่) */
+  if (!insD || !Array.isArray(insD.q)) insD = { label: insNextLabel(), q: lp.q.slice(), note: '' };
   if (poles().some(p => p.label === insD.label)) insD.label = insNextLabel();
+  saveDraft();
   const C = job.counters, d = insD;
   const cnt = C.map((c, i) => `<div class="counter ${c.st === 'cons' ? 'cons' : 'rem'}"><div class="cl">${c.st === 'cons' ? 'ใส่ใหม่' : 'ถอดออก'} ${esc(c.short)}</div><div class="cv">${String(d.q[i] || 0).padStart(2, '0')}</div><div class="t2" style="color:#fff;opacity:.8">ลูก</div>
       <div class="pm"><button onclick="svBump(${i},-1)">−</button><button class="plus" onclick="svBump(${i},1)">＋</button></div>
@@ -942,22 +1030,30 @@ function renderSurvey() {
       <div class="row t2" style="margin-top:8px">${ic('map-pin', 's')}<span class="grow" id="sv-gps">${svGpsText()}</span><a style="color:var(--primary);font-weight:700;cursor:pointer" onclick="showTab('map')">ดูแผนที่</a></div></div>
     <div class="counters">${cnt}</div>
     <div class="card"><div class="row"><span class="t1 grow">${ic('bolt', 's')} สูตรจัดชุดด่วน</span><a class="t2" style="cursor:pointer" onclick="svPreset(0)">${ic('refresh', 's')} ล้างเป็น 0</a></div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px">${[[3, '1 วงจร 3 เฟส'], [6, '2 วงจร 3 เฟส'], [1, '1 เฟส']].map(([n, t]) =>
-        `<button class="chip ${d.q.every(x => x === n) ? 'on' : ''}" style="flex-direction:column;gap:0;justify-content:center;min-height:52px" onclick="svPreset(${n})"><b>${n} RM / ${n} IN</b><span style="font-size:11px">${t}</span></button>`).join('')}</div></div>
-    <div class="lbl">หมายเหตุ</div><textarea placeholder="พิมพ์รายละเอียดเพิ่มเติม…" oninput="insD.note=this.value">${esc(d.note)}</textarea>
-    <button class="btn accent" onclick="svRecord()">${ic('device-floppy')} บันทึกข้อมูลเสา (${esc(d.label)})</button>
-    ${recent ? `<div class="t2" style="text-align:center;margin-top:10px">บันทึกล่าสุด ${esc(recent.label)} · <a style="color:var(--primary);cursor:pointer" onclick="openPole('${recent.id}')">แก้ไข</a> · ทั้งหมด ${poles().length} ต้น</div>` : ''}`;
+      <div class="sv-quick">${[[3, '1 วงจร 3 เฟส'], [6, '2 วงจร 3 เฟส'], [1, '1 เฟส']].map(([n, t]) =>
+        `<button class="chip ${d.q.every(x => x === n) ? 'on' : ''}" onclick="svPreset(${n})"><b>${n} RM / ${n} IN</b><span style="font-size:11px">${t}</span></button>`).join('')}</div></div>
+    <div class="lbl">หมายเหตุ</div><textarea placeholder="พิมพ์รายละเอียดเพิ่มเติม…" oninput="insD.note=this.value;saveDraft()">${esc(d.note)}</textarea>
+    ${recent ? `<div class="t2" style="text-align:center;margin-top:10px">บันทึกล่าสุด ${esc(recent.label)} · <a style="color:var(--primary);cursor:pointer" onclick="openPole('${recent.id}')">แก้ไข</a> · ทั้งหมด ${poles().length} ต้น</div>` : ''}
+    <div class="stickbar"><button class="btn accent" onclick="svRecord()">${ic('device-floppy')} บันทึกข้อมูลเสา (${esc(d.label)})</button></div>`;
 }
+const draftKey = () => 'pea2-draft-' + job.id;
+function saveDraft() { if (job && insD) try { localStorage.setItem(draftKey(), JSON.stringify(insD)) } catch (e) { } }
 function svBump(i, dl) { insD.q[i] = Math.max(0, (insD.q[i] || 0) + dl); renderSurvey() }
 function svSet(i, n) { insD.q[i] = n; renderSurvey() }
 function svPreset(n) { insD.q = insD.q.map(() => n); renderSurvey() }
 async function svRefreshGps() { lastFix = null; toast('กำลังจับพิกัด GPS…'); const f = await getFix(); if (!f) return toast('จับ GPS ไม่ได้'); lastFix = f; const s = $('#sv-gps'); if (s) s.innerHTML = svGpsText() }
-async function svRecord() {
+let svBusy = false;
+async function svRecord() { /* กันกดซ้ำระหว่างรอ GPS — เคยได้เสาเลขเดียวกัน 2 ต้น */
+  if (svBusy) return; svBusy = true;
+  try { await svRecord1() } finally { svBusy = false }
+}
+async function svRecord1() {
   const d = insD; if (!d.label) d.label = insNextLabel();
   if (poles().some(p => p.label === d.label)) return toast('มีเสา ' + d.label + ' อยู่แล้ว — เปลี่ยนเลขเสา หรือแก้จากตารางสรุป');
   const f = await getFix();
   if (!f && !await ask('ยังจับ GPS ไม่ได้ — บันทึก ' + d.label + ' แบบไม่มีพิกัดไหม? ใส่พิกัดทีหลังได้ในแผนที่', 'บันทึก')) return;
   if (f && f.acc > 15 && !await ask('GPS คลาดเคลื่อน ±' + Math.round(f.acc) + ' ม. (เกิน 15 ม.) บันทึกเลยไหม? ย้ายทีหลังได้', 'บันทึก')) return;
+  if (poles().some(p => p.label === d.label)) return toast('มีเสา ' + d.label + ' อยู่แล้ว');
   const p = newPoint('pole', f, f ? 'gps' : 'none', f && f.acc);
   p.label = d.label; p.no = insNo(d.label) || p.no; p.note = d.note.trim();
   job.counters.forEach((c, i) => { if (d.q[i]) ctrSet(p, i, d.q[i]) });
@@ -1032,6 +1128,8 @@ async function importJSON(inp) {
     if (!(j.spans && j.points && j.type)) throw new Error('ไม่ใช่ไฟล์สำรองของแอปนี้');
     j.id = uid(); j.name += ' (นำเข้า)'; j.updatedAt = Date.now(); delete j._remote; delete j._pushedAt; delete j._pulledAt;
     const map = {}; j.points.forEach(p => { const n = uid(); map[p.id] = n; p.id = n; p.photoPaths = [] }); j.spans.forEach(s => { s.id = uid(); s.a = map[s.a]; s.b = map[s.b] });
+    for (const [id, u] of Object.entries(j.photoData || {})) if (u) await phPut(id, u); delete j.photoData;
+    await migratePhotos(j); /* ไฟล์สำรองรุ่นเก่า: รูปอยู่ในตัวงาน */
     await dbPut(j); if (window.CLOUD) CLOUD.queue(j); renderHome(); toast('นำเข้า "' + j.name + '" แล้ว');
   } catch (e) { toast('นำเข้าไม่สำเร็จ: ' + e.message) }
 }
@@ -1112,7 +1210,7 @@ function renderMembers() {
         <button class="chip" onclick="memberSet('${m.id}',{is_admin:${!m.is_admin}})">${m.is_admin ? 'ถอดผู้ดูแล' : 'ตั้งเป็นผู้ดูแล'}</button></div>` : ''}
     </div>`).join('')}
     <div class="lbl">หน่วยงานทั้งหมด (${CLOUD.offices().length})</div>
-    <div class="card"><div class="chips">${CLOUD.offices().map(o => `<span class="chip">${esc(o)}${_members.some(m => m.office === o) ? '' : ` <span style="cursor:pointer;display:inline-flex;color:var(--muted)" onclick="officeDelete('${esc(o)}')">${ic('x', 's')}</span>`}</span>`).join('')}</div>
+    <div class="card"><div class="chips">${CLOUD.offices().map(o => `<span class="chip">${esc(o)}${_members.some(m => m.office === o) ? '' : ` <span style="cursor:pointer;display:inline-flex;color:var(--muted)" data-o="${esc(o)}" onclick="officeDelete(this.dataset.o)">${ic('x', 's')}</span>`}</span>`).join('')}</div>
       <button class="btn tonal" onclick="officeAddAdmin()">${ic('plus', 's')} เพิ่มหน่วยงาน</button>
       <div class="t2" style="margin-top:6px">ลบได้เฉพาะหน่วยงานที่ยังไม่มีสมาชิก · สมาชิกที่อนุมัติแล้วเพิ่มหน่วยงานเองได้ตอนเลือก</div></div>`;
 }
