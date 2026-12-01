@@ -190,6 +190,12 @@ table.bom td{padding:9px 6px;border-top:1px solid var(--line);text-align:center}
 table.bom td:first-child,table.bom th:first-child{text-align:left;padding-left:12px}
 table.bom .cd{font-size:11px;color:var(--muted)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stats.two{grid-template-columns:1fr 1fr}
+.sv-lab{font-size:26px;font-weight:700;text-align:center;letter-spacing:1px;color:var(--primary);max-width:150px}
+.instab{width:100%;border-collapse:collapse;font-size:14px}
+.instab td{padding:9px 4px;border-bottom:1px solid var(--surface-3);vertical-align:middle}
+.instab .n{font-weight:700;font-size:16px;text-align:center;width:38px}
+.instab .n.rm{color:var(--red)} .instab .n.in{color:var(--blue)}
 .stat{background:var(--surface);border-radius:var(--r);padding:12px 8px;text-align:center;box-shadow:var(--sh-1)}
 .stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums} .stat .l{font-size:12px;color:var(--muted);font-weight:500}
 .photos{display:flex;gap:8px;flex-wrap:wrap}
@@ -216,6 +222,7 @@ body:has(#adv-pop) .toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12
 <div class="wrap nomenu" id="wrap">
   <div class="view" id="view-home"></div>
   <div class="view hidden" id="view-map"><div id="map"></div><div id="map-ui"></div></div>
+  <div class="view hidden" id="view-survey"></div>
   <div class="view hidden" id="view-list"></div>
   <div class="view hidden" id="view-bom"></div>
   <div class="view hidden" id="view-export"></div>
