@@ -17,7 +17,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.11 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.12 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -231,9 +231,18 @@ async function renderHome() {
     <div class="card tap" onclick="$('#imp-lp').click()"><div class="row">${ic('file-import')}<div class="grow"><div class="t1">CSV จากแอปสำรวจลูกถ้วย</div><div class="t2">Line Post Survey → งานปรับปรุงลูกถ้วย พร้อมพิกัดและจำนวน</div></div></div></div>
     <div class="card tap" onclick="$('#imp-json').click()"><div class="row">${ic('device-floppy')}<div class="grow"><div class="t1">ไฟล์สำรองงาน (.json)</div><div class="t2">ไฟล์ที่ส่งออกจากแอปนี้</div></div></div></div>
     <div class="t2" style="text-align:center;margin-top:18px">PEA Survey เวอร์ชัน ${APP_VER}</div>
+    ${creditBtn()}
     <input type="file" id="imp-lp" accept=".csv,text/csv" class="hidden" onchange="importLinePost(this)">
     <input type="file" id="imp-json" accept=".json,application/json" class="hidden" onchange="importJSON(this)">`;
   $('#view-home').innerHTML = h;
+}
+/* เครดิตผู้พัฒนา — ปุ่มที่หน้าแรกและหน้าตั้งค่า */
+const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศก.กฟส.คำชะอี'], ['นายชัยศิริ บุญเชิด', 'วศก.กฟส.ศรีบุญเรือง']];
+function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
+function showCredits() {
+  sheet(head('ผู้พัฒนา') + `<div class="t2" style="text-align:center;margin-bottom:12px">PEA Survey เวอร์ชัน ${APP_VER}</div>
+    ${CREDITS.map(([n, r]) => `<div class="card" style="text-align:center"><div class="t1" style="font-size:18px">${n}</div><div class="t2">${r}</div></div>`).join('')}
+    <button class="btn accent" onclick="closeSheet()">ปิด</button>`);
 }
 function authBanner() {
   if (!window.CLOUD || !CLOUD.enabled) return `<div class="card outline row" style="margin-bottom:12px">${ic('cloud-off')}<div class="grow t2">โหมดในเครื่อง — ข้อมูลอยู่ในมือถือเครื่องนี้ (ยังไม่ได้เชื่อมฐานข้อมูลออนไลน์)</div></div>`;
@@ -1073,7 +1082,8 @@ function openSettings() {
     ${!pf ? `<div class="lbl">ชื่อผู้สำรวจ (แสดงในไฟล์ส่งออก)</div><input id="st-user" value="${esc(userName())}" placeholder="ชื่อ-สกุล">
       <div class="lbl">หน่วยงาน</div>${officeSelect('st-off')}
       <button class="btn" id="st-ok">บันทึก</button>` : ''}
-    <div class="t2" style="margin-top:14px;text-align:center">PEA Survey เวอร์ชัน ${APP_VER}<br>ฐานข้อมูลพัสดุ ${CAT.length.toLocaleString()} รายการ · ชุด SET ${Object.keys(SETS).length.toLocaleString()} ชุด<br>ไอคอน Tabler Icons (MIT) · ฟอนต์ IBM Plex Sans Thai (OFL)</div>`);
+    <div class="t2" style="margin-top:14px;text-align:center">PEA Survey เวอร์ชัน ${APP_VER}<br>ฐานข้อมูลพัสดุ ${CAT.length.toLocaleString()} รายการ · ชุด SET ${Object.keys(SETS).length.toLocaleString()} ชุด<br>ไอคอน Tabler Icons (MIT) · ฟอนต์ IBM Plex Sans Thai (OFL)</div>
+    ${creditBtn()}`);
   const q = s => el.querySelector(s);
   if (q('#st-ok')) q('#st-ok').onclick = () => { localStorage.setItem('pea2-user', q('#st-user').value.trim()); localStorage.setItem('pea2-office', q('#st-off').value); closeSheet(); toast('บันทึกแล้ว'); if (!job) renderHome() };
   if (q('#st-in')) q('#st-in').onclick = () => { closeSheet(); openAuth('login') };
