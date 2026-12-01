@@ -205,18 +205,21 @@ async function renderHome() {
   h += authBanner();
   if (offs.length > 1) h += `<div class="chips scroll" style="margin-bottom:10px"><button class="chip ${!homeOffice ? 'on' : ''}" onclick="homeOffice='';renderHome()">ทั้งหมด</button>
       ${offs.map(o => `<button class="chip ${homeOffice === o ? 'on' : ''}" onclick="homeOffice='${esc(o)}';renderHome()">${esc(o)}</button>`).join('')}</div>`;
-  if (!list.length) h += `<div class="empty">${ic('map-pin')}<div class="t1" style="color:var(--ink)">ยังไม่มีงานสำรวจ</div>กด "สร้างงานสำรวจใหม่" แล้วเดินปักเสาบนแผนที่ได้เลย</div>`;
+  if (!list.length) h += `<div class="empty">${ic('map-pin')}<div class="t1" style="color:var(--ink)">ยังไม่มีงานสำรวจ</div>กด "สร้างงานสำรวจใหม่" แล้วเดินปักเสาบนแผนที่ได้เลย
+    <button class="btn tonal" style="max-width:320px;margin:14px auto 0" onclick="openDemo()">${ic('map')} ดูงานตัวอย่างก่อน</button></div>`;
   else h += '<div class="lbl">งานล่าสุด</div>';
   list.forEach(j => {
     const T = JOB_TYPES[j.type] || JOB_TYPES.expand, ps = (j.points || []).filter(p => p.cat === 'pole' && !p.del), nd = ps.filter(p => p.done).length;
     h += `<div class="card tap job" onclick="openJob('${j.id}')"><div class="row"><div class="ji ${j.type}">${ic(T.icon)}</div><div class="grow">
-      <div class="t1">${esc(j.name)}</div>
-      <div class="t2">${esc(T.name)} · ${esc(j.office || '')} · เสา ${ps.length} ต้น</div>
+      <div class="t1">${j.demo ? '<span class="badge" style="background:#fff1d6;color:#a15c00">ตัวอย่าง</span> ' : ''}${esc(j.name)}</div>
+      <div class="t2">${esc(T.name)} · ${esc(j.office || '')} · เสา ${ps.length} ต้น${j.demo ? ' · อยู่ในเครื่องนี้เท่านั้น' : ''}</div>
       <div class="t2">${new Date(j.updatedAt || j.created).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}${j.by ? ' · ' + esc(j.by) : ''}</div>
       ${nd ? `<div class="prog"><i style="width:${Math.round(nd * 100 / ps.length)}%"></i></div>` : ''}</div>
       <button class="x" onclick="event.stopPropagation();jobMenu('${j.id}')" aria-label="เมนู">${ic('dots-vertical')}</button></div></div>`;
   });
-  h += `<div class="lbl">นำเข้า</div>
+  h += `<div class="lbl">ตัวอย่าง / นำเข้า</div>
+    <div class="card tap" onclick="openDemo()"><div class="row">${ic('map')}<div class="grow"><div class="t1">ดูงานตัวอย่าง</div><div class="t2">ขยายเขต 22kV 10 ต้น เลี้ยว 90° ตั้งหม้อแปลง พาดแรงต่ำ — ลองกด แก้ ส่งออกได้ ไม่กระทบงานจริง</div></div>
+      ${all.some(x => x.demo) ? `<button class="btn sm ghost" onclick="event.stopPropagation();openDemo(true)">${ic('refresh', 's')} เริ่มใหม่</button>` : ''}</div></div>
     <div class="card tap" onclick="$('#imp-lp').click()"><div class="row">${ic('file-import')}<div class="grow"><div class="t1">CSV จากแอปสำรวจลูกถ้วย</div><div class="t2">Line Post Survey → งานปรับปรุงลูกถ้วย พร้อมพิกัดและจำนวน</div></div></div></div>
     <div class="card tap" onclick="$('#imp-json').click()"><div class="row">${ic('device-floppy')}<div class="grow"><div class="t1">ไฟล์สำรองงาน (.json)</div><div class="t2">ไฟล์ที่ส่งออกจากแอปนี้</div></div></div></div>
     <input type="file" id="imp-lp" accept=".csv,text/csv" class="hidden" onchange="importLinePost(this)">
@@ -1014,7 +1017,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (window.CLOUD && CLOUD.enabled) CLOUD.loadOffices().then(() => { if (!job) renderHome() }).catch(() => { });
   if (window.CLOUD) await CLOUD.init().catch(() => { });
   const m = location.hash.match(/job=([\w-]+)/);
-  if (m) openJob(m[1]); else goHome();
+  if (/[?&]demo\b/.test(location.search)) { history.replaceState(null, '', location.pathname); openDemo() } // ลิงก์ ?demo เปิดงานตัวอย่างทันที
+  else if (m) openJob(m[1]); else goHome();
   if (!userName() && !(window.CLOUD && CLOUD.enabled)) setTimeout(openSettings, 500);
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !/localhost|127\.0\.0\.1/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
 });

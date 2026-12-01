@@ -1,10 +1,10 @@
 // PEA Survey v2 — service worker: ใช้งานออฟไลน์ + จำภาพแผนที่ที่เคยเปิด
-const CACHE = 'pea-survey-v2-6';
+const CACHE = 'pea-survey-v2-7';
 const TILES = 'pea-survey-tiles-v1';
 const MAX_TILES = 3000;
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './config.js',
-  './js/app.js', './js/geo.js', './js/export.js', './js/cloud.js', './js/advisor.js', './js/icons.js', './data/catalog.js',
+  './js/app.js', './js/geo.js', './js/export.js', './js/cloud.js', './js/advisor.js', './js/demo.js', './js/icons.js', './data/catalog.js',
   './fonts/fonts.css', './fonts/plexthai-400-thai.woff2', './fonts/plexthai-400-latin.woff2', './fonts/plexthai-500-thai.woff2', './fonts/plexthai-500-latin.woff2',
   './fonts/plexthai-600-thai.woff2', './fonts/plexthai-600-latin.woff2', './fonts/plexthai-700-thai.woff2', './fonts/plexthai-700-latin.woff2',
   './icons/logo.svg', './icons/icon-v2-192.png', './icons/icon-v2-512.png', './icons/favicon-v2-64.png', './icons/apple-touch-v2-180.png',
