@@ -31,3 +31,4 @@ v2 รื้อใหม่ทั้งหมดบน branch `v2-map` — จ�
 - push `main` = ขึ้น GitHub Pages ทันที → ทำงานบน branch แล้วให้ผู้ใช้ตัดสินใจก่อน merge
 - git: เครื่องนี้ไม่ได้ตั้ง user ให้ใช้ `-c user.name=potcharaPea -c user.email=...` ตามประวัติ repo
 - `v1/index.html` — แอปเดิม (Pea Easy Estimation) เก็บไว้ให้คนที่ยังมีงานค้างเปิดดู/สำรองได้
+- APP_VER ใน js/app.js แสดงที่หน้าแรก/ตั้งค่า — เพิ่มทุกครั้งที่ขึ้นเว็บ (ใช้เช็กว่ามือถือเปิดเวอร์ชันไหน) คู่กับเลข CACHE ใน sw.js
