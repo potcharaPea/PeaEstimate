@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#4a1d6e">
 <title>PEA Survey — สำรวจขยายเขต / ปรับปรุง</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" href="icons/favicon-v2-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-v2-180.png">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script>try{if(localStorage.getItem('pea2-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
@@ -47,7 +47,7 @@ textarea{min-height:70px;resize:vertical}
 .appbar{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;
   background:var(--bg);transition:background .2s}
 .appbar .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.appbar .logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#5b2a86,#8e3fbf);color:#fff;display:grid;place-items:center;box-shadow:var(--sh-1)}
+.appbar .logo{width:38px;height:38px;flex:0 0 auto;border-radius:11px;box-shadow:var(--sh-1);display:block}
 .appbar .ttl{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .appbar .sub{font-size:12px;color:var(--muted);margin-top:-2px}
 .ibtn{width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:grid;place-items:center}
@@ -208,7 +208,7 @@ body:has(#adv-pop) .toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12
 <body>
 <header class="appbar">
   <button id="bar-back" class="ibtn hidden" onclick="goHome()" aria-label="กลับ"></button>
-  <div class="brand"><div class="logo" id="logo"></div><div class="grow"><div class="ttl" id="bar-title">PEA Survey</div><div class="sub" id="bar-sub">สำรวจขยายเขต · ปรับปรุง</div></div></div>
+  <div class="brand"><img class="logo" id="logo" src="icons/logo.svg" alt="PEA Survey"><div class="grow"><div class="ttl" id="bar-title">PEA Survey</div><div class="sub" id="bar-sub">สำรวจขยายเขต · ปรับปรุง</div></div></div>
   <button id="theme-btn" class="ibtn" onclick="toggleTheme()" aria-label="โหมดมืด/สว่าง"></button>
   <button id="set-btn" class="ibtn" onclick="openSettings()" aria-label="ตั้งค่า"></button>
 </header>

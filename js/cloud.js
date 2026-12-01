@@ -57,7 +57,7 @@ const CLOUD = (() => {
   async function refreshProfile() {
     if (!sess) return null;
     const uidv = sess.user && sess.user.id;
-    const rows = await api('/rest/v1/profiles?select=id,name,office,approved,is_admin&id=eq.' + uidv);
+    const rows = await api('/rest/v1/profiles?select=id,name,email,office,approved,is_admin&id=eq.' + uidv);
     prof = rows && rows[0] ? Object.assign({ email: sess.user.email }, rows[0]) : { email: sess.user.email, approved: false };
     localStorage.setItem(PK, JSON.stringify(prof)); return prof;
   }
@@ -137,6 +137,18 @@ const CLOUD = (() => {
     window.addEventListener('online', () => syncAll());
     if (sess) { refreshProfile().then(() => syncAll()).catch(() => { }) }
   }
-  return { enabled, init, signUp, signIn, signOut, recover, refreshProfile, profile: () => (enabled && sess ? prof : null), queue, syncAll, status: () => st };
+  /* ---------- หน่วยงาน (อ่านได้โดยไม่ต้องล็อกอิน เพื่อใช้ตอนสมัคร) ---------- */
+  let offs = []; try { offs = JSON.parse(localStorage.getItem('pea2-sb-offices') || '[]') } catch (e) { }
+  async function loadOffices() {
+    const r = await fetch(BASE + '/rest/v1/offices?select=name&order=name', { headers: { apikey: KEY } });
+    if (!r.ok) return offs; offs = (await r.json()).map(x => x.name); localStorage.setItem('pea2-sb-offices', JSON.stringify(offs)); return offs;
+  }
+  async function addOffice(name) { await api('/rest/v1/offices', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify([{ name }]) }); if (!offs.includes(name)) offs.push(name) }
+  async function delOffice(name) { await api('/rest/v1/offices?name=eq.' + encodeURIComponent(name), { method: 'DELETE' }); offs = offs.filter(x => x !== name) }
+  /* ---------- ผู้ดูแล: จัดการสมาชิก (สิทธิ์ตรวจที่ฐานข้อมูล: RLS + trigger guard_profile) ---------- */
+  const listProfiles = () => api('/rest/v1/profiles?select=id,name,email,office,approved,is_admin,created_at&order=approved.asc,created_at.desc');
+  const updateProfile = (id, patch) => api('/rest/v1/profiles?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
+  return { enabled, init, signUp, signIn, signOut, recover, refreshProfile, profile: () => (enabled && sess ? prof : null), queue, syncAll, status: () => st,
+    offices: () => offs, loadOffices, addOffice, delOffice, listProfiles, updateProfile, myId: () => sess && sess.user && sess.user.id };
 })();
 window.CLOUD = CLOUD;

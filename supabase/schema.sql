@@ -190,3 +190,56 @@ create view public.v_points_utm47 with (security_invoker = true) as
          extensions.st_y(extensions.st_transform(p.geom::extensions.geometry, 32647)) as y47
   from public.points p where not p.del and p.geom is not null;
 grant select on public.v_points_utm47 to authenticated;
+
+-- =====================================================================
+-- migration 002 (รันแล้ว 1 ธ.ค. 2569): หน่วยงานเพิ่มเองได้ + ผู้ดูแลจัดการสมาชิกในแอป
+--   - คนแรกที่สมัคร (ระบบยังไม่มี admin) = admin + อนุมัติอัตโนมัติ
+--   - หน่วยงานที่พิมพ์ตอนสมัครถูกเพิ่มเข้า offices · สมาชิกที่อนุมัติแล้วเพิ่มหน่วยงานได้ · admin ลบได้
+--   - admin แก้ office/approved/is_admin ของคนอื่นในแอป (trigger guard_profile กันคนทั่วไป)
+-- =====================================================================
+alter table public.profiles add column if not exists email text not null default '';
+
+create table if not exists public.offices (
+  name       text primary key check (char_length(btrim(name)) between 2 and 60),
+  created_at timestamptz not null default now(),
+  created_by uuid default auth.uid() references auth.users(id) on delete set null
+);
+create index if not exists offices_created_by_idx on public.offices (created_by);
+alter table public.offices enable row level security;
+create policy "offices: read all" on public.offices for select to anon, authenticated using (true);
+create policy "offices: approved add" on public.offices for insert to authenticated
+  with check ((select private.my_office()) is not null);
+create policy "offices: admin delete" on public.offices for delete to authenticated
+  using ((select private.is_admin()));
+grant select on public.offices to anon, authenticated;
+grant insert (name) on public.offices to authenticated;
+grant delete on public.offices to authenticated;
+insert into public.offices (name) values ('กฟส.คำชะอี'),('ผปร.คช.'),('ผบค.คช.'),('กฟส.หนองสูง'),('กฟส.ดงหลวง'),('กฟส.กกตูม')
+  on conflict do nothing;
+
+create or replace function private.new_user() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  first_admin boolean := not exists (select 1 from public.profiles where is_admin);
+  off text := btrim(coalesce(new.raw_user_meta_data->>'office', ''));
+begin
+  insert into public.profiles (id, name, office, email, approved, is_admin)
+  values (new.id, coalesce(new.raw_user_meta_data->>'name', ''), off, coalesce(new.email, ''), first_admin, first_admin);
+  if char_length(off) between 2 and 60 then
+    insert into public.offices (name) values (off) on conflict do nothing;
+  end if;
+  return new;
+end $$;
+
+create or replace function private.guard_profile() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if current_user in ('authenticated', 'anon') and not (select private.is_admin())
+     and (new.office is distinct from old.office or new.approved is distinct from old.approved
+          or new.is_admin is distinct from old.is_admin or new.email is distinct from old.email) then
+    raise exception 'เฉพาะผู้ดูแลเท่านั้น';
+  end if;
+  return new;
+end $$;
+create trigger profiles_guard before update on public.profiles for each row execute function private.guard_profile();
+grant update (name, office, approved, is_admin) on public.profiles to authenticated;

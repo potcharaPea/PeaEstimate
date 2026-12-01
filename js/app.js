@@ -125,6 +125,27 @@ let job = null, tab = 'map', mode = 'select', linkFrom = null, moveId = null, gu
 const profile = () => (window.CLOUD && CLOUD.profile()) || null;
 const userName = () => (profile() && profile().name) || localStorage.getItem('pea2-user') || '';
 const myOffice = () => (profile() && profile().office) || localStorage.getItem('pea2-office') || OFFICES[0];
+/* หน่วยงาน: ค่าเริ่มต้น + ที่เพิ่มเองในเครื่อง + จาก Supabase (ตาราง offices) */
+function officeList() {
+  let local = []; try { local = JSON.parse(localStorage.getItem('pea2-offices') || '[]') } catch (e) { }
+  const remote = (window.CLOUD && CLOUD.offices()) || [];
+  return [...new Set([...OFFICES, ...remote, ...local, myOffice()].map(s => String(s || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th'));
+}
+function officeSelect(id, selected, onchg) {
+  selected = selected || myOffice();
+  return `<select id="${id}" onchange="${onchg || "if(this.value==='__new')addOffice(this)"}">${officeList().map(o => `<option ${o === selected ? 'selected' : ''}>${esc(o)}</option>`).join('')}<option value="__new">＋ เพิ่มหน่วยงานใหม่…</option></select>`;
+}
+async function addOffice(sel) {
+  const prev = myOffice(), n = (await askText('ชื่อหน่วยงานใหม่', '', 'เช่น กฟส.นาแก')) || '';
+  const name = n.replace(/\s+/g, ' ').trim();
+  if (name.length < 2) { sel.value = prev; return null }
+  let local = []; try { local = JSON.parse(localStorage.getItem('pea2-offices') || '[]') } catch (e) { }
+  if (!local.includes(name)) { local.push(name); localStorage.setItem('pea2-offices', JSON.stringify(local)) }
+  if (window.CLOUD && CLOUD.profile() && CLOUD.profile().approved) CLOUD.addOffice(name).catch(() => { });
+  const opt = document.createElement('option'); opt.textContent = name; opt.selected = true; sel.insertBefore(opt, sel.lastElementChild);
+  toast('เพิ่มหน่วยงาน "' + name + '" แล้ว');
+  return name;
+}
 let _saveT = null;
 function touch(o) { if (o) { o.ts = Date.now(); o.by = userName() } }
 function save(o) {
@@ -215,7 +236,7 @@ function newJobSheet() {
   const el = sheet(head('สร้างงานสำรวจใหม่') + `
     <div class="lbl">ชื่องาน</div><input id="nj-name" placeholder="เช่น ขยายเขต บ้านหนองแวง ม.5">
     <div class="lbl">ประเภทงาน</div><div id="nj-types"></div>
-    <div class="lbl">หน่วยงาน</div><select id="nj-off">${OFFICES.map(o => `<option ${o === myOffice() ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
+    <div class="lbl">หน่วยงาน</div>${officeSelect('nj-off')}
     <button class="btn" id="nj-ok">${ic('map')} สร้างงาน แล้วเปิดแผนที่</button>`);
   const draw = () => { el.querySelector('#nj-types').innerHTML = Object.entries(JOB_TYPES).map(([k, T]) =>
     `<div class="card tap job ${k === type ? '' : 'outline'}" data-k="${k}" style="${k === type ? 'outline:2px solid var(--primary)' : ''}"><div class="row"><div class="ji ${k}">${ic(T.icon)}</div><div class="grow"><div class="t1">${T.name}</div><div class="t2">${T.desc}</div></div>${k === type ? ic('circle-check') : ''}</div></div>`).join('');
@@ -897,9 +918,9 @@ function openAuth(tabName) {
     el.querySelector('#auth').innerHTML = head(t === 'login' ? 'เข้าสู่ระบบ' : t === 'signup' ? 'สมัครสมาชิก' : 'ลืมรหัสผ่าน') + `
       ${t !== 'forgot' ? `<div class="seg" style="margin-bottom:14px"><button class="${t === 'login' ? 'on' : ''}" data-t="login">เข้าสู่ระบบ</button><button class="${t === 'signup' ? 'on' : ''}" data-t="signup">สมัครสมาชิก</button></div>` : ''}
       ${t === 'signup' ? `<div class="lbl">ชื่อ-สกุล</div><input id="a-name" autocomplete="name">
-        <div class="lbl">หน่วยงาน</div><select id="a-off">${OFFICES.map(o => `<option ${o === myOffice() ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : ''}
+        <div class="lbl">หน่วยงาน</div>${officeSelect('a-off')}` : ''}
       <div class="lbl">อีเมล</div><input id="a-email" type="email" autocomplete="email" inputmode="email">
-      ${t !== 'forgot' ? `<div class="lbl">รหัสผ่าน ${t === 'signup' ? '(อย่างน้อย 8 ตัว)' : ''}</div><input id="a-pw" type="password" autocomplete="${t === 'signup' ? 'new-password' : 'current-password'}">` : ''}
+      ${t !== 'forgot' ? `<div class="lbl">รหัสผ่าน ${t === 'signup' ? '(อย่างน้อย 6 ตัว)' : ''}</div><input id="a-pw" type="password" autocomplete="${t === 'signup' ? 'new-password' : 'current-password'}">` : ''}
       ${t === 'signup' ? '<div class="lbl">ยืนยันรหัสผ่าน</div><input id="a-pw2" type="password" autocomplete="new-password">' : ''}
       <div id="a-err" class="t2" style="color:var(--red);margin-top:8px"></div>
       <button class="btn" id="a-ok">${t === 'login' ? 'เข้าสู่ระบบ' : t === 'signup' ? 'สมัครสมาชิก' : 'ส่งลิงก์ตั้งรหัสใหม่'}</button>
@@ -911,7 +932,7 @@ function openAuth(tabName) {
       const email = v('#a-email').trim(); if (!/^\S+@\S+\.\S+$/.test(email)) return err('อีเมลไม่ถูกต้อง');
       try {
         if (t === 'forgot') { await CLOUD.recover(email); err(''); toast('ส่งลิงก์ไปที่อีเมลแล้ว'); t = 'login'; return draw() }
-        const pw = v('#a-pw'); if (pw.length < (t === 'signup' ? 8 : 1)) return err(t === 'signup' ? 'รหัสผ่านอย่างน้อย 8 ตัว' : 'ใส่รหัสผ่าน');
+        const pw = v('#a-pw'); if (pw.length < (t === 'signup' ? 6 : 1)) return err(t === 'signup' ? 'รหัสผ่านอย่างน้อย 6 ตัว' : 'ใส่รหัสผ่าน');
         if (t === 'signup') {
           const name = v('#a-name').trim(); if (!name) return err('ใส่ชื่อ-สกุล'); if (pw !== v('#a-pw2')) return err('รหัสผ่านไม่ตรงกัน');
           const r = await CLOUD.signUp(email, pw, name, v('#a-off'));
@@ -931,8 +952,9 @@ function openSettings() {
     ${cloud ? (pf ? `<div class="card row">${ic('cloud')}<div class="grow"><div class="t1">${esc(pf.name || pf.email)}</div><div class="t2">${esc(pf.email || '')} · ${esc(pf.office || '')} · ${pf.approved ? 'อนุมัติแล้ว' : 'รออนุมัติ'}</div></div><button class="btn sm ghost" id="st-out">ออกจากระบบ</button></div>`
       : `<div class="card row">${ic('cloud-off')}<div class="grow t2">ยังไม่ได้เข้าสู่ระบบ</div><button class="btn sm" id="st-in">เข้าสู่ระบบ / สมัคร</button></div>`)
       : `<div class="card row">${ic('cloud-off')}<div class="grow t2">โหมดในเครื่อง — ยังไม่ได้เชื่อม Supabase (ผู้ดูแลใส่ค่าใน config.js)</div></div>`}
+    ${pf && pf.is_admin ? `<button class="btn tonal" onclick="closeSheet();openMembers()">${ic('settings', 's')} จัดการสมาชิก / หน่วยงาน (ผู้ดูแล)</button>` : ''}
     ${!pf ? `<div class="lbl">ชื่อผู้สำรวจ (แสดงในไฟล์ส่งออก)</div><input id="st-user" value="${esc(userName())}" placeholder="ชื่อ-สกุล">
-      <div class="lbl">หน่วยงาน</div><select id="st-off">${OFFICES.map(o => `<option ${o === myOffice() ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>
+      <div class="lbl">หน่วยงาน</div>${officeSelect('st-off')}
       <button class="btn" id="st-ok">บันทึก</button>` : ''}
     <div class="t2" style="margin-top:14px;text-align:center">ฐานข้อมูลพัสดุ ${CAT.length.toLocaleString()} รายการ · ชุด SET ${Object.keys(SETS).length.toLocaleString()} ชุด<br>ไอคอน Tabler Icons (MIT) · ฟอนต์ IBM Plex Sans Thai (OFL)</div>`);
   const q = s => el.querySelector(s);
@@ -941,10 +963,55 @@ function openSettings() {
   if (q('#st-out')) q('#st-out').onclick = async () => { await CLOUD.signOut(); closeSheet(); toast('ออกจากระบบแล้ว — งานในเครื่องยังอยู่'); if (!job) renderHome() };
 }
 
+/* ---------- ผู้ดูแล: อนุมัติสมาชิก / กำหนดหน่วยงาน / จัดการหน่วยงาน ---------- */
+let _members = [];
+async function openMembers() {
+  const el = sheet('<div id="mem"></div>');
+  el.querySelector('#mem').innerHTML = head('จัดการสมาชิก') + '<div class="empty">กำลังโหลด…</div>';
+  try { [_members] = await Promise.all([CLOUD.listProfiles(), CLOUD.loadOffices()]) } catch (e) { el.querySelector('#mem').innerHTML = head('จัดการสมาชิก') + `<div class="card">โหลดไม่สำเร็จ: ${esc(e.message)}</div>`; return }
+  renderMembers();
+}
+function renderMembers() {
+  const host = $('#mem'); if (!host) return; const me = CLOUD.myId(), wait = _members.filter(m => !m.approved).length;
+  host.innerHTML = head('จัดการสมาชิก') + `
+    <div class="t2" style="margin:-4px 4px 12px">${_members.length} คน${wait ? ` · <b style="color:var(--red)">รออนุมัติ ${wait}</b>` : ''} · สมาชิกเห็นเฉพาะงานของหน่วยงานตัวเอง</div>
+    ${_members.map(m => `<div class="card" style="${!m.approved ? 'border:1.5px solid var(--accent)' : ''}">
+      <div class="row"><div class="grow"><div class="t1">${esc(m.name || '(ไม่ระบุชื่อ)')} ${m.is_admin ? '<span class="badge blue">ผู้ดูแล</span>' : ''} ${m.id === me ? '<span class="badge">คุณ</span>' : ''}</div>
+        <div class="t2">${esc(m.email || '')} · สมัคร ${new Date(m.created_at).toLocaleDateString('th-TH')}</div></div>
+        ${m.approved ? '<span class="badge green">อนุมัติแล้ว</span>' : '<span class="badge red">รออนุมัติ</span>'}</div>
+      <div class="lbl" style="margin-top:10px">หน่วยงาน</div>${officeSelect('mo-' + m.id, m.office, `memberOffice('${m.id}',this)`)}
+      ${m.id !== me ? `<div class="chips" style="margin-top:10px">
+        <button class="chip ${m.approved ? '' : 'on'}" onclick="memberSet('${m.id}',{approved:${!m.approved}})">${ic(m.approved ? 'x' : 'check', 's')} ${m.approved ? 'ยกเลิกอนุมัติ' : 'อนุมัติ'}</button>
+        <button class="chip" onclick="memberSet('${m.id}',{is_admin:${!m.is_admin}})">${m.is_admin ? 'ถอดผู้ดูแล' : 'ตั้งเป็นผู้ดูแล'}</button></div>` : ''}
+    </div>`).join('')}
+    <div class="lbl">หน่วยงานทั้งหมด (${CLOUD.offices().length})</div>
+    <div class="card"><div class="chips">${CLOUD.offices().map(o => `<span class="chip">${esc(o)}${_members.some(m => m.office === o) ? '' : ` <span style="cursor:pointer;display:inline-flex;color:var(--muted)" onclick="officeDelete('${esc(o)}')">${ic('x', 's')}</span>`}</span>`).join('')}</div>
+      <button class="btn tonal" onclick="officeAddAdmin()">${ic('plus', 's')} เพิ่มหน่วยงาน</button>
+      <div class="t2" style="margin-top:6px">ลบได้เฉพาะหน่วยงานที่ยังไม่มีสมาชิก · สมาชิกที่อนุมัติแล้วเพิ่มหน่วยงานเองได้ตอนเลือก</div></div>`;
+}
+async function memberSet(id, patch) {
+  try { await CLOUD.updateProfile(id, patch); Object.assign(_members.find(m => m.id === id), patch); renderMembers(); toast('บันทึกแล้ว') }
+  catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message) }
+}
+async function memberOffice(id, sel) {
+  let v = sel.value; if (v === '__new') { v = await addOffice(sel); if (!v) return }
+  await memberSet(id, { office: v });
+  if (id === CLOUD.myId()) CLOUD.refreshProfile();
+}
+async function officeAddAdmin() {
+  const n = ((await askText('ชื่อหน่วยงานใหม่', '', 'เช่น กฟส.นาแก')) || '').replace(/\s+/g, ' ').trim(); if (n.length < 2) return;
+  try { await CLOUD.addOffice(n); renderMembers(); toast('เพิ่มหน่วยงาน "' + n + '" แล้ว') } catch (e) { toast('เพิ่มไม่สำเร็จ: ' + e.message) }
+}
+async function officeDelete(n) {
+  if (!await ask('ลบหน่วยงาน "' + n + '" ?', 'ลบ', true)) return;
+  try { await CLOUD.delOffice(n); renderMembers(); toast('ลบแล้ว') } catch (e) { toast('ลบไม่สำเร็จ: ' + e.message) }
+}
+
 /* ---------- boot ---------- */
 window.addEventListener('DOMContentLoaded', async () => {
-  $('#bar-back').innerHTML = ic('chevron-left'); $('#set-btn').innerHTML = ic('settings'); $('#logo').innerHTML = ic('bolt');
+  $('#bar-back').innerHTML = ic('chevron-left'); $('#set-btn').innerHTML = ic('settings');
   applyTheme(); loadCatalog();
+  if (window.CLOUD && CLOUD.enabled) CLOUD.loadOffices().then(() => { if (!job) renderHome() }).catch(() => { });
   if (window.CLOUD) await CLOUD.init().catch(() => { });
   const m = location.hash.match(/job=([\w-]+)/);
   if (m) openJob(m[1]); else goHome();
