@@ -339,6 +339,9 @@ body.in-map .appbar .sub{color:var(--muted)}
 .svmap .cnt b{font:700 16px var(--mono);color:var(--hl)}
 .svmap .acc{position:absolute;right:12px;bottom:8px;font:600 11px var(--mono);color:var(--on-band-2)}
 .svmap .nomap{position:absolute;inset:0;display:grid;place-items:center;color:var(--on-band-2);font-size:13px;text-align:center;padding:0 20px}
+/* แถวปุ่มเลื่อนข้าง: ในการ์ดให้เลื่อนพอดีขอบการ์ด · คอมที่ใช้เมาส์เลื่อนข้างไม่ได้ → ขึ้นบรรทัดใหม่แทน (เดิมชุดหัวเสาล้นขอบ) */
+.card .chips.scroll{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
+@media (hover:hover) and (pointer:fine){.chips.scroll,.sheet .chips.scroll,.card .chips.scroll{flex-wrap:wrap;overflow:visible;margin-left:0;margin-right:0;padding-left:0;padding-right:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
