@@ -17,7 +17,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.13 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.14 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -266,11 +266,9 @@ async function renderHome() {
   h += `<div class="lbl">ตัวอย่าง / นำเข้า</div>
     <div class="card tap" onclick="openDemo()"><div class="row">${ic('map')}<div class="grow"><div class="t1">ดูงานตัวอย่าง</div><div class="t2">ขยายเขต 22kV 10 ต้น เลี้ยว 90° ตั้งหม้อแปลง พาดแรงต่ำ — ลองกด แก้ ส่งออกได้ ไม่กระทบงานจริง</div></div>
       ${all.some(x => x.demo) ? `<button class="btn sm ghost" onclick="event.stopPropagation();openDemo(true)">${ic('refresh', 's')} เริ่มใหม่</button>` : ''}</div></div>
-    <div class="card tap" onclick="$('#imp-lp').click()"><div class="row">${ic('file-import')}<div class="grow"><div class="t1">CSV จากแอปสำรวจลูกถ้วย</div><div class="t2">Line Post Survey → งานปรับปรุงลูกถ้วย พร้อมพิกัดและจำนวน</div></div></div></div>
     <div class="card tap" onclick="$('#imp-json').click()"><div class="row">${ic('device-floppy')}<div class="grow"><div class="t1">ไฟล์สำรองงาน (.json)</div><div class="t2">ไฟล์ที่ส่งออกจากแอปนี้</div></div></div></div>
     <div class="t2" style="text-align:center;margin-top:18px">PEA Survey เวอร์ชัน ${APP_VER}</div>
     ${creditBtn()}
-    <input type="file" id="imp-lp" accept=".csv,text/csv" class="hidden" onchange="importLinePost(this)">
     <input type="file" id="imp-json" accept=".json,application/json" class="hidden" onchange="importJSON(this)">`;
   $('#view-home').innerHTML = h;
 }
@@ -1087,40 +1085,17 @@ function insRows() {
       <td style="white-space:nowrap;text-align:right"><button class="x" onclick="openPole('${p.id}')" aria-label="แก้ไข">${ic('pencil', 's')}</button><button class="x" style="color:var(--red)" onclick="delPoint('${p.id}')" aria-label="ลบ">${ic('trash', 's')}</button></td></tr>`).join('')
     || `<tr><td colspan="5"><div class="empty">${ic('map-pin')}<div>${ps.length ? 'ไม่พบเสาที่ค้นหา' : 'ยังไม่มีเสา — ไปแท็บ "สำรวจด่วน" แล้วกดบันทึก'}</div></div></td></tr>`;
 }
-function exportInsCsv() { /* คอลัมน์เดียวกับที่ importLinePost อ่าน: 0 ลำดับ, 1 งาน, 2 เสา, 3 สถานะ, 4-6 พิกัด, 7 RM, 8 IN, 11 หมายเหตุ */
+function exportInsCsv() { /* คอลัมน์แบบแอป Line Post Survey เดิม: ลำดับ, งาน, เสา, สถานะ, พิกัด, RM, IN, ..., หมายเหตุ */
   const C = job.counters, rows = [['ลำดับ', 'ชื่องาน', 'เสาที่', 'สถานะ', 'Lat', 'Lng', 'ความแม่นยำ(ม.)', 'RM ' + C[0].short, 'IN ' + C[1].short, 'วันที่บันทึก', 'ผู้สำรวจ', 'หมายเหตุ', 'Google Maps']];
   poles().sort((a, b) => a.no - b.no).forEach((p, i) => rows.push([i + 1, job.name, p.label, p.done ? 'ดำเนินการแล้ว' : 'รอดำเนินการ', p.lat ?? '', p.lng ?? '', p.acc ?? '',
     ctrQty(p, C[0]), ctrQty(p, C[1]), new Date(p.created || Date.now()).toLocaleString('th-TH'), p.by || '', p.note || '', p.lat != null ? `https://www.google.com/maps?q=${p.lat},${p.lng}` : '']));
   const ps = poles(), nd = ps.filter(p => p.done).length, sum = c => ps.reduce((a, p) => a + ctrQty(p, c), 0);
-  /* แถวรวม: คอลัมน์แรกไม่ใช่ตัวเลข → importLinePost ข้ามแถวนี้เอง */
+  /* แถวรวมท้ายไฟล์ */
   rows.push(['รวม', job.name, ps.length + ' ต้น', 'เสร็จ ' + nd + '/' + ps.length + ' ต้น', '', '', '', sum(C[0]), sum(C[1]), '', '', '', '']);
   EXP.download(new Blob([EXP.csv(rows)], { type: 'text/csv' }), 'ลูกถ้วย_' + safeName(job.name) + '_' + today() + '.csv');
 }
 
 /* ---------- IMPORT ---------- */
-function parseCSV(t) { const rows = []; let row = [], cell = '', q = false; t = t.replace(/^﻿/, '');
-  for (let i = 0; i < t.length; i++) { const ch = t[i];
-    if (q) { if (ch === '"') { if (t[i + 1] === '"') { cell += '"'; i++ } else q = false } else cell += ch }
-    else if (ch === '"') q = true; else if (ch === ',') { row.push(cell); cell = '' } else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = '' } else if (ch !== '\r') cell += ch }
-  if (cell !== '' || row.length) { row.push(cell); rows.push(row) } return rows }
-async function importLinePost(inp) { // CSV จากแอปสำรวจลูกถ้วย (Line Post Survey)
-  const f = inp.files[0]; inp.value = ''; if (!f) return;
-  try {
-    const rows = parseCSV(await f.text()).filter(r => /^\d+$/.test((r[0] || '').trim()));
-    if (!rows.length) throw new Error('ไม่พบแถวข้อมูล');
-    const j = { id: uid(), name: rows[0][1] || f.name.replace(/\.csv$/i, ''), type: 'insulator', office: myOffice(), created: Date.now(), updatedAt: Date.now(), by: userName(), points: [], spans: [], presets: [] };
-    migrateJob(j); const keep = job; job = j;
-    rows.map(r => ({ r, n: parseInt(String(r[2]).replace(/\D/g, '')) || 0 })).sort((a, b) => a.n - b.n).forEach(({ r }) => {
-      const lat = parseFloat(r[4]), lng = parseFloat(r[5]);
-      const p = newPoint('pole', isFinite(lat) && isFinite(lng) ? { lat, lng } : null, 'import', parseFloat(r[6]) || null);
-      p.label = (r[2] || p.label).trim(); p.no = parseInt(p.label.replace(/\D/g, '')) || p.no; p.note = (r[11] || '').trim(); p.done = /เสร็จ|ดำเนินการแล้ว/.test(r[3] || '');
-      const rm = parseInt(r[7]) || 0, inn = parseInt(r[8]) || 0, [cR, cI] = j.counters;
-      if (rm) p.items.push(mkItem(cR.t, cR.code, 'rem', rm, { short: cR.short }));
-      if (inn) p.items.push(mkItem(cI.t, cI.code, 'cons', inn, { short: cI.short }));
-    });
-    job = keep; await dbPut(j); if (window.CLOUD) CLOUD.queue(j); renderHome(); toast('นำเข้า ' + j.points.length + ' ต้นจากแอปลูกถ้วยแล้ว');
-  } catch (e) { toast('นำเข้าไม่สำเร็จ: ' + e.message) }
-}
 async function importJSON(inp) {
   const f = inp.files[0]; inp.value = ''; if (!f) return;
   try {
