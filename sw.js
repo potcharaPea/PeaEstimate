@@ -1,51 +1,41 @@
-const CACHE = 'pea-est-v31';
+// PEA Survey v2 — service worker: ใช้งานออฟไลน์ + จำภาพแผนที่ที่เคยเปิด
+const CACHE = 'pea-survey-v2-5';
+const TILES = 'pea-survey-tiles-v1';
+const MAX_TILES = 3000;
 const ASSETS = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './', './index.html', './manifest.webmanifest', './config.js',
+  './js/app.js', './js/geo.js', './js/export.js', './js/cloud.js', './js/advisor.js', './js/icons.js', './data/catalog.js',
+  './fonts/fonts.css', './fonts/plexthai-400-thai.woff2', './fonts/plexthai-400-latin.woff2', './fonts/plexthai-500-thai.woff2', './fonts/plexthai-500-latin.woff2',
+  './fonts/plexthai-600-thai.woff2', './fonts/plexthai-600-latin.woff2', './fonts/plexthai-700-thai.woff2', './fonts/plexthai-700-latin.woff2',
+  './icons/icon-192.png', './icons/icon-512.png',
+  'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
 ];
-
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
 });
-
 self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== TILES).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-
+const isTile = u => /tile\.openstreetmap\.org|arcgisonline\.com\/ArcGIS\/rest\/services\/World_Imagery/.test(u);
+async function trimTiles() { const c = await caches.open(TILES), k = await c.keys(); for (let i = 0; i < k.length - MAX_TILES; i++) await c.delete(k[i]) }
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  const url = new URL(e.request.url);
-  const isShell = url.origin === location.origin &&
-    (e.request.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('index.html'));
-
-  if (isShell) {
-    // network-first: โหลดตัวแอปใหม่ทันทีเมื่อมีเน็ต, ออฟไลน์ค่อยใช้ของในแคช
-    e.respondWith(
-      fetch(e.request).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
-        return res;
-      }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(h => h || caches.match('./index.html')))
-    );
+  const req = e.request; if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (/supabase\.co$/.test(url.hostname)) return; // ข้อมูลออนไลน์ไม่แคช
+  if (isTile(req.url)) { // ภาพแผนที่: ใช้ของในเครื่องก่อน แล้วค่อยโหลดใหม่
+    e.respondWith(caches.open(TILES).then(async c => {
+      const hit = await c.match(req);
+      const net = fetch(req).then(r => { if (r.ok || r.type === 'opaque') { c.put(req, r.clone()); trimTiles() } return r }).catch(() => hit);
+      return hit || net;
+    }));
     return;
   }
-
-  // cache-first สำหรับไฟล์อื่น ๆ
-  e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(hit =>
-      hit || fetch(e.request).then(res => {
-        if (res.ok && url.origin === location.origin) {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, copy));
-        }
-        return res;
-      })
-    ).catch(() => caches.match('./index.html'))
-  );
+  const shell = url.origin === location.origin && (req.mode === 'navigate' || /\.(html|js|css)$/.test(url.pathname) || url.pathname.endsWith('/'));
+  if (shell) { // ตัวแอป: เน็ตก่อน (ได้เวอร์ชันใหม่ทันที) ออฟไลน์ใช้แคช
+    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return r })
+      .catch(() => caches.match(req, { ignoreSearch: true }).then(h => h || caches.match('./index.html'))));
+    return;
+  }
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(h => h || fetch(req).then(r => {
+    if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)) } return r })));
 });

@@ -1,0 +1,33 @@
+# PEA Survey v2 (repo PeaEstimate)
+
+แอปสำรวจขยายเขต / ปรับปรุงระบบจำหน่าย กฟภ. — ปักพิกัดเสาบนแผนที่ (แบบแอปสำรวจลูกถ้วย linepostsurvey.ai.studio) แล้วส่งออกแพ็กให้ Claude ช่วยเขียนแบบใน GIS ต่อ
+v2 รื้อใหม่ทั้งหมดบน branch `v2-map` — จากแอปเดิมใช้แค่ฐานข้อมูลพัสดุ `data/catalog.js`
+
+## โครงไฟล์
+- `index.html` — โครงหน้า + CSS ทั้งหมด (design tokens แนว Material 3, โหมดมืด)
+- `js/app.js` — UI + ข้อมูลงาน (IndexedDB `pea-survey`), BOM, ข้อความลงผัง, export
+- `js/geo.js` — ระยะ/ทิศ/WGS84→UTM · **ผัง กฟภ. ใช้ UTM โซน 47N บังคับทั้งประเทศ** (ตรวจกับกริดผังจริงแล้ว)
+- `js/export.js` — ZIP / Shapefile+DBF UTF-8 / CSV / Excel XML / KML เขียนเอง ไม่พึ่งไลบรารี
+- `js/cloud.js` — ซิงก์ Supabase ผ่าน REST + สมัครสมาชิก · โปรเจกต์ pea-survey (hdgdosrlnjmwonusttou) org potcharapree — ต่อแล้ว
+- `js/advisor.js` — คำแนะนำตามมาตรฐานตอนปักเสา (ป๊อปอัป ไม่บังคับ): มุมเลี้ยว→หัวเสา, โยงต้นปลาย/ด้านข้าง/Storm, ช่วงเสายาว, เทโคน · ค่าตั้งใน `job.rules` (ที่มาของเกณฑ์เขียนไว้หัวไฟล์ — ระยะช่วงเสาสูงสุดยังเป็นค่าตั้งต้น ไม่ได้มาจากระเบียบ)
+- `js/icons.js` — Tabler Icons ฝังเป็น path · `fonts/` — IBM Plex Sans Thai
+- `supabase/schema.sql` + `supabase/README.md` — ตาราง, RLS ตาม office, storage รูป
+- `.claude/skills/` — Supabase official agent skills (ใช้ตอนทำฝั่งฐานข้อมูล)
+
+## กติกาผัง กฟภ. ที่แอปเลียนแบบ
+- สีแดง = รื้อถอน, สีน้ำเงิน = ติดตั้งใหม่
+- เสาใหม่ = สี่เหลี่ยมทึบน้ำเงิน ข้อความ `12(IN)` · เสารื้อ = สี่เหลี่ยมขอบแดง `12(RM)`
+- ชุดหัวเสา `DE/DE`, `R1,DE` (น้ำเงิน) · รื้อ `RM R1,R3` (แดง) · สาย `3-50AW(IN)`
+- สายยึดโยง = ขีดสั้นจากเสาไปทางที่ดึง ปลายเป็นขีดขวาง — เก็บแค่ **ทิศ** ไม่เก็บพิกัดสมอ
+
+## กับดัก
+- `const X` ระดับบนสุดของ script ไม่กลายเป็น `window.X` — โมดูลที่ app.js เช็กด้วย `window.ADV` / `window.CLOUD` ต้อง assign ที่ท้ายไฟล์
+- อย่าใส่ `//` คอมเมนต์กลางบรรทัดที่ยาวต่อ — ใช้ `/* */`
+
+## ทดสอบ
+- เครื่องนี้ไม่มี Node/Python → เปิดด้วย static server PowerShell (HttpListener) ที่ `http://localhost:<port>/`
+- บน localhost แอปไม่ลง service worker (กันแคชค้างตอนพัฒนา)
+- แก้ไฟล์ที่อยู่ใน `ASSETS` แล้วต้องเพิ่มเลข `CACHE` ใน `sw.js`
+- push `main` = ขึ้น GitHub Pages ทันที → ทำงานบน branch แล้วให้ผู้ใช้ตัดสินใจก่อน merge
+- git: เครื่องนี้ไม่ได้ตั้ง user ให้ใช้ `-c user.name=potcharaPea -c user.email=...` ตามประวัติ repo
+- `v1/index.html` — แอปเดิม (Pea Easy Estimation) เก็บไว้ให้คนที่ยังมีงานค้างเปิดดู/สำรองได้
