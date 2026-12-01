@@ -1,5 +1,5 @@
 // PEA Survey v2 — service worker: ใช้งานออฟไลน์ + จำภาพแผนที่ที่เคยเปิด
-const CACHE = 'pea-survey-v2-8';
+const CACHE = 'pea-survey-v2-9';
 const TILES = 'pea-survey-tiles-v1';
 const MAX_TILES = 3000;
 const ASSETS = [
@@ -32,7 +32,7 @@ self.addEventListener('fetch', e => {
   }
   const shell = url.origin === location.origin && (req.mode === 'navigate' || /\.(html|js|css)$/.test(url.pathname) || url.pathname.endsWith('/'));
   if (shell) { // ตัวแอป: เน็ตก่อน (ได้เวอร์ชันใหม่ทันที) ออฟไลน์ใช้แคช
-    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return r })
+    e.respondWith(fetch(req.mode === 'navigate' ? req.url : req, { cache: 'no-store' }).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); return r })
       .catch(() => caches.match(req, { ignoreSearch: true }).then(h => h || caches.match('./index.html'))));
     return;
   }

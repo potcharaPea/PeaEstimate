@@ -17,6 +17,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'นับถอด / ใส่ต่อเสา แบบแอปสำรวจลูกถ้วย', kind: 'exist', autoSpan: false }
 };
+const APP_VER = '2.9 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -222,6 +223,7 @@ async function renderHome() {
       ${all.some(x => x.demo) ? `<button class="btn sm ghost" onclick="event.stopPropagation();openDemo(true)">${ic('refresh', 's')} เริ่มใหม่</button>` : ''}</div></div>
     <div class="card tap" onclick="$('#imp-lp').click()"><div class="row">${ic('file-import')}<div class="grow"><div class="t1">CSV จากแอปสำรวจลูกถ้วย</div><div class="t2">Line Post Survey → งานปรับปรุงลูกถ้วย พร้อมพิกัดและจำนวน</div></div></div></div>
     <div class="card tap" onclick="$('#imp-json').click()"><div class="row">${ic('device-floppy')}<div class="grow"><div class="t1">ไฟล์สำรองงาน (.json)</div><div class="t2">ไฟล์ที่ส่งออกจากแอปนี้</div></div></div></div>
+    <div class="t2" style="text-align:center;margin-top:18px">PEA Survey เวอร์ชัน ${APP_VER}</div>
     <input type="file" id="imp-lp" accept=".csv,text/csv" class="hidden" onchange="importLinePost(this)">
     <input type="file" id="imp-json" accept=".json,application/json" class="hidden" onchange="importJSON(this)">`;
   $('#view-home').innerHTML = h;
@@ -959,7 +961,7 @@ function openSettings() {
     ${!pf ? `<div class="lbl">ชื่อผู้สำรวจ (แสดงในไฟล์ส่งออก)</div><input id="st-user" value="${esc(userName())}" placeholder="ชื่อ-สกุล">
       <div class="lbl">หน่วยงาน</div>${officeSelect('st-off')}
       <button class="btn" id="st-ok">บันทึก</button>` : ''}
-    <div class="t2" style="margin-top:14px;text-align:center">ฐานข้อมูลพัสดุ ${CAT.length.toLocaleString()} รายการ · ชุด SET ${Object.keys(SETS).length.toLocaleString()} ชุด<br>ไอคอน Tabler Icons (MIT) · ฟอนต์ IBM Plex Sans Thai (OFL)</div>`);
+    <div class="t2" style="margin-top:14px;text-align:center">PEA Survey เวอร์ชัน ${APP_VER}<br>ฐานข้อมูลพัสดุ ${CAT.length.toLocaleString()} รายการ · ชุด SET ${Object.keys(SETS).length.toLocaleString()} ชุด<br>ไอคอน Tabler Icons (MIT) · ฟอนต์ IBM Plex Sans Thai (OFL)</div>`);
   const q = s => el.querySelector(s);
   if (q('#st-ok')) q('#st-ok').onclick = () => { localStorage.setItem('pea2-user', q('#st-user').value.trim()); localStorage.setItem('pea2-office', q('#st-off').value); closeSheet(); toast('บันทึกแล้ว'); if (!job) renderHome() };
   if (q('#st-in')) q('#st-in').onclick = () => { closeSheet(); openAuth('login') };
@@ -1020,5 +1022,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (/[?&]demo\b/.test(location.search)) { history.replaceState(null, '', location.pathname); openDemo() } // ลิงก์ ?demo เปิดงานตัวอย่างทันที
   else if (m) openJob(m[1]); else goHome();
   if (!userName() && !(window.CLOUD && CLOUD.enabled)) setTimeout(openSettings, 500);
-  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !/localhost|127\.0\.0\.1/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => { });
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !/localhost|127\.0\.0\.1/.test(location.hostname)) {
+    // มีเวอร์ชันใหม่ → service worker ตัวใหม่เข้าคุมหน้า → โหลดหน้าใหม่ 1 ครั้งให้ได้โค้ดล่าสุดทันที (แก้มือถือค้างเวอร์ชันเก่า)
+    const hadCtl = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded && !_sheetStack.length) { reloaded = true; location.reload() } });
+    navigator.serviceWorker.register('sw.js').then(r => { r.update().catch(() => { }); setInterval(() => r.update().catch(() => { }), 30 * 60 * 1000) }).catch(() => { });
+  }
 });
