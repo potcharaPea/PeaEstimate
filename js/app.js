@@ -325,7 +325,7 @@ async function renderHome() {
   /* แถบม่วงต่อจากแถบบน: ทักทาย + ตัวเลขรวม (เหลือง = เสร็จแล้ว) + ปุ่มเหลือง */
   const allPoles = all.flatMap(j => (j.points || []).filter(p => p.cat === 'pole' && !p.del));
   let h = `<div class="hero">
-    <div class="big">${hr < 12 ? 'สวัสดีตอนเช้า' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'}${userName() ? ' คุณ' + esc(userName().split(' ')[0]) : ''}</div>
+    <div class="big">${hr < 12 ? 'สวัสดีตอนเช้า' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'}${userName() ? ' ' + esc(userName().split(' ')[0]) : ''}</div>
     <div class="hstats"><span><b>${all.length}</b>งาน</span><span><b>${allPoles.length}</b>เสา</span><span><b class="y">${allPoles.filter(p => p.done).length}</b>เสร็จ</span></div>
     <button class="btn" onclick="newJobSheet()">${ic('plus')} สร้างงานสำรวจใหม่</button></div>`;
   h += authBanner();
@@ -380,7 +380,7 @@ function renderHomeDesk(all, offs) {
   const cnt = o => all.filter(j => j.office === o).length;
   const opt = (cur, v, label, fn, n) => `<button class="dh-opt ${cur === v ? 'on' : ''}" data-v="${esc(v)}" onclick="${fn}=this.dataset.v;renderHome()"><span>${esc(label)}</span>${n != null ? `<b>${n}</b>` : ''}</button>`;
   let h = `<div class="hero dh-hero"><div class="dh-in">
-      <div class="grow"><div class="big">${hr < 12 ? 'สวัสดีตอนเช้า' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'}${userName() ? ' คุณ' + esc(userName().split(' ')[0]) : ''}</div>
+      <div class="grow"><div class="big">${hr < 12 ? 'สวัสดีตอนเช้า' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'}${userName() ? ' ' + esc(userName().split(' ')[0]) : ''}</div>
         <div class="hstats"><span><b>${all.length}</b>งาน</span><span><b>${nPole}</b>เสา</span><span><b class="y">${nDone}</b>เสร็จ</span>${km ? `<span><b>${km < 10 ? km.toFixed(2) : km.toFixed(1)}</b>กม.</span>` : ''}</div></div>
       <div class="seg dh-seg"><button class="${view === 'cards' ? 'on' : ''}" onclick="setHomeView('cards')">${ic('layout-grid', 's')} การ์ด</button><button class="${view === 'map' ? 'on' : ''}" onclick="setHomeView('map')">${ic('map', 's')} แผนที่</button></div>
       <button class="btn" onclick="newJobSheet()">${ic('plus')} สร้างงานสำรวจใหม่</button></div></div>`;
