@@ -86,7 +86,7 @@ const CLOUD = (() => {
   async function push(j) {
     if (!ready()) return;
     if (j.demo) return; // งานตัวอย่างอยู่ในเครื่องเท่านั้น
-    if (j.office !== prof.office) { st = `งาน "${j.name}" เป็นของ ${j.office} — เก็บไว้ในเครื่อง`; return }
+    if (j.office !== prof.office && !prof.is_admin) { st = `งาน "${j.name}" เป็นของ ${j.office} — เก็บไว้ในเครื่อง`; return }
     if (typeof migratePhotos === 'function') await migratePhotos(j); /* งานเก่าที่ยังไม่เคยเปิดในเวอร์ชันนี้ */
     const since = j._pushedAt || 0, t0 = Date.now();
     await upsert('jobs', [jobRow(j)]);

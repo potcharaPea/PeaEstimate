@@ -123,7 +123,13 @@ body.in-map .wrap{top:0}
 .job .ji.expand{background:#fff1d6;color:#a15c00} .job .ji.improve{background:var(--primary-c);color:var(--primary)} .job .ji.insulator{background:#dff4f1;color:#0f766e}
 .dark .job .ji.expand{background:#3d2c0c;color:#ffc861} .dark .job .ji.insulator{background:#0d302c;color:#5eead4}
 .prog{height:6px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin-top:8px}
-.prog i{display:block;height:100%;background:var(--green);border-radius:999px}
+.prog i{display:block;height:100%;background:var(--green);border-radius:999px;transition:width .4s}
+.job .prog{height:8px;margin-top:12px}
+.jpct{font:700 22px var(--mono);color:var(--ink);flex:0 0 auto;line-height:1}
+.jpct small{font-size:12px;color:var(--muted);margin-left:1px}
+.jpct.full{color:var(--green)}
+.jfoot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:8px;font-size:13px;color:var(--muted)}
+.jfoot b{font:700 15px var(--mono);color:var(--ink);margin-right:4px}
 .hero{border-radius:var(--r-l);padding:18px;margin:4px 0 14px;color:#fff;background:linear-gradient(135deg,#4a1d6e 0%,#7b2fa8 60%,#b04aa0 100%);box-shadow:var(--sh-2);position:relative;overflow:hidden}
 .hero:after{content:'';position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08)}
 .hero .big{font-size:22px;font-weight:700}

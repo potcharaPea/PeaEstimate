@@ -243,3 +243,32 @@ begin
 end $$;
 create trigger profiles_guard before update on public.profiles for each row execute function private.guard_profile();
 grant update (name, office, approved, is_admin) on public.profiles to authenticated;
+
+-- =====================================================================
+-- migration 003 (2 ธ.ค. 2569): ผู้ดูแล (is_admin + approved) เห็น/แก้งานได้ทุกหน่วยงาน
+--   สมาชิกทั่วไปยังเห็นเฉพาะ office ตัวเอง · บัญชีผู้ดูแลกลาง "admin" = admin@pea-survey.local
+--   (สร้างใน Dashboard → Authentication → Add user + Auto Confirm แล้วตั้ง approved/is_admin ใน profiles)
+-- =====================================================================
+create or replace function private.see_all() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select is_admin and approved from public.profiles where id = (select auth.uid())), false)
+$$;
+revoke execute on function private.see_all() from public, anon;
+grant execute on function private.see_all() to authenticated;
+
+drop policy if exists "jobs: same office read" on public.jobs;
+drop policy if exists "jobs: same office insert" on public.jobs;
+drop policy if exists "jobs: same office update" on public.jobs;
+create policy "jobs: same office read" on public.jobs for select to authenticated
+  using (office = (select private.my_office()) or (select private.see_all()));
+create policy "jobs: same office insert" on public.jobs for insert to authenticated
+  with check (office = (select private.my_office()) or (select private.see_all()));
+create policy "jobs: same office update" on public.jobs for update to authenticated
+  using (office = (select private.my_office()) or (select private.see_all()))
+  with check (office = (select private.my_office()) or (select private.see_all()));
+
+create or replace function private.can_job(j uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.jobs where id = j
+    and (office = (select private.my_office()) or (select private.see_all())))
+$$;

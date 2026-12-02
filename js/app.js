@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.17 · 1 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.18 · 2 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -317,15 +317,7 @@ async function renderHome() {
   if (!list.length) h += `<div class="empty">${ic('map-pin')}<div class="t1" style="color:var(--ink)">ยังไม่มีงานสำรวจ</div>กด "สร้างงานสำรวจใหม่" แล้วเดินปักเสาบนแผนที่ได้เลย
     <button class="btn tonal" style="max-width:320px;margin:14px auto 0" onclick="openDemo()">${ic('map')} ดูงานตัวอย่างก่อน</button></div>`;
   else h += '<div class="lbl">งานล่าสุด</div>';
-  list.forEach(j => {
-    const T = JOB_TYPES[j.type] || JOB_TYPES.expand, ps = (j.points || []).filter(p => p.cat === 'pole' && !p.del), nd = ps.filter(p => p.done).length;
-    h += `<div class="card tap job" onclick="openJob('${j.id}')"><div class="row"><div class="ji ${j.type}">${ic(T.icon)}</div><div class="grow">
-      <div class="t1">${j.demo ? '<span class="badge" style="background:#fff1d6;color:#a15c00">ตัวอย่าง</span> ' : ''}${esc(j.name)}</div>
-      <div class="t2">${esc(T.name)} · ${esc(j.office || '')} · เสา ${ps.length} ต้น${j.demo ? ' · อยู่ในเครื่องนี้เท่านั้น' : ''}</div>
-      <div class="t2">${new Date(j.updatedAt || j.created).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}${j.by ? ' · ' + esc(j.by) : ''}</div>
-      ${nd ? `<div class="prog"><i style="width:${Math.round(nd * 100 / ps.length)}%"></i></div>` : ''}</div>
-      <button class="x" onclick="event.stopPropagation();jobMenu('${j.id}')" aria-label="เมนู">${ic('dots-vertical')}</button></div></div>`;
-  });
+  list.forEach(j => h += jobCard(j));
   h += `<div class="lbl">ตัวอย่าง / นำเข้า</div>
     <div class="card tap" onclick="openDemo()"><div class="row">${ic('map')}<div class="grow"><div class="t1">ดูงานตัวอย่าง</div><div class="t2">ขยายเขต 22kV 10 ต้น เลี้ยว 90° ตั้งหม้อแปลง พาดแรงต่ำ — ลองกด แก้ ส่งออกได้ ไม่กระทบงานจริง</div></div>
       ${all.some(x => x.demo) ? `<button class="btn sm ghost" onclick="event.stopPropagation();openDemo(true)">${ic('refresh', 's')} เริ่มใหม่</button>` : ''}</div></div>
@@ -334,6 +326,25 @@ async function renderHome() {
     ${creditBtn()}
     <input type="file" id="imp-json" accept=".json,application/json" class="hidden" onchange="importJSON(this)">`;
   $('#view-home').innerHTML = h;
+}
+/* การ์ดงานหน้าแรก: เห็นความคืบหน้า (เสาที่กดเสร็จ / เสาทั้งหมด) ได้โดยไม่ต้องเปิดงาน · แตะการ์ด = เข้างาน */
+function jobCard(j) {
+  const T = JOB_TYPES[j.type] || JOB_TYPES.expand, pts = (j.points || []).filter(p => !p.del), ps = pts.filter(p => p.cat === 'pole'), nd = ps.filter(p => p.done).length;
+  const pct = ps.length ? Math.round(nd * 100 / ps.length) : 0, byId = {}; pts.forEach(p => byId[p.id] = p);
+  const km = (j.spans || []).filter(s => !s.del && byId[s.a] && byId[s.b]).reduce((t, s) => { const a = byId[s.a], b = byId[s.b];
+    return t + (s.lenManual || (a.lat != null && b.lat != null ? GEO.dist(a, b) : 0)) }, 0) / 1000;
+  const [stC, stT] = !ps.length ? ['', 'ยังไม่ปักเสา'] : nd === ps.length ? ['green', 'เสร็จแล้ว'] : nd ? ['blue', 'กำลังสำรวจ'] : ['', 'เริ่มแล้ว'];
+  const stats = [`<span><b>${ps.length}</b>เสา</span>`, `<span><b>${nd}</b>เสร็จ</span>`];
+  if (j.type !== 'insulator' && km) stats.push(`<span><b>${km < 10 ? km.toFixed(2) : km.toFixed(1)}</b>กม.</span>`);
+  if (pts.length > ps.length) stats.push(`<span><b>${pts.length - ps.length}</b>หมุดอื่น</span>`);
+  return `<div class="card tap job" onclick="openJob('${j.id}')"><div class="row"><div class="ji ${j.type}">${ic(T.icon)}</div><div class="grow" style="min-width:0">
+      <div class="t1">${j.demo ? '<span class="badge" style="background:#fff1d6;color:#a15c00">ตัวอย่าง</span> ' : ''}${esc(j.name)}</div>
+      <div class="t2">${esc(T.name)} · ${esc(j.office || '')}${j.demo ? ' · อยู่ในเครื่องนี้เท่านั้น' : ''}</div></div>
+      <div class="jpct${pct === 100 ? ' full' : ''}">${pct}<small>%</small></div>
+      <button class="x" onclick="event.stopPropagation();jobMenu('${j.id}')" aria-label="เมนู">${ic('dots-vertical')}</button></div>
+    <div class="prog"><i style="width:${pct}%"></i></div>
+    <div class="jfoot"><span class="badge ${stC}">${stT}</span>${stats.join('')}</div>
+    <div class="t2" style="margin-top:4px">แก้ล่าสุด ${new Date(j.updatedAt || j.created).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}${j.by ? ' · ' + esc(j.by) : ''}</div></div>`;
 }
 /* เครดิตผู้พัฒนา — ปุ่มที่หน้าแรกและหน้าตั้งค่า */
 const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศก.กฟส.คำชะอี'], ['นายชัยศิริ บุญเชิด', 'วศก.กฟส.ศรีบุญเรือง']];
@@ -348,7 +359,7 @@ function authBanner() {
   const pf = profile();
   if (!pf) return `<div class="card row" style="margin-bottom:12px">${ic('cloud')}<div class="grow"><div class="t1">เข้าสู่ระบบเพื่อซิงก์งานกับทีม</div><div class="t2">ยังใช้งานในเครื่องได้ตามปกติ</div></div><button class="btn sm" onclick="openAuth('login')">เข้าสู่ระบบ</button></div>`;
   if (!pf.approved) return `<div class="card row" style="margin-bottom:12px;background:var(--red-c)">${ic('alert-triangle')}<div class="grow"><div class="t1">รอผู้ดูแลอนุมัติบัญชี</div><div class="t2">${esc(pf.email || '')} · ระหว่างนี้งานจะเก็บในเครื่องก่อน</div></div><button class="btn sm ghost" onclick="CLOUD.refreshProfile().then(renderHome)">${ic('refresh', 's')}</button></div>`;
-  return `<div class="card row" style="margin-bottom:12px">${ic('cloud')}<div class="grow"><div class="t1">ซิงก์กับทีม ${esc(pf.office)}</div><div class="t2">${esc(CLOUD.status())}</div></div><button class="btn sm tonal" onclick="syncNow()">${ic('refresh', 's')} ซิงก์</button></div>`;
+  return `<div class="card row" style="margin-bottom:12px">${ic('cloud')}<div class="grow"><div class="t1">${pf.is_admin ? 'ผู้ดูแล — เห็นงานทุกหน่วยงาน' : 'ซิงก์กับทีม ' + esc(pf.office)}</div><div class="t2">${esc(CLOUD.status())}</div></div><button class="btn sm tonal" onclick="syncNow()">${ic('refresh', 's')} ซิงก์</button></div>`;
 }
 async function syncNow() { toast('กำลังซิงก์…'); await CLOUD.syncAll(); toast(CLOUD.status()); if (!job) renderHome() }
 function newJobSheet() {
@@ -1206,6 +1217,7 @@ async function importJSON(inp) {
 }
 
 /* ---------- สมาชิก (Supabase Auth) ---------- */
+const LOGIN_DOMAIN = '@pea-survey.local'; /* บัญชีที่ผู้ดูแลสร้างใน Supabase โดยไม่มีอีเมลจริง */
 function openAuth(tabName) {
   let t = tabName || 'login';
   const el = sheet('<div id="auth"></div>');
@@ -1214,7 +1226,7 @@ function openAuth(tabName) {
       ${t !== 'forgot' ? `<div class="seg" style="margin-bottom:14px"><button class="${t === 'login' ? 'on' : ''}" data-t="login">เข้าสู่ระบบ</button><button class="${t === 'signup' ? 'on' : ''}" data-t="signup">สมัครสมาชิก</button></div>` : ''}
       ${t === 'signup' ? `<div class="lbl">ชื่อ-สกุล</div><input id="a-name" autocomplete="name">
         <div class="lbl">หน่วยงาน</div>${officeSelect('a-off')}` : ''}
-      <div class="lbl">อีเมล</div><input id="a-email" type="email" autocomplete="email" inputmode="email">
+      <div class="lbl">อีเมล${t === 'login' ? ' หรือชื่อผู้ใช้' : ''}</div><input id="a-email" type="${t === 'login' ? 'text' : 'email'}" autocapitalize="none" autocomplete="${t === 'login' ? 'username' : 'email'}" inputmode="email">
       ${t !== 'forgot' ? `<div class="lbl">รหัสผ่าน ${t === 'signup' ? '(อย่างน้อย 6 ตัว)' : ''}</div><input id="a-pw" type="password" autocomplete="${t === 'signup' ? 'new-password' : 'current-password'}">` : ''}
       ${t === 'signup' ? '<div class="lbl">ยืนยันรหัสผ่าน</div><input id="a-pw2" type="password" autocomplete="new-password">' : ''}
       <div id="a-err" class="t2" style="color:var(--red);margin-top:8px"></div>
@@ -1224,7 +1236,8 @@ function openAuth(tabName) {
     el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { t = b.dataset.t; draw() });
     const err = m => el.querySelector('#a-err').textContent = m, v = id => (el.querySelector(id) || {}).value || '';
     el.querySelector('#a-ok').onclick = async () => {
-      const email = v('#a-email').trim(); if (!/^\S+@\S+\.\S+$/.test(email)) return err('อีเมลไม่ถูกต้อง');
+      let email = v('#a-email').trim(); if (t === 'login' && /^[a-z0-9._-]+$/i.test(email)) email = email.toLowerCase() + LOGIN_DOMAIN; /* ชื่อผู้ใช้ไม่มี @ เช่น admin = บัญชีผู้ดูแลกลาง */
+      if (!/^\S+@\S+\.\S+$/.test(email)) return err('อีเมลไม่ถูกต้อง');
       try {
         if (t === 'forgot') { await CLOUD.recover(email); err(''); toast('ส่งลิงก์ไปที่อีเมลแล้ว'); t = 'login'; return draw() }
         const pw = v('#a-pw'); if (pw.length < (t === 'signup' ? 6 : 1)) return err(t === 'signup' ? 'รหัสผ่านอย่างน้อย 6 ตัว' : 'ใส่รหัสผ่าน');
@@ -1273,7 +1286,7 @@ async function openMembers() {
 function renderMembers() {
   const host = $('#mem'); if (!host) return; const me = CLOUD.myId(), wait = _members.filter(m => !m.approved).length;
   host.innerHTML = head('จัดการสมาชิก') + `
-    <div class="t2" style="margin:-4px 4px 12px">${_members.length} คน${wait ? ` · <b style="color:var(--red)">รออนุมัติ ${wait}</b>` : ''} · สมาชิกเห็นเฉพาะงานของหน่วยงานตัวเอง</div>
+    <div class="t2" style="margin:-4px 4px 12px">${_members.length} คน${wait ? ` · <b style="color:var(--red)">รออนุมัติ ${wait}</b>` : ''} · สมาชิกเห็นเฉพาะงานของหน่วยงานตัวเอง · ผู้ดูแลเห็นงานทุกหน่วยงาน</div>
     ${_members.map(m => `<div class="card" style="${!m.approved ? 'border:1.5px solid var(--accent)' : ''}">
       <div class="row"><div class="grow"><div class="t1">${esc(m.name || '(ไม่ระบุชื่อ)')} ${m.is_admin ? '<span class="badge blue">ผู้ดูแล</span>' : ''} ${m.id === me ? '<span class="badge">คุณ</span>' : ''}</div>
         <div class="t2">${esc(m.email || '')} · สมัคร ${new Date(m.created_at).toLocaleDateString('th-TH')}</div></div>

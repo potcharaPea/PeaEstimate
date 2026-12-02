@@ -44,3 +44,8 @@ window.PEA_CONFIG = { supabaseUrl: 'https://xxxx.supabase.co', supabaseKey: 'sb_
 | storage `photos` | รูปหน้างาน `<job_id>/<point_id>/<ไฟล์>.jpg` |
 
 ทุกแถวมี `cts` (เวลาแก้ฝั่งเครื่อง) — trigger `private.lww()` ไม่ให้ข้อมูลเก่าทับข้อมูลใหม่
+
+## ผู้ดูแลกลาง (migration 003 — 2 ธ.ค. 2569)
+- ผู้ดูแล (`is_admin` + `approved`) เห็นและแก้งานได้ **ทุกหน่วยงาน** · สมาชิกทั่วไปเห็นเฉพาะหน่วยงานตัวเอง
+- บัญชีกลาง: ชื่อผู้ใช้ `admin` (หน้าเข้าสู่ระบบพิมพ์ชื่อผู้ใช้ที่ไม่มี @ ได้ แอปเติม `@pea-survey.local` ให้) → อีเมลจริงในระบบ `admin@pea-survey.local`
+- สร้าง: Dashboard → Authentication → Users → Add user → ติ๊ก Auto Confirm → แล้วตั้ง `approved`, `is_admin` ใน `profiles`
