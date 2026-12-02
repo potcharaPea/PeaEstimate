@@ -272,3 +272,23 @@ language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.jobs where id = j
     and (office = (select private.my_office()) or (select private.see_all())))
 $$;
+
+-- =====================================================================
+-- migration 004 (2 ธ.ค. 2569): สมัครแล้วใช้งานได้ทันที ไม่ต้องรอผู้ดูแลอนุมัติ
+--   approved = true ตั้งแต่สมัคร · ผู้ดูแลยังระงับได้ (ยกเลิกอนุมัติ = approved false)
+--   is_admin ยังได้เฉพาะคนแรกของระบบ
+-- =====================================================================
+create or replace function private.new_user() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  first_admin boolean := not exists (select 1 from public.profiles where is_admin);
+  off text := btrim(coalesce(new.raw_user_meta_data->>'office', ''));
+begin
+  insert into public.profiles (id, name, office, email, approved, is_admin)
+  values (new.id, coalesce(new.raw_user_meta_data->>'name', ''), off, coalesce(new.email, ''), true, first_admin);
+  if char_length(off) between 2 and 60 then
+    insert into public.offices (name) values (off) on conflict do nothing;
+  end if;
+  return new;
+end $$;
+update public.profiles set approved = true where not approved;   -- คนที่ค้างรออนุมัติอยู่

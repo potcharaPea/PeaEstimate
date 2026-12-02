@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.18 · 2 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.19 · 2 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -358,7 +358,7 @@ function authBanner() {
   if (!window.CLOUD || !CLOUD.enabled) return `<div class="card outline row" style="margin-bottom:12px">${ic('cloud-off')}<div class="grow t2">โหมดในเครื่อง — ข้อมูลอยู่ในมือถือเครื่องนี้ (ยังไม่ได้เชื่อมฐานข้อมูลออนไลน์)</div></div>`;
   const pf = profile();
   if (!pf) return `<div class="card row" style="margin-bottom:12px">${ic('cloud')}<div class="grow"><div class="t1">เข้าสู่ระบบเพื่อซิงก์งานกับทีม</div><div class="t2">ยังใช้งานในเครื่องได้ตามปกติ</div></div><button class="btn sm" onclick="openAuth('login')">เข้าสู่ระบบ</button></div>`;
-  if (!pf.approved) return `<div class="card row" style="margin-bottom:12px;background:var(--red-c)">${ic('alert-triangle')}<div class="grow"><div class="t1">รอผู้ดูแลอนุมัติบัญชี</div><div class="t2">${esc(pf.email || '')} · ระหว่างนี้งานจะเก็บในเครื่องก่อน</div></div><button class="btn sm ghost" onclick="CLOUD.refreshProfile().then(renderHome)">${ic('refresh', 's')}</button></div>`;
+  if (!pf.approved) return `<div class="card row" style="margin-bottom:12px;background:var(--red-c)">${ic('alert-triangle')}<div class="grow"><div class="t1">บัญชีถูกระงับ</div><div class="t2">${esc(pf.email || '')} · ติดต่อผู้ดูแล — ระหว่างนี้งานจะเก็บในเครื่องก่อน</div></div><button class="btn sm ghost" onclick="CLOUD.refreshProfile().then(renderHome)">${ic('refresh', 's')}</button></div>`;
   return `<div class="card row" style="margin-bottom:12px">${ic('cloud')}<div class="grow"><div class="t1">${pf.is_admin ? 'ผู้ดูแล — เห็นงานทุกหน่วยงาน' : 'ซิงก์กับทีม ' + esc(pf.office)}</div><div class="t2">${esc(CLOUD.status())}</div></div><button class="btn sm tonal" onclick="syncNow()">${ic('refresh', 's')} ซิงก์</button></div>`;
 }
 async function syncNow() { toast('กำลังซิงก์…'); await CLOUD.syncAll(); toast(CLOUD.status()); if (!job) renderHome() }
@@ -1232,7 +1232,7 @@ function openAuth(tabName) {
       <div id="a-err" class="t2" style="color:var(--red);margin-top:8px"></div>
       <button class="btn" id="a-ok">${t === 'login' ? 'เข้าสู่ระบบ' : t === 'signup' ? 'สมัครสมาชิก' : 'ส่งลิงก์ตั้งรหัสใหม่'}</button>
       ${t === 'login' ? '<button class="btn ghost" data-t="forgot">ลืมรหัสผ่าน</button>' : ''}${t === 'forgot' ? '<button class="btn ghost" data-t="login">กลับไปเข้าสู่ระบบ</button>' : ''}
-      ${t === 'signup' ? '<div class="t2" style="margin-top:10px">สมัครแล้วต้องรอผู้ดูแลอนุมัติ จึงจะเห็นงานของหน่วยงาน</div>' : ''}`;
+      ${t === 'signup' ? '<div class="t2" style="margin-top:10px">สมัครแล้วใช้งานได้ทันที — เห็นงานของหน่วยงานที่เลือก</div>' : ''}`;
     el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { t = b.dataset.t; draw() });
     const err = m => el.querySelector('#a-err').textContent = m, v = id => (el.querySelector(id) || {}).value || '';
     el.querySelector('#a-ok').onclick = async () => {
@@ -1244,7 +1244,7 @@ function openAuth(tabName) {
         if (t === 'signup') {
           const name = v('#a-name').trim(); if (!name) return err('ใส่ชื่อ-สกุล'); if (pw !== v('#a-pw2')) return err('รหัสผ่านไม่ตรงกัน');
           const r = await CLOUD.signUp(email, pw, name, v('#a-off'));
-          closeAllSheets(); toast(r.needConfirm ? 'สมัครแล้ว — ยืนยันอีเมลก่อน แล้วรอผู้ดูแลอนุมัติ' : 'สมัครแล้ว — รอผู้ดูแลอนุมัติ');
+          closeAllSheets(); toast(r.needConfirm ? 'สมัครแล้ว — เปิดลิงก์ยืนยันในอีเมล แล้วเข้าสู่ระบบได้เลย' : 'สมัครแล้ว — ใช้งานได้เลย');
         } else { await CLOUD.signIn(email, pw); closeAllSheets(); toast('เข้าสู่ระบบแล้ว'); CLOUD.syncAll().then(() => { if (!job) renderHome() }) }
         if (!job) renderHome();
       } catch (e) { err(e.message) }
@@ -1257,7 +1257,7 @@ function openAuth(tabName) {
 function openSettings() {
   const pf = profile(), cloud = window.CLOUD && CLOUD.enabled;
   const el = sheet(head('ตั้งค่า') + `
-    ${cloud ? (pf ? `<div class="card row">${ic('cloud')}<div class="grow"><div class="t1">${esc(pf.name || pf.email)}</div><div class="t2">${esc(pf.email || '')} · ${esc(pf.office || '')} · ${pf.approved ? 'อนุมัติแล้ว' : 'รออนุมัติ'}</div></div><button class="btn sm ghost" id="st-out">ออกจากระบบ</button></div>`
+    ${cloud ? (pf ? `<div class="card row">${ic('cloud')}<div class="grow"><div class="t1">${esc(pf.name || pf.email)}</div><div class="t2">${esc(pf.email || '')} · ${esc(pf.office || '')} · ${pf.approved ? 'ใช้งานได้' : 'ถูกระงับ'}</div></div><button class="btn sm ghost" id="st-out">ออกจากระบบ</button></div>`
       : `<div class="card row">${ic('cloud-off')}<div class="grow t2">ยังไม่ได้เข้าสู่ระบบ</div><button class="btn sm" id="st-in">เข้าสู่ระบบ / สมัคร</button></div>`)
       : `<div class="card row">${ic('cloud-off')}<div class="grow t2">โหมดในเครื่อง — ยังไม่ได้เชื่อม Supabase (ผู้ดูแลใส่ค่าใน config.js)</div></div>`}
     ${pf && pf.is_admin ? `<button class="btn tonal" onclick="closeSheet();openMembers()">${ic('settings', 's')} จัดการสมาชิก / หน่วยงาน (ผู้ดูแล)</button>` : ''}
@@ -1286,11 +1286,11 @@ async function openMembers() {
 function renderMembers() {
   const host = $('#mem'); if (!host) return; const me = CLOUD.myId(), wait = _members.filter(m => !m.approved).length;
   host.innerHTML = head('จัดการสมาชิก') + `
-    <div class="t2" style="margin:-4px 4px 12px">${_members.length} คน${wait ? ` · <b style="color:var(--red)">รออนุมัติ ${wait}</b>` : ''} · สมาชิกเห็นเฉพาะงานของหน่วยงานตัวเอง · ผู้ดูแลเห็นงานทุกหน่วยงาน</div>
+    <div class="t2" style="margin:-4px 4px 12px">${_members.length} คน${wait ? ` · <b style="color:var(--red)">ถูกระงับ ${wait}</b>` : ''} · สมาชิกเห็นเฉพาะงานของหน่วยงานตัวเอง · ผู้ดูแลเห็นงานทุกหน่วยงาน</div>
     ${_members.map(m => `<div class="card" style="${!m.approved ? 'border:1.5px solid var(--accent)' : ''}">
       <div class="row"><div class="grow"><div class="t1">${esc(m.name || '(ไม่ระบุชื่อ)')} ${m.is_admin ? '<span class="badge blue">ผู้ดูแล</span>' : ''} ${m.id === me ? '<span class="badge">คุณ</span>' : ''}</div>
         <div class="t2">${esc(m.email || '')} · สมัคร ${new Date(m.created_at).toLocaleDateString('th-TH')}</div></div>
-        ${m.approved ? '<span class="badge green">อนุมัติแล้ว</span>' : '<span class="badge red">รออนุมัติ</span>'}</div>
+        ${m.approved ? '<span class="badge green">อนุมัติแล้ว</span>' : '<span class="badge red">ระงับ</span>'}</div>
       <div class="lbl" style="margin-top:10px">หน่วยงาน</div>${officeSelect('mo-' + m.id, m.office, `memberOffice('${m.id}',this)`)}
       ${m.id !== me ? `<div class="chips" style="margin-top:10px">
         <button class="chip ${m.approved ? '' : 'on'}" onclick="memberSet('${m.id}',{approved:${!m.approved}})">${ic(m.approved ? 'x' : 'check', 's')} ${m.approved ? 'ยกเลิกอนุมัติ' : 'อนุมัติ'}</button>
@@ -1299,7 +1299,7 @@ function renderMembers() {
     <div class="lbl">หน่วยงานทั้งหมด (${CLOUD.offices().length})</div>
     <div class="card"><div class="chips">${CLOUD.offices().map(o => `<span class="chip">${esc(o)}${_members.some(m => m.office === o) ? '' : ` <span style="cursor:pointer;display:inline-flex;color:var(--muted)" data-o="${esc(o)}" onclick="officeDelete(this.dataset.o)">${ic('x', 's')}</span>`}</span>`).join('')}</div>
       <button class="btn tonal" onclick="officeAddAdmin()">${ic('plus', 's')} เพิ่มหน่วยงาน</button>
-      <div class="t2" style="margin-top:6px">ลบได้เฉพาะหน่วยงานที่ยังไม่มีสมาชิก · สมาชิกที่อนุมัติแล้วเพิ่มหน่วยงานเองได้ตอนเลือก</div></div>`;
+      <div class="t2" style="margin-top:6px">ลบได้เฉพาะหน่วยงานที่ยังไม่มีสมาชิก · สมาชิกเพิ่มหน่วยงานเองได้ตอนเลือก · สมัครแล้วใช้งานได้ทันที (กด "ยกเลิกอนุมัติ" เพื่อระงับบัญชี)</div></div>`;
 }
 async function memberSet(id, patch) {
   try { await CLOUD.updateProfile(id, patch); Object.assign(_members.find(m => m.id === id), patch); renderMembers(); toast('บันทึกแล้ว') }

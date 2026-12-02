@@ -1,5 +1,5 @@
 // PEA Survey v2 — service worker: ใช้งานออฟไลน์ + จำภาพแผนที่ที่เคยเปิด
-const CACHE = 'pea-survey-v2-18';
+const CACHE = 'pea-survey-v2-19';
 const TILES = 'pea-survey-tiles-v1';
 const MAX_TILES = 3000;
 const ASSETS = [
