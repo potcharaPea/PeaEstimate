@@ -378,15 +378,22 @@ body.desk .mapright{top:70px}
 body.desk .mapbottom{bottom:20px}
 /* หน้าแรก */
 body.desk #view-home{max-width:none;padding:0}
-.dh-hero{margin:0!important;border-radius:0!important;padding:22px 40px 26px!important}
-.dh-in{max-width:1400px;margin:0 auto;display:flex;align-items:flex-end;gap:18px}
+.dh-hero{margin:0!important;border-radius:0!important;padding:22px 28px 26px 20px!important}
+.dh-in{display:flex;align-items:flex-end;gap:18px;padding-left:4px}
 .dh-in .big{font-size:28px}
 .dh-in>.btn{width:auto;margin:0;padding:0 26px;min-height:52px}
 .dh-seg{background:rgba(255,255,255,.12)}
 .dh-seg button{color:var(--on-band-2);padding:8px 16px}
 .dh-seg button.on{background:var(--surface);color:var(--primary)}
-.dh-body{max-width:1400px;margin:0 auto;padding:22px 40px 60px;display:flex;gap:28px;align-items:flex-start}
-.dh-side{flex:0 0 240px;position:sticky;top:12px}
+.dh-body{padding:18px 28px 60px 20px;display:flex;gap:24px;align-items:flex-start}
+/* แถบตัวกรองซ้าย: ชิดขอบ เป็นกรอบการ์ด แบ่งหัวข้อด้วยเส้น (ผู้ใช้ขอ 2 ธ.ค.) */
+.dh-side{flex:0 0 264px;position:sticky;top:16px;max-height:calc(100vh - 58px - 32px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 12px 16px;box-shadow:var(--sh-2)}
+.dh-side .dh-lbl{border-top:1px solid var(--line);padding-top:14px;margin:14px 0 6px;display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:.2px}
+.dh-side .dh-search{background:var(--bg)}
+.dh-sh{font-weight:700;font-size:16px;margin:0 4px 10px;color:var(--ink)}
+.dh-side .dh-opt{padding:9px 12px;margin:2px 0}
+.dh-side .dh-opt:not(.on) b{background:var(--surface-2);border-radius:999px;padding:0 8px;min-width:26px;text-align:center}
+.dh-side .creditbtn,.dh-side>div:last-of-type{text-align:left}
 .dh-main{flex:1;min-width:0}
 .dh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
 .dh-grid .card{margin:0;display:flex;flex-direction:column}

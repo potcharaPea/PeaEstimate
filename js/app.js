@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.20 · 2 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.21 · 2 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -397,7 +397,7 @@ function renderHomeDesk(all, offs) {
     $('#view-home').innerHTML = h; drawHomeMap(list, pr); return;
   }
   if (hmap) { hmap.remove(); hmap = null }
-  h += `<div class="dh-body"><aside class="dh-side">${filters}
+  h += `<div class="dh-body"><aside class="dh-side"><div class="dh-sh">ตัวกรองงาน</div>${filters}
       <div class="dh-lbl">อื่น ๆ</div>
       <button class="dh-opt" onclick="openDemo()"><span>${ic('map', 's')} ดูงานตัวอย่าง</span></button>
       <button class="dh-opt" onclick="$('#imp-json').click()"><span>${ic('device-floppy', 's')} นำเข้าไฟล์สำรอง (.json)</span></button>
