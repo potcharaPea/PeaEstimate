@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.19 · 2 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.20 · 2 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -253,8 +253,20 @@ function applyTheme() { $('#theme-btn').innerHTML = ic(document.documentElement.
 function toggleTheme() { const dk = !document.documentElement.classList.contains('dark'); document.documentElement.classList.toggle('dark', dk); localStorage.setItem('pea2-theme', dk ? 'dark' : 'light'); applyTheme() }
 const TABS = [['map', 'map', 'แผนที่'], ['list', 'list-details', 'รายการเสา'], ['bom', 'clipboard-list', 'สรุป BOM'], ['export', 'package-export', 'ส่งออก']];
 const TABS_INS = [['survey', 'bolt', 'สำรวจด่วน'], ['map', 'map', 'แผนที่จุดงาน'], ['list', 'list-details', 'ตารางสรุป'], ['export', 'package-export', 'ส่งออก']];
-function renderTabs() { $('#tabs').innerHTML = (isIns() ? TABS_INS : TABS).map(([k, i, n]) => `<button class="${tab === k ? 'on' : ''}" onclick="showTab('${k}')"><span class="pill">${ic(i)}</span>${n}</button>`).join('') }
-function showView(v) { ['home', 'map', 'survey', 'list', 'bom', 'export'].forEach(x => $('#view-' + x).classList.toggle('hidden', x !== v)); document.body.classList.toggle('in-map', v === 'map');
+/* จอคอม (กว้าง ≥ 1100px) — แบบ B + C ที่ผู้ใช้เลือก 2 ธ.ค. 2569:
+   ในงาน = แผนที่ซ้ายตลอด + แผงขวา (รายการเสา / BOM / ส่งออก) · แผ่นเสา/สายเปิดเป็นแผงขวาแทนแผ่นเด้ง · ปุ่มซ่อนแผงให้แผนที่เต็มจอ
+   หน้าแรก = การ์ด + ตัวกรองซ้าย หรือแผนที่รวมทุกงาน · มือถือเหมือนเดิมทุกอย่าง */
+const DESK_MQ = window.matchMedia('(min-width:1100px)');
+const desk = () => DESK_MQ.matches;
+const mapVis = () => tab === 'map' || (desk() && !!job);
+let panelTab = '';
+function applyDesk() { document.body.classList.toggle('desk', desk()); document.body.classList.toggle('mapfull', desk() && localStorage.getItem('pea2-mapfull') === '1') }
+function onDeskChange() { applyDesk(); closeAllSheets(); if (job) showTab(tab); else renderHome() }
+function toggleMapFull() { localStorage.setItem('pea2-mapfull', document.body.classList.contains('mapfull') ? '0' : '1'); applyDesk(); renderMapUI(); if (map) setTimeout(() => map.invalidateSize(), 60) }
+function renderTabs() { $('#tabs').innerHTML = (isIns() ? TABS_INS : TABS).filter(([k]) => !(desk() && k === 'map')).map(([k, i, n]) => `<button class="${tab === k ? 'on' : ''}" onclick="showTab('${k}')"><span class="pill">${ic(i)}</span>${n}</button>`).join('') }
+function showView(v) { const dj = desk() && !!job && v !== 'home';
+  ['home', 'map', 'survey', 'list', 'bom', 'export'].forEach(x => $('#view-' + x).classList.toggle('hidden', !(x === v || (dj && x === 'map'))));
+  document.body.classList.toggle('in-map', v === 'map' && !dj); document.body.classList.toggle('injob', dj);
   const el = $('#view-' + v); if (v === 'map') return; el.classList.add('enter'); clearTimeout(el._en); el._en = setTimeout(() => el.classList.remove('enter'), 800) } /* การ์ดลอยขึ้นเฉพาะตอนเปลี่ยนหน้า ไม่ใช่ทุกครั้งที่วาดใหม่ */
 let _barSub = '';
 function setBar(title, sub) { $('#bar-title').textContent = title; _barSub = sub || ''; $('#bar-sub').innerHTML = esc(_barSub) + (job ? syncBadge() : '') }
@@ -269,7 +281,8 @@ const typing = () => { const a = document.activeElement; return !!a && /INPUT|TE
 function onSynced() { /* มีของใหม่จากคนอื่น → วาดใหม่ (ไม่วาดทับช่องที่กำลังพิมพ์) */
   if (!job) return renderHome();
   undoReset(); /* ของใหม่จากเครื่องอื่นเข้ามา → ล้างประวัติย้อนกลับ ไม่ให้ย้อนไปทับงานของคนอื่น */
-  if (tab === 'map') { drawFeatures(); renderMapUI() } else if (tab === 'list' && !typing()) renderList(); else if (tab === 'bom') renderBom(); else if (tab === 'survey' && !typing()) renderSurvey();
+  if (mapVis()) { drawFeatures(); renderMapUI() }
+  if (tab === 'list' && !typing()) renderList(); else if (tab === 'bom') renderBom(); else if (tab === 'survey' && !typing()) renderSurvey();
   if (curPid && $('#pole-sheet') && !typing()) renderPole();
 }
 function goHome() {
@@ -281,12 +294,14 @@ async function openJob(id) {
   migrateJob(job); await migratePhotos(job); undoReset();
   $('#tabs').classList.remove('hidden'); $('#wrap').classList.remove('nomenu'); $('#bar-back').classList.remove('hidden'); $('#logo').classList.add('hidden');
   setBar(job.name, JOB_TYPES[job.type].name + ' · ' + (job.office || '')); mode = 'select'; linkFrom = null;
-  insD = null; history.replaceState(null, '', '#job=' + id); showTab(isIns() ? 'survey' : 'map');
+  insD = null; panelTab = ''; history.replaceState(null, '', '#job=' + id); showTab(isIns() ? 'survey' : 'map');
 }
 function showTab(t) {
+  if (desk() && job && t === 'map') t = panelTab || (isIns() ? 'survey' : 'list'); /* จอคอม: แผนที่อยู่ซ้ายตลอด แท็บเลือกแค่แผงขวา */
+  if (desk()) panelTab = t;
   tab = t; showView(t); renderTabs();
-  if (t === 'map') renderMap();
-  if (t === 'map' || t === 'survey') startGPS(); else stopGPS();
+  if (mapVis()) renderMap();
+  if (mapVis() || t === 'survey') startGPS(); else stopGPS();
   if (t === 'survey') renderSurvey();
   if (t === 'list') renderList(); if (t === 'bom') renderBom(); if (t === 'export') renderExport();
 }
@@ -296,7 +311,7 @@ function migrateJob(j) {
   j.defWire = j.defWire || { volt: 'MV', wire: '50AW', code: '', phases: 3, st: j.type === 'expand' ? 'cons' : 'exist' };
   j.defGuy = j.defGuy || DEF_GUY; if (j.autoSpan == null) j.autoSpan = JOB_TYPES[j.type].autoSpan;
 }
-function refresh() { if (!job) return; if (tab === 'map') { drawFeatures(); renderMapUI() } if (tab === 'list') renderList(); if (tab === 'bom') renderBom(); if (tab === 'survey') renderSurvey() }
+function refresh() { if (!job) return; if (mapVis()) { drawFeatures(); renderMapUI() } if (tab === 'list') renderList(); if (tab === 'bom') renderBom(); if (tab === 'survey') renderSurvey() }
 
 /* ---------- HOME ---------- */
 let homeOffice = '';
@@ -304,6 +319,8 @@ async function renderHome() {
   const all = (await dbAll()).filter(j => !j.del).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const offs = [...new Set(all.map(j => j.office).filter(Boolean))];
   const list = homeOffice ? all.filter(j => j.office === homeOffice) : all;
+  if (desk()) return renderHomeDesk(all, offs);
+  if (hmap) { hmap.remove(); hmap = null }
   const pf = profile(), hr = new Date().getHours();
   /* แถบม่วงต่อจากแถบบน: ทักทาย + ตัวเลขรวม (เหลือง = เสร็จแล้ว) + ปุ่มเหลือง */
   const allPoles = all.flatMap(j => (j.points || []).filter(p => p.cat === 'pole' && !p.del));
@@ -328,12 +345,16 @@ async function renderHome() {
   $('#view-home').innerHTML = h;
 }
 /* การ์ดงานหน้าแรก: เห็นความคืบหน้า (เสาที่กดเสร็จ / เสาทั้งหมด) ได้โดยไม่ต้องเปิดงาน · แตะการ์ด = เข้างาน */
-function jobCard(j) {
+function jobProg(j) {
   const T = JOB_TYPES[j.type] || JOB_TYPES.expand, pts = (j.points || []).filter(p => !p.del), ps = pts.filter(p => p.cat === 'pole'), nd = ps.filter(p => p.done).length;
   const pct = ps.length ? Math.round(nd * 100 / ps.length) : 0, byId = {}; pts.forEach(p => byId[p.id] = p);
   const km = (j.spans || []).filter(s => !s.del && byId[s.a] && byId[s.b]).reduce((t, s) => { const a = byId[s.a], b = byId[s.b];
     return t + (s.lenManual || (a.lat != null && b.lat != null ? GEO.dist(a, b) : 0)) }, 0) / 1000;
-  const [stC, stT] = !ps.length ? ['', 'ยังไม่ปักเสา'] : nd === ps.length ? ['green', 'เสร็จแล้ว'] : nd ? ['blue', 'กำลังสำรวจ'] : ['', 'เริ่มแล้ว'];
+  const [stK, stC, stT] = !ps.length ? ['none', '', 'ยังไม่ปักเสา'] : nd === ps.length ? ['done', 'green', 'เสร็จแล้ว'] : nd ? ['doing', 'blue', 'กำลังสำรวจ'] : ['start', '', 'เริ่มแล้ว'];
+  return { T, pts, ps, nd, pct, km, stK, stC, stT };
+}
+function jobCard(j) {
+  const { T, pts, ps, nd, pct, km, stC, stT } = jobProg(j);
   const stats = [`<span><b>${ps.length}</b>เสา</span>`, `<span><b>${nd}</b>เสร็จ</span>`];
   if (j.type !== 'insulator' && km) stats.push(`<span><b>${km < 10 ? km.toFixed(2) : km.toFixed(1)}</b>กม.</span>`);
   if (pts.length > ps.length) stats.push(`<span><b>${pts.length - ps.length}</b>หมุดอื่น</span>`);
@@ -346,6 +367,68 @@ function jobCard(j) {
     <div class="jfoot"><span class="badge ${stC}">${stT}</span>${stats.join('')}</div>
     <div class="t2" style="margin-top:4px">แก้ล่าสุด ${new Date(j.updatedAt || j.created).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}${j.by ? ' · ' + esc(j.by) : ''}</div></div>`;
 }
+/* ---------- หน้าแรกบนจอคอม: แถบม่วงเต็มความกว้าง · ตัวกรองซ้าย · การ์ดหลายคอลัมน์ หรือ แผนที่รวมทุกงาน ---------- */
+let homeStatus = '', homeType = '', homeQ = '', hmap = null;
+const homeView = () => localStorage.getItem('pea2-homeview') === 'map' ? 'map' : 'cards';
+function setHomeView(v) { localStorage.setItem('pea2-homeview', v); renderHome() }
+function renderHomeDesk(all, offs) {
+  const hr = new Date().getHours(), view = homeView(), q = homeQ.trim().toLowerCase();
+  const pr = {}; all.forEach(j => pr[j.id] = jobProg(j));
+  const list = all.filter(j => (!homeOffice || j.office === homeOffice) && (!homeType || j.type === homeType)
+    && (!homeStatus || (homeStatus === 'done' ? pr[j.id].stK === 'done' : pr[j.id].stK !== 'done')) && (!q || (j.name || '').toLowerCase().includes(q)));
+  const P_ = all.map(j => pr[j.id]), nPole = P_.reduce((t, x) => t + x.ps.length, 0), nDone = P_.reduce((t, x) => t + x.nd, 0), km = P_.reduce((t, x) => t + x.km, 0);
+  const cnt = o => all.filter(j => j.office === o).length;
+  const opt = (cur, v, label, fn, n) => `<button class="dh-opt ${cur === v ? 'on' : ''}" data-v="${esc(v)}" onclick="${fn}=this.dataset.v;renderHome()"><span>${esc(label)}</span>${n != null ? `<b>${n}</b>` : ''}</button>`;
+  let h = `<div class="hero dh-hero"><div class="dh-in">
+      <div class="grow"><div class="big">${hr < 12 ? 'สวัสดีตอนเช้า' : hr < 17 ? 'สวัสดีตอนบ่าย' : 'สวัสดีตอนเย็น'}${userName() ? ' คุณ' + esc(userName().split(' ')[0]) : ''}</div>
+        <div class="hstats"><span><b>${all.length}</b>งาน</span><span><b>${nPole}</b>เสา</span><span><b class="y">${nDone}</b>เสร็จ</span>${km ? `<span><b>${km < 10 ? km.toFixed(2) : km.toFixed(1)}</b>กม.</span>` : ''}</div></div>
+      <div class="seg dh-seg"><button class="${view === 'cards' ? 'on' : ''}" onclick="setHomeView('cards')">${ic('layout-grid', 's')} การ์ด</button><button class="${view === 'map' ? 'on' : ''}" onclick="setHomeView('map')">${ic('map', 's')} แผนที่</button></div>
+      <button class="btn" onclick="newJobSheet()">${ic('plus')} สร้างงานสำรวจใหม่</button></div></div>`;
+  const filters = `<label class="dh-search">${ic('search', 's')}<input id="dh-q" placeholder="ค้นหาชื่องาน" value="${esc(homeQ)}" oninput="homeQ=this.value;clearTimeout(this._t);this._t=setTimeout(()=>{renderHome().then(()=>{const i=$('#dh-q');i.focus();i.setSelectionRange(i.value.length,i.value.length)})},250)"></label>
+    ${offs.length > 1 ? `<div class="dh-lbl">หน่วยงาน</div>${opt(homeOffice, '', 'ทั้งหมด', 'homeOffice', all.length)}${offs.map(o => opt(homeOffice, o, o, 'homeOffice', cnt(o))).join('')}` : ''}
+    <div class="dh-lbl">สถานะ</div>${opt(homeStatus, '', 'ทั้งหมด', 'homeStatus')}${opt(homeStatus, 'doing', 'ยังไม่เสร็จ', 'homeStatus')}${opt(homeStatus, 'done', 'เสร็จแล้ว', 'homeStatus')}
+    <div class="dh-lbl">ประเภทงาน</div>${opt(homeType, '', 'ทั้งหมด', 'homeType')}${Object.entries(JOB_TYPES).map(([k, T]) => opt(homeType, k, T.name, 'homeType')).join('')}`;
+  if (view === 'map') {
+    h += `<div class="dh-mapwrap"><div id="hmap"></div><aside class="dh-float"><div class="dh-fhead">${filters}</div>
+      <div class="dh-flist">${list.length ? list.map(j => { const x = pr[j.id];
+        return `<div class="dh-row" data-id="${j.id}" onclick="openJob(this.dataset.id)" onmouseenter="hmapHi(this.dataset.id)"><i class="dh-bar ${j.type}"></i><div class="grow"><div class="t1">${esc(j.name)}</div>
+          <div class="t2">${esc(j.office || '')} · ${x.ps.length} เสา${x.pts.some(p => p.lat != null) ? '' : ' · ยังไม่มีพิกัด'}</div><div class="prog"><i style="width:${x.pct}%"></i></div></div><b class="jpct${x.pct === 100 ? ' full' : ''}" style="font-size:16px">${x.pct}%</b></div>` }).join('')
+        : '<div class="empty" style="padding:30px 10px">ไม่มีงานตามตัวกรอง</div>'}</div></aside></div>`;
+    $('#view-home').innerHTML = h; drawHomeMap(list, pr); return;
+  }
+  if (hmap) { hmap.remove(); hmap = null }
+  h += `<div class="dh-body"><aside class="dh-side">${filters}
+      <div class="dh-lbl">อื่น ๆ</div>
+      <button class="dh-opt" onclick="openDemo()"><span>${ic('map', 's')} ดูงานตัวอย่าง</span></button>
+      <button class="dh-opt" onclick="$('#imp-json').click()"><span>${ic('device-floppy', 's')} นำเข้าไฟล์สำรอง (.json)</span></button>
+      <div class="t2" style="margin:16px 4px 0">PEA Survey เวอร์ชัน ${APP_VER}</div>${creditBtn()}
+      <input type="file" id="imp-json" accept=".json,application/json" class="hidden" onchange="importJSON(this)"></aside>
+    <main class="dh-main">${authBanner()}
+      <div class="row" style="margin:4px 2px 12px"><div class="t1 grow" style="font-size:17px">${homeOffice || homeStatus || homeType || q ? 'งานตามตัวกรอง' : 'งานล่าสุด'} <span class="t2">(${list.length})</span></div></div>
+      ${list.length ? `<div class="dh-grid">${list.map(jobCard).join('')}</div>` : `<div class="empty">${ic('map-pin')}<div class="t1" style="color:var(--ink)">${all.length ? 'ไม่มีงานตามตัวกรอง' : 'ยังไม่มีงานสำรวจ'}</div>${all.length ? '' : 'กด "สร้างงานสำรวจใหม่" แล้วปักเสาบนแผนที่ได้เลย'}</div>`}
+    </main></div>`;
+  $('#view-home').innerHTML = h;
+}
+/* แผนที่รวม: เสาของทุกงาน (จุดเล็ก) + ป้ายชื่องานที่กึ่งกลาง · คลิกป้าย = เปิดงาน */
+let _hmMarks = {};
+function drawHomeMap(list, pr) {
+  if (hmap) { hmap.remove(); hmap = null } _hmMarks = {};
+  if (!window.L) { $('#hmap').innerHTML = '<div class="empty">โหลดแผนที่ไม่ได้</div>'; return }
+  hmap = L.map('hmap', { zoomControl: false, maxZoom: 21 }).setView([16.6, 104.45], 11);
+  L.control.zoom({ position: 'bottomright' }).addTo(hmap);
+  const sat = (localStorage.getItem('pea2-base') || 'sat') === 'sat';
+  (sat ? L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 18, maxZoom: 21, attribution: 'Esri' })
+    : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 21, attribution: '© OpenStreetMap' })).addTo(hmap);
+  const all = [];
+  list.forEach(j => { const x = pr[j.id], g = x.pts.filter(p => p.lat != null); if (!g.length) return;
+    g.forEach(p => { all.push([p.lat, p.lng]); if (p.cat === 'pole') L.circleMarker([p.lat, p.lng], { radius: 4, weight: 1.5, color: '#fff', fillColor: p.done ? '#15803d' : '#3b1260', fillOpacity: 1, interactive: false }).addTo(hmap) });
+    const c = [g.reduce((t, p) => t + p.lat, 0) / g.length, g.reduce((t, p) => t + p.lng, 0) / g.length];
+    const m = L.marker(c, { icon: L.divIcon({ className: '', iconSize: null, iconAnchor: [0, 0], html: `<div class="hm-lab ${j.type}"><b>${esc(j.name)}</b><span>${x.pct}% · ${x.nd}/${x.ps.length} เสา</span></div>` }) }).addTo(hmap);
+    m.on('click', () => openJob(j.id)); _hmMarks[j.id] = m });
+  if (all.length) hmap.fitBounds(L.latLngBounds(all), { paddingTopLeft: [410, 60], paddingBottomRight: [60, 60], maxZoom: 17 }); /* เว้นที่ให้แผงรายการงานด้านซ้าย */
+  setTimeout(() => hmap && hmap.invalidateSize(), 60);
+}
+function hmapHi(id) { Object.entries(_hmMarks).forEach(([k, m]) => { const el = m.getElement(); if (el) el.firstChild.classList.toggle('hi', k === id) }) }
 /* เครดิตผู้พัฒนา — ปุ่มที่หน้าแรกและหน้าตั้งค่า */
 const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศก.กฟส.คำชะอี'], ['นายชัยศิริ บุญเชิด', 'วศก.กฟส.ศรีบุญเรือง']];
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
@@ -480,6 +563,7 @@ function renderMapUI() {
     </div>
     <div class="mapright">
       <button class="fab-s" onclick="setBase('${base === 'sat' ? 'street' : 'sat'}')" title="สลับแผนที่">${ic(base === 'sat' ? 'road' : 'satellite')}</button>
+      ${desk() ? `<button class="fab-s" onclick="toggleMapFull()" title="${document.body.classList.contains('mapfull') ? 'แสดงแผงข้อมูล' : 'แผนที่เต็มจอ'}">${ic('layout-sidebar-right')}</button>` : ''}
       <button class="fab-s" onclick="fitAll()" title="ดูทั้งงาน">${ic('arrows-maximize')}</button>
       <button class="fab-s" onclick="zoomToMe()" title="ตำแหน่งฉัน">${ic('current-location')}</button>
     </div>
@@ -493,6 +577,7 @@ function renderMapUI() {
     </div>`;
 }
 function setMode(m) { mode = m; linkFrom = null; moveId = null; guyPick = null; drawFeatures(); renderMapUI() }
+function panToPt(p) { if (desk() && map && p && p.lat != null && !map.getBounds().pad(-0.1).contains([p.lat, p.lng])) map.panTo([p.lat, p.lng]) }
 function fitAll() { const pts = job.points.filter(p => !p.del && p.lat != null); if (pts.length) map.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lng])).pad(0.2), { maxZoom: 19 }) }
 function zoomToMe() { if (lastFix) map.setView([lastFix.lat, lastFix.lng], Math.max(map.getZoom(), 18)); else toast('ยังไม่ได้พิกัด GPS') }
 function gpsText() {
@@ -576,7 +661,7 @@ function onPointTap(id) {
 }
 
 /* ---------- Pole / mark sheet ---------- */
-function openPole(id) { closeAllSheets(); curPid = id; Object.keys(foldSt).forEach(k => delete foldSt[k]); /* ต้นใหม่: เปิดเฉพาะหัวข้อที่มีของ */ sheet('<div id="pole-sheet"></div>', () => { curPid = null; refresh() }); renderPole() }
+function openPole(id) { closeAllSheets(); curPid = id; Object.keys(foldSt).forEach(k => delete foldSt[k]); /* ต้นใหม่: เปิดเฉพาะหัวข้อที่มีของ */ sheet('<div id="pole-sheet"></div>', () => { curPid = null; refresh() }).classList.add('side'); renderPole(); panToPt(P(id)) }
 const cur = () => P(curPid);
 function renderPole() {
   const p = cur(), host = $('#pole-sheet'); if (!p || !host) return;
@@ -690,7 +775,7 @@ function addStruct(s) { // DE + DE → DE/DE (ชุดเดียวกัน)
 function setMarkCat(k) { const p = cur(); if (p.cat === k) return; p.cat = k; p.no = nextNo(k); p.label = PREFIX[k] + String(p.no).padStart(2, '0'); save(p); renderPole() }
 async function renamePoint() { const p = cur(); const n = await askText('ชื่อ / เลขเสา', p.label); if (n) { p.label = n; save(p); renderPole() } }
 async function regps() { const f = await getFix(); if (!f) return toast('จับ GPS ไม่ได้'); const p = cur(); p.lat = +f.lat.toFixed(7); p.lng = +f.lng.toFixed(7); p.acc = Math.round(f.acc); p.src = 'gps'; save(p); renderPole(); toast('อัปเดตพิกัดแล้ว ±' + p.acc + ' ม.') }
-function startMove() { moveId = curPid; closeAllSheets(); if (tab !== 'map') showTab('map'); renderMapUI() }
+function startMove() { moveId = curPid; closeAllSheets(); if (!mapVis()) showTab('map'); renderMapUI() }
 function counterItem(i) { const c = job.counters[i], p = cur(); let it = p.items.find(x => x.code === c.code && x.st === c.st && x.t === c.t); if (!it) { it = mkItem(c.t, c.code, c.st, 0, { short: c.short }); p.items.push(it) } return it }
 function bumpCounter(i, d) { markFlip(i); d > 0 ? SFX.up() : SFX.down(); const it = counterItem(i); it.qty = Math.max(0, (it.qty || 0) + d); save(cur()); renderPole() }
 function setCounter(i, n) { markFlip(i); SFX.pick(); counterItem(i).qty = n; save(cur()); renderPole() }
@@ -715,7 +800,7 @@ function addGuy() { const p = cur(), nb = neighbors(p).filter(n => n.lat != null
   save(p); renderPole(); if (!nb.length) toast('ยังไม่มีสายต่อกับเสานี้ — แตะทิศบนแผนที่เอง') }
 function setGuy(gid, k, v) { const p = cur(), g = p.guys.find(x => x.id === gid); g[k] = v; if (k === 'brg') g.auto = false; save(p); renderPole() }
 function delGuy(gid) { const p = cur(); p.guys = p.guys.filter(x => x.id !== gid); save(p); renderPole() }
-function pickGuyDir(gid) { guyPick = { pid: curPid, gid }; closeAllSheets(); if (tab !== 'map') showTab('map'); renderMapUI() }
+function pickGuyDir(gid) { guyPick = { pid: curPid, gid }; closeAllSheets(); if (!mapVis()) showTab('map'); renderMapUI() }
 async function addPhoto(inp) {
   const f = inp.files[0]; if (!f) return; const p = cur(); inp.value = '';
   try { const url = await compressImage(f, 1280, 0.7), id = uid(); await phPut(id, url); p.photos = p.photos || []; p.photos.push(id); save(p); renderPole() }
@@ -743,7 +828,7 @@ async function delPoint(id) {
 let curSid = null;
 const curSpan = () => job.spans.find(x => x.id === curSid);
 function onSpanTap(id) { if (mode === 'link' && linkFrom) return; openSpan(id) }
-function openSpan(id) { closeAllSheets(); curSid = id; _hlSpan = curSpan(); drawFeatures(); sheet('<div id="span-sheet"></div>', () => { curSid = null; _hlSpan = null; refresh() }); renderSpan() }
+function openSpan(id) { closeAllSheets(); curSid = id; _hlSpan = curSpan(); drawFeatures(); sheet('<div id="span-sheet"></div>', () => { curSid = null; _hlSpan = null; refresh() }).classList.add('side'); renderSpan() }
 function renderSpan() {
   const s = curSpan(), host = $('#span-sheet'); if (!s || !host) return;
   const a = P(s.a), b = P(s.b), L = spanLen(s), auto = Math.round(GEO.dist(a, b));
@@ -1323,7 +1408,7 @@ async function officeDelete(n) {
 window.addEventListener('DOMContentLoaded', async () => {
   $('#bar-back').innerHTML = ic('chevron-left'); $('#set-btn').innerHTML = ic('settings'); $('#undo-btn').innerHTML = ic('arrow-back-up');
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && job && !typing()) { e.preventDefault(); undoLast() } }); /* Ctrl+Z บนคอม */
-  applyTheme(); loadCatalog();
+  applyTheme(); loadCatalog(); applyDesk(); DESK_MQ.addEventListener('change', onDeskChange);
   if (window.CLOUD && CLOUD.enabled) CLOUD.loadOffices().then(() => { if (!job) renderHome() }).catch(() => { });
   if (window.CLOUD) await CLOUD.init().catch(() => { });
   const m = location.hash.match(/job=([\w-]+)/);

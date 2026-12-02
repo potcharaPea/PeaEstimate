@@ -348,6 +348,75 @@ body.in-map .appbar .sub{color:var(--muted)}
 /* แถวปุ่มเลื่อนข้าง: ในการ์ดให้เลื่อนพอดีขอบการ์ด · คอมที่ใช้เมาส์เลื่อนข้างไม่ได้ → ขึ้นบรรทัดใหม่แทน (เดิมชุดหัวเสาล้นขอบ) */
 .card .chips.scroll{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}
 @media (hover:hover) and (pointer:fine){.chips.scroll,.sheet .chips.scroll,.card .chips.scroll{flex-wrap:wrap;overflow:visible;margin-left:0;margin-right:0;padding-left:0;padding-right:0}}
+/* ================= จอคอม (body.desk = กว้าง ≥ 1100px) — แบบ B + แผนที่เต็มจอแบบ C ================= */
+body.desk{--pw:clamp(420px,34vw,560px)}
+body.desk .appbar{padding-left:18px;padding-right:18px}
+/* แผ่นทั่วไป = กล่องกลางจอ · แผ่นเสา/สาย (.side) = แผงขวาข้างแผนที่ คลิกแผนที่ต่อได้ */
+body.desk .sheet-bg{align-items:center}
+body.desk .sheet{max-width:600px;border-radius:var(--r-l);max-height:86vh;padding-bottom:20px}
+body.desk .sheet-head:before{display:none}
+body.desk .sheet-bg.side{background:transparent;pointer-events:none;align-items:stretch;justify-content:flex-end;top:calc(env(safe-area-inset-top,0px) + 58px);animation:none}
+body.desk .sheet-bg.side .sheet{pointer-events:auto;width:var(--pw);max-width:none;max-height:none;height:100%;border-radius:0;box-shadow:-1px 0 0 var(--line),-8px 0 24px rgba(40,10,70,.12);animation:slideL .28s cubic-bezier(.2,.8,.2,1)}
+body.desk.mapfull .sheet-bg.side .sheet{height:auto;max-height:calc(100% - 24px);margin:12px 12px 0 0;border-radius:var(--r-l);box-shadow:var(--sh-3)}
+@keyframes slideL{from{transform:translateX(40px);opacity:.3}}
+body.desk .toast{bottom:24px}
+/* ในงาน: แผนที่ซ้าย + แผงขวา */
+body.desk.injob .wrap{bottom:0}
+body.desk.injob #view-map{right:var(--pw)}
+body.desk.injob .view:not(#view-map):not(#view-home){position:absolute;top:56px;right:0;bottom:0;width:var(--pw);max-width:none;overflow:auto;padding:12px 16px 40px;background:var(--bg);box-shadow:-1px 0 0 var(--line)}
+body.desk.injob .svmap{margin-left:-16px;margin-right:-16px;margin-top:-12px}
+body.desk #tabs{top:calc(env(safe-area-inset-top,0px) + 58px);bottom:auto;left:auto;right:0;width:var(--pw);height:56px;padding:8px 12px;gap:6px;background:var(--bg);box-shadow:-1px 0 0 var(--line),inset 0 -1px 0 var(--line)}
+body.desk #tabs button{flex-direction:row;gap:6px;font-size:14px;border-radius:12px;padding:0 8px}
+body.desk #tabs .pill{width:auto;height:auto;background:none!important;animation:none}
+body.desk #tabs .pill .ic{width:18px;height:18px}
+body.desk #tabs button.on{background:var(--primary-c);color:var(--primary)}
+body.desk.mapfull #view-map{right:0}
+body.desk.mapfull.injob .view:not(#view-map):not(#view-home),body.desk.mapfull #tabs{display:none!important}
+body.desk.mapfull:has(.sheet-bg.side) .mapright{right:calc(var(--pw) + 24px)}
+body.desk .maptop{top:12px}
+body.desk .mapright{top:70px}
+body.desk .mapbottom{bottom:20px}
+/* หน้าแรก */
+body.desk #view-home{max-width:none;padding:0}
+.dh-hero{margin:0!important;border-radius:0!important;padding:22px 40px 26px!important}
+.dh-in{max-width:1400px;margin:0 auto;display:flex;align-items:flex-end;gap:18px}
+.dh-in .big{font-size:28px}
+.dh-in>.btn{width:auto;margin:0;padding:0 26px;min-height:52px}
+.dh-seg{background:rgba(255,255,255,.12)}
+.dh-seg button{color:var(--on-band-2);padding:8px 16px}
+.dh-seg button.on{background:var(--surface);color:var(--primary)}
+.dh-body{max-width:1400px;margin:0 auto;padding:22px 40px 60px;display:flex;gap:28px;align-items:flex-start}
+.dh-side{flex:0 0 240px;position:sticky;top:12px}
+.dh-main{flex:1;min-width:0}
+.dh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.dh-grid .card{margin:0;display:flex;flex-direction:column}
+.dh-lbl{font-size:13px;font-weight:700;color:var(--muted);margin:16px 6px 6px}
+.dh-opt{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;background:none;text-align:left;padding:8px 12px;border-radius:10px;color:var(--ink);font-size:14px}
+.dh-opt span{display:flex;align-items:center;gap:8px}
+.dh-opt b{font:600 13px var(--mono);color:var(--muted)}
+.dh-opt:hover{background:var(--surface-2)}
+.dh-opt.on{background:var(--primary);color:var(--on-primary);font-weight:600}
+.dh-opt.on b{color:var(--on-primary)}
+.dh-search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:0 12px;color:var(--muted)}
+.dh-search input{border:0;padding:10px 0;background:transparent;box-shadow:none!important}
+body.desk .card.tap:hover{box-shadow:var(--sh-2)}
+/* หน้าแรกแบบแผนที่ (แบบ C) */
+body.desk #view-home:has(.dh-mapwrap){height:100%;display:flex;flex-direction:column}
+.dh-mapwrap{flex:1;position:relative;min-height:420px}
+#hmap{position:absolute;inset:0;background:#d9dde6}
+.dh-float{position:absolute;left:16px;top:16px;bottom:16px;width:370px;z-index:500;background:var(--surface);border-radius:var(--r);box-shadow:var(--sh-3);display:flex;flex-direction:column;overflow:hidden}
+.dh-fhead{padding:12px;border-bottom:1px solid var(--line);max-height:46%;overflow:auto}
+.dh-fhead .dh-lbl{margin-top:10px}
+.dh-flist{flex:1;overflow:auto}
+.dh-row{display:flex;gap:10px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.dh-row:hover{background:var(--surface-2)}
+.dh-row .prog{margin-top:6px}
+.dh-bar{width:6px;align-self:stretch;border-radius:4px;background:var(--primary)}
+.dh-bar.expand{background:#e0a100} .dh-bar.insulator{background:#0f766e}
+.hm-lab{position:absolute;transform:translate(-50%,-100%) translateY(-8px);background:var(--surface);color:var(--ink);border-radius:12px;padding:5px 10px;box-shadow:var(--sh-2);white-space:nowrap;cursor:pointer;border-left:5px solid var(--primary);font:13px "IBM Plex Sans Thai",sans-serif;display:flex;flex-direction:column;line-height:1.3}
+.hm-lab.expand{border-left-color:#e0a100} .hm-lab.insulator{border-left-color:#0f766e}
+.hm-lab span{font-size:12px;color:var(--muted)}
+.hm-lab.hi{outline:3px solid var(--accent);z-index:9}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
