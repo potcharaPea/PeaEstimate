@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.21 · 2 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.22 · 14 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -517,7 +517,8 @@ function drawFeatures() {
   spans().forEach(s => {
     const a = P(s.a), b = P(s.b); if (a.lat == null || b.lat == null) return;
     const ln = L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: COLOR[s.st] || COLOR.exist, weight: s === _hlSpan ? 8 : 4.5, dashArray: s.volt === 'LV' ? '10 7' : '16 5 3 5', opacity: s.st === 'exist' ? .7 : 1 }).addTo(featLayer);
-    ln.bindTooltip(esc(spanLabel(s)) + ' · ' + spanLen(s) + ' ม.', { sticky: true });
+    if (mode === 'quick') ln.bindTooltip(spanLen(s) + ' ม.', { permanent: true, direction: 'center', className: 'plab' }); /* ปักด่วน: ระยะช่วงโชว์ตลอด */
+    else ln.bindTooltip(esc(spanLabel(s)) + ' · ' + spanLen(s) + ' ม.', { sticky: true });
     ln.on('click', e => { L.DomEvent.stopPropagation(e); onSpanTap(s.id) });
   });
   if (isIns()) { const rt = poles().filter(p => p.lat != null).sort((a, b) => a.no - b.no).map(p => [p.lat, p.lng]); /* เส้นประเรียงตามลำดับเสา แบบแอปลูกถ้วย */
@@ -547,12 +548,14 @@ function drawFeatures() {
     m.on('click', e => { L.DomEvent.stopPropagation(e); onPointTap(p.id) });
   });
 }
-const MODES = [['select', 'pointer', 'เลือก'], ['place', 'map-pin', 'วางเสา'], ['link', 'route', 'ลากสาย'], ['mark', 'tree', 'หมุดอื่น']];
-const HINT = { select: 'แตะเสาหรือเส้นสายเพื่อแก้ไข', place: 'แตะแผนที่เพื่อวางเสา — ต่อสายจากเสาที่ไฮไลต์ให้เอง', link: 'แตะเสาต้นแรก แล้วแตะเสาต้นที่สอง', mark: 'แตะแผนที่เพื่อปักหมุด ต้นไม้ / มิเตอร์ / หมายเหตุ' };
+const MODES = [['quick', 'bolt', 'ปักด่วน'], ['select', 'pointer', 'เลือก'], ['place', 'map-pin', 'วางเสา'], ['link', 'route', 'ลากสาย'], ['mark', 'tree', 'หมุดอื่น']];
+const QH = () => localStorage.getItem('pea2-qh') || '12'; /* ขนาดเสาที่เลือกไว้ในปักด่วน — ใช้เป็นค่าตั้งต้นเสาใหม่ด้วย */
+function setQH(h) { localStorage.setItem('pea2-qh', h); SFX.pick(); renderMapUI() }
+const HINT = { quick: 'เลือกขนาดเสา แล้วแตะแผนที่ปักไปเรื่อยๆ', select: 'แตะเสาหรือเส้นสายเพื่อแก้ไข', place: 'แตะแผนที่เพื่อวางเสา — ต่อสายจากเสาที่ไฮไลต์ให้เอง', link: 'แตะเสาต้นแรก แล้วแตะเสาต้นที่สอง', mark: 'แตะแผนที่เพื่อปักหมุด ต้นไม้ / มิเตอร์ / หมายเหตุ' };
 function renderMapUI() {
   if (!map || !job) return;
   const act = job.activeId && P(job.activeId), base = localStorage.getItem('pea2-base') || 'sat';
-  const ins = isIns(), modes = ins ? MODES.filter(m => m[0] === 'select' || m[0] === 'place') : MODES;
+  const ins = isIns(), modes = ins ? MODES.filter(m => m[0] === 'select' || m[0] === 'place') : job.type === 'expand' ? MODES : MODES.filter(m => m[0] !== 'quick');
   let hint = moveId ? 'แตะตำแหน่งใหม่ของ ' + esc(P(moveId)?.label || '') : guyPick ? 'แตะบนแผนที่ไปทางที่สายยึดโยงดึง'
     : ins ? (mode === 'place' ? 'แตะแผนที่เพื่อปักเสา แล้วใส่จำนวนรื้อ / ติดตั้ง' : 'แตะเสาเพื่อแก้จำนวนลูกถ้วย') : HINT[mode];
   if (mode === 'link' && linkFrom) hint = 'ต่อจาก ' + esc(P(linkFrom).label) + ' — แตะเสาปลายทาง';
@@ -560,6 +563,7 @@ function renderMapUI() {
     <div class="maptop">
       <div class="toolbar">${modes.map(([k, i, n]) => `<button class="${mode === k ? 'on' : ''}" onclick="setMode('${k}')">${ic(i, 's')}${n}</button>`).join('')}</div>
       <div class="maphint">${hint}${(moveId || guyPick || (mode === 'link' && linkFrom)) ? '<u onclick="setMode(mode)">ยกเลิก</u>' : ''}</div>
+      ${mode === 'quick' && !moveId ? `<div class="chips scroll qh">${Object.keys(POLE_CODES).map(h => `<button class="chip blue ${QH() === h ? 'on' : ''}" onclick="setQH('${h}')">${h} ม.</button>`).join('')}</div>` : ''}
     </div>
     <div class="mapright">
       <button class="fab-s" onclick="setBase('${base === 'sat' ? 'street' : 'sat'}')" title="สลับแผนที่">${ic(base === 'sat' ? 'road' : 'satellite')}</button>
@@ -618,7 +622,7 @@ function newPoint(cat, ll, src, acc) {
   const no = nextNo(cat);
   const p = { id: uid(), cat, no, label: (PREFIX[cat] || 'X-') + String(no).padStart(2, '0'), lat: ll ? +ll.lat.toFixed(7) : null, lng: ll ? +ll.lng.toFixed(7) : null,
     acc: acc == null ? null : Math.round(acc), src, items: [], guys: [], note: '', photos: [], done: false, created: Date.now() };
-  if (cat === 'pole') { p.kind = JOB_TYPES[job.type].kind; p.height = job.type === 'expand' ? '12' : ''; p.struct = ''; p.structRm = '' }
+  if (cat === 'pole') { p.kind = JOB_TYPES[job.type].kind; p.height = job.type === 'expand' ? QH() : ''; p.struct = ''; p.structRm = '' }
   if (cat === 'pole') { _dropId = p.id; _dropAt = Date.now() }
   touch(p); job.points.push(p); return p;
 }
@@ -628,7 +632,7 @@ function autoSpan(p) {
   let linked = null;
   if (job.autoSpan && from && !from.del && from.id !== p.id && from.lat != null && p.lat != null) { newSpan(from.id, p.id); linked = from.id }
   job.activeId = p.id;
-  if (adv()) setTimeout(() => ADV.check(linked ? [linked, p.id] : [p.id]), 350); // ต้นก่อนหน้ากลายเป็นเสาเลี้ยว/ต้นใหม่เป็นต้นปลาย
+  if (adv() && mode !== 'quick') setTimeout(() => ADV.check(linked ? [linked, p.id] : [p.id]), 350); // ต้นก่อนหน้ากลายเป็นเสาเลี้ยว/ต้นใหม่เป็นต้นปลาย
 }
 async function addPoleGPS() {
   toast('กำลังจับพิกัด GPS…');
@@ -636,13 +640,14 @@ async function addPoleGPS() {
   if (!f) { toast('จับ GPS ไม่ได้ — ใช้ "วางเสา" แตะบนแผนที่แทน'); return }
   if (f.acc > 15 && !await ask('GPS คลาดเคลื่อน ±' + Math.round(f.acc) + ' ม. (เกิน 15 ม.) วางเสาตรงนี้เลยไหม? ย้ายทีหลังได้', 'วางเลย')) return;
   const p = newPoint('pole', f, 'gps', f.acc); autoSpan(p); insDefaults(p); save(p); SFX.drop(); drawFeatures(); renderMapUI();
-  if (map) map.panTo([p.lat, p.lng]); openPole(p.id);
+  if (map) map.panTo([p.lat, p.lng]); if (mode === 'quick') return quickToast(p); openPole(p.id);
 }
+function quickToast(p) { const s = spans().find(x => x.b === p.id); toast('ปัก ' + p.label + ' · ' + p.height + ' ม.' + (s ? ' · ห่าง ' + spanLen(s) + ' ม.' : '')) }
 function onMapTap(ll) {
   if (!job) return;
   if (moveId) { const p = P(moveId); p.lat = +ll.lat.toFixed(7); p.lng = +ll.lng.toFixed(7); p.src = 'map'; p.acc = null; moveId = null; save(p); drawFeatures(); renderMapUI(); toast('ย้าย ' + p.label + ' แล้ว'); if (adv()) ADV.check([p.id, ...neighbors(p).map(n => n.id)]); return }
   if (guyPick) { const p = P(guyPick.pid), g = p.guys.find(x => x.id === guyPick.gid); if (g) { g.brg = Math.round(GEO.bearing(p, ll)); g.auto = false } guyPick = null; save(p); drawFeatures(); renderMapUI(); openPole(p.id); return }
-  if (mode === 'place') { const p = newPoint('pole', ll, 'map'); autoSpan(p); insDefaults(p); save(p); SFX.drop(); drawFeatures(); renderMapUI(); if (isIns()) return openPole(p.id); toast('วาง ' + p.label + ' แล้ว — แตะจุดถัดไปได้เลย'); return }
+  if (mode === 'place' || mode === 'quick') { const p = newPoint('pole', ll, 'map'); autoSpan(p); insDefaults(p); save(p); SFX.drop(); drawFeatures(); renderMapUI(); if (isIns()) return openPole(p.id); if (mode === 'quick') return quickToast(p); toast('วาง ' + p.label + ' แล้ว — แตะจุดถัดไปได้เลย'); return }
   if (mode === 'mark') { const p = newPoint('tree', ll, 'map'); save(p); drawFeatures(); openPole(p.id) }
 }
 function onPointTap(id) {
@@ -656,7 +661,7 @@ function onPointTap(id) {
     if (ex) { linkFrom = null; renderMapUI(); return openSpan(ex.id) }
     const s = newSpan(linkFrom, id); linkFrom = id; job.activeId = id; save(s); drawFeatures(); renderMapUI(); openSpan(s.id); return;
   }
-  if (mode === 'place' && !isIns()) { job.activeId = id; save(); drawFeatures(); renderMapUI(); toast('จะต่อสายจาก ' + p.label); return }
+  if ((mode === 'place' || mode === 'quick') && !isIns()) { job.activeId = id; save(); drawFeatures(); renderMapUI(); toast('จะต่อสายจาก ' + p.label); return }
   openPole(id);
 }
 

@@ -175,7 +175,8 @@ body.in-map .wrap{top:0}
 .toolbar{display:flex;background:var(--surface);border-radius:999px;padding:4px;box-shadow:var(--sh-2);gap:2px;max-width:100%}
 .toolbar button{border:0;background:transparent;border-radius:999px;padding:8px 12px;display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;color:var(--muted);white-space:nowrap}
 .toolbar button.on{background:var(--primary);color:var(--on-primary)}
-@media (max-width:380px){.toolbar button{padding:8px 8px;gap:4px;font-size:12px}}
+@media (max-width:380px){.toolbar button{padding:8px 8px;gap:4px;font-size:12px} .toolbar button:not(.on) svg{display:none}}
+.maptop .chips.qh{align-self:flex-start;max-width:calc(100% - 52px);flex-wrap:nowrap;overflow-x:auto;margin:0;padding:4px;gap:4px;background:var(--surface);border-radius:12px;box-shadow:var(--sh-2)} .qh .chip{min-height:36px;padding:6px 11px}
 #view-map{overflow:hidden}
 /* ป้ายเสาตอนซูมออก: เหลือแค่เลขเสา (ตัวละเอียดซ่อน) กันป้ายทับกัน */
 .lowzoom .plab .px{display:none}
