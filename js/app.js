@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.24 · 14 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.25 · 14 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -438,6 +438,8 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.25', '14 ธ.ค. 2569', ['กดค้างที่เสาบนแผนที่ แล้วลากไปวางที่ใหม่ได้เลย (หรือแตะตำแหน่งใหม่) — ย้ายผิดกด "เลิกทำ" ได้ · มีปุ่มลบให้ตรงนั้นด้วย',
+    'หน้าเสาสั้นลง: ปุ่ม "เหมือนต้นก่อน" / สูตรด่วน ขึ้นมาอยู่ใต้ขนาดเสา ส่วนคำแนะนำมาตรฐานพับเหลือบรรทัดเดียว แตะเพื่อดู']],
   ['2.24', '14 ธ.ค. 2569', ['แจ้งเตือนอัปเดตใหม่ตอนเปิดแอป และปุ่ม "มีอะไรใหม่" ที่หน้าแรก ดูย้อนหลังได้']],
   ['2.23', '14 ธ.ค. 2569', ['เปิดงานขยายเขตแล้วเข้าโหมดปักด่วนทันที', 'จอไม่ดับเองระหว่างเปิดงาน GPS ไม่หลุด', 'ซูมออกก็ยังเห็นขนาดเสาบนป้าย', 'ปุ่มเลือกขนาดเสาย้ายลงมาล่างจอ กดด้วยนิ้วโป้งได้',
     'GPS ยังไม่แม่น ไม่ต้องกดยืนยันแล้ว — ปุ่มโชว์ความแม่นยำ แล้วปักให้เองเมื่อแม่นพอ (กดซ้ำ = ปักเลย)']],
@@ -568,7 +570,10 @@ function drawFeatures() {
       icon = L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9],
         html: `${lt ? `<svg width="34" height="34" viewBox="0 0 34 34" style="position:absolute;left:-8px;top:-8px;overflow:visible"><path d="M1 1l7 7M33 1l-7 7M1 33l7-7M33 33l-7-7" stroke="${ltc}" stroke-width="3.5" stroke-linecap="round"/></svg>` : ''}${dr ? '<div class="pm-ripple"></div>' : ''}<div class="pm-icon ${act ? 'active' : ''} ${p.done ? 'done' : ''} ${dr ? 'drop' : ''}" style="width:18px;height:18px;background:${s.bg};border-color:${s.bd};border-width:${s.w}px"></div>` });
     } else icon = L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: `<div class="mk-icon">${ic((MARKS[p.cat] || MARKS.note).i, 's')}</div>` });
-    const m = L.marker([p.lat, p.lng], { icon }).addTo(featLayer);
+    const m = L.marker([p.lat, p.lng], { icon, draggable: p.id === moveId }).addTo(featLayer);
+    if (p.id === moveId) m.getElement().classList.add('held');
+    m.on('contextmenu', e => { L.DomEvent.stop(e); holdPoint(p.id) }); /* กดค้าง (Leaflet จำลองให้บน iPhone) */
+    m.on('dragend', () => movePoint(P(p.id), m.getLatLng()));
     if (p.cat === 'pole') { const east = (p.guys || []).some(g => g.brg > 20 && g.brg < 160); // ป้ายหลบไปฝั่งที่ไม่มีโยง
       const ct = isIns() && job.counters ? job.counters.map(c => { const q = ctrQty(p, c); return q ? ` <b style="color:${COLOR[c.st]}">${c.st === 'cons' ? '+' : '−'}${q}</b>` : '' }).join('') : '';
       const qh = mode === 'quick' && p.height; /* ปักด่วน: ขนาดเสาโชว์ทุกระดับซูม */
@@ -579,12 +584,12 @@ function drawFeatures() {
 const MODES = [['quick', 'bolt', 'ปักด่วน'], ['select', 'pointer', 'เลือก'], ['place', 'map-pin', 'วางเสา'], ['link', 'route', 'ลากสาย'], ['mark', 'tree', 'หมุดอื่น']];
 const QH = () => localStorage.getItem('pea2-qh') || '12'; /* ขนาดเสาที่เลือกไว้ในปักด่วน — ใช้เป็นค่าตั้งต้นเสาใหม่ด้วย */
 function setQH(h) { localStorage.setItem('pea2-qh', h); SFX.pick(); renderMapUI() }
-const HINT = { quick: 'เลือกขนาดเสา แล้วแตะแผนที่ปักไปเรื่อยๆ', select: 'แตะเสาหรือเส้นสายเพื่อแก้ไข', place: 'แตะแผนที่เพื่อวางเสา — ต่อสายจากเสาที่ไฮไลต์ให้เอง', link: 'แตะเสาต้นแรก แล้วแตะเสาต้นที่สอง', mark: 'แตะแผนที่เพื่อปักหมุด ต้นไม้ / มิเตอร์ / หมายเหตุ' };
+const HINT = { quick: 'เลือกขนาดเสา แล้วแตะแผนที่ปักไปเรื่อยๆ · กดค้างที่เสาเพื่อย้าย', select: 'แตะเสาหรือเส้นสายเพื่อแก้ไข · กดค้างที่เสาเพื่อย้าย', place: 'แตะแผนที่เพื่อวางเสา — ต่อสายจากเสาที่ไฮไลต์ให้เอง', link: 'แตะเสาต้นแรก แล้วแตะเสาต้นที่สอง', mark: 'แตะแผนที่เพื่อปักหมุด ต้นไม้ / มิเตอร์ / หมายเหตุ' };
 function renderMapUI() {
   if (!map || !job) return;
   const act = job.activeId && P(job.activeId), base = localStorage.getItem('pea2-base') || 'sat';
   const ins = isIns(), modes = ins ? MODES.filter(m => m[0] === 'select' || m[0] === 'place') : job.type === 'expand' ? MODES : MODES.filter(m => m[0] !== 'quick');
-  let hint = moveId ? 'แตะตำแหน่งใหม่ของ ' + esc(P(moveId)?.label || '') : guyPick ? 'แตะบนแผนที่ไปทางที่สายยึดโยงดึง'
+  let hint = moveId ? 'ลาก ' + esc(P(moveId)?.label || '') + ' ไปวาง หรือแตะตำแหน่งใหม่ <u onclick="delHeld()">ลบ</u>' : guyPick ? 'แตะบนแผนที่ไปทางที่สายยึดโยงดึง'
     : ins ? (mode === 'place' ? 'แตะแผนที่เพื่อปักเสา แล้วใส่จำนวนรื้อ / ติดตั้ง' : 'แตะเสาเพื่อแก้จำนวนลูกถ้วย') : HINT[mode];
   if (mode === 'link' && linkFrom) hint = 'ต่อจาก ' + esc(P(linkFrom).label) + ' — แตะเสาปลายทาง';
   $('#map-ui').innerHTML = `
@@ -684,11 +689,15 @@ async function addPoleGPS() {
 function quickToast(p) { const s = spans().find(x => x.b === p.id); toast('ปัก ' + p.label + ' · ' + p.height + ' ม.' + (s ? ' · ห่าง ' + spanLen(s) + ' ม.' : '') + (p.acc > 15 ? ' · GPS ±' + p.acc + ' ม. ย้ายทีหลังได้' : '')) }
 function onMapTap(ll) {
   if (!job) return;
-  if (moveId) { const p = P(moveId); p.lat = +ll.lat.toFixed(7); p.lng = +ll.lng.toFixed(7); p.src = 'map'; p.acc = null; moveId = null; save(p); drawFeatures(); renderMapUI(); toast('ย้าย ' + p.label + ' แล้ว'); if (adv()) ADV.check([p.id, ...neighbors(p).map(n => n.id)]); return }
+  if (moveId) return movePoint(P(moveId), ll);
   if (guyPick) { const p = P(guyPick.pid), g = p.guys.find(x => x.id === guyPick.gid); if (g) { g.brg = Math.round(GEO.bearing(p, ll)); g.auto = false } guyPick = null; save(p); drawFeatures(); renderMapUI(); openPole(p.id); return }
   if (mode === 'place' || mode === 'quick') { const p = newPoint('pole', ll, 'map'); autoSpan(p); insDefaults(p); save(p); SFX.drop(); drawFeatures(); renderMapUI(); if (isIns()) return openPole(p.id); if (mode === 'quick') return quickToast(p); toast('วาง ' + p.label + ' แล้ว — แตะจุดถัดไปได้เลย'); return }
   if (mode === 'mark') { const p = newPoint('tree', ll, 'map'); save(p); drawFeatures(); openPole(p.id) }
 }
+function movePoint(p, ll) { p.lat = +ll.lat.toFixed(7); p.lng = +ll.lng.toFixed(7); p.src = 'map'; p.acc = null; moveId = null; save(p); drawFeatures(); renderMapUI(); toast('ย้าย ' + p.label + ' แล้ว', undoLast); if (adv() && mode !== 'quick') ADV.check([p.id, ...neighbors(p).map(n => n.id)]) }
+/* กดค้างที่หมุด (หรือคลิกขวาบนคอม) → ยกหมุดขึ้น: ลากไปวาง หรือแตะตำแหน่งใหม่ · ไม่เปิดหน้าเสา */
+function delHeld() { const id = moveId; setMode(mode); delPoint(id) }
+function holdPoint(id) { if (mode === 'link' || guyPick) return; closeAllSheets(); moveId = id; SFX.pick(); drawFeatures(); renderMapUI() }
 function onPointTap(id) {
   const p = P(id);
   if (moveId || guyPick) return onMapTap(L.latLng(p.lat, p.lng));
@@ -705,7 +714,7 @@ function onPointTap(id) {
 }
 
 /* ---------- Pole / mark sheet ---------- */
-function openPole(id) { closeAllSheets(); curPid = id; Object.keys(foldSt).forEach(k => delete foldSt[k]); /* ต้นใหม่: เปิดเฉพาะหัวข้อที่มีของ */ sheet('<div id="pole-sheet"></div>', () => { curPid = null; refresh() }).classList.add('side'); renderPole(); panToPt(P(id)) }
+function openPole(id) { closeAllSheets(); curPid = id; Object.keys(foldSt).forEach(k => delete foldSt[k]); foldSt.adv = false; /* ต้นใหม่: เปิดเฉพาะหัวข้อที่มีของ · คำแนะนำพับไว้เสมอ */ sheet('<div id="pole-sheet"></div>', () => { curPid = null; refresh() }).classList.add('side'); renderPole(); panToPt(P(id)) }
 const cur = () => P(curPid);
 function renderPole() {
   const p = cur(), host = $('#pole-sheet'); if (!p || !host) return;
@@ -727,7 +736,6 @@ function renderPole() {
     ${isP ? `<div class="seg" style="margin-bottom:10px">${[['new', 'ปักเสาใหม่'], ['exist', 'เสาเดิม'], ['remove', 'รื้อเสาออก']].map(([k, n]) => `<button class="${p.kind === k ? 'on' : ''}" onclick="setPole('kind','${k}')">${n}</button>`).join('')}</div>
       ${p.kind !== 'exist' ? `<div class="chips scroll" style="margin-bottom:12px">${Object.keys(POLE_CODES).map(h => `<button class="chip ${p.kind === 'remove' ? 'red' : 'blue'} ${p.height === h ? 'on' : ''}" onclick="setPole('height','${h}')">${h} ม.</button>`).join('')}</div>` : ''}`
     : `<div class="chips" style="margin-bottom:12px">${Object.entries(MARKS).map(([k, m]) => `<button class="chip ${p.cat === k ? 'on' : ''}" onclick="setMarkCat('${k}')">${ic(m.i, 's')} ${m.n}</button>`).join('')}</div>`}
-    ${isP && adv() ? ADV.cardHTML(p, ADV.analyze(p)) : ''}
     ${cnt ? `<div class="counters">${cnt}</div>` : ''}
     ${isP ? `<div class="chips scroll" style="margin-bottom:12px">
       ${prev ? `<button class="chip" onclick="copyFrom('${prev.id}')">${ic('history', 's')} เหมือน ${esc(prev.label)}</button>` : ''}
@@ -738,6 +746,7 @@ function renderPole() {
       <input value="${esc(p.structRm || '')}" placeholder="รื้อ เช่น R1,R3" style="border-color:var(--red);color:var(--red);font-weight:700" onchange="setPole('structRm',this.value.trim())"></div>
       <div class="chips scroll" style="margin-top:10px">${[...STRUCTS_MV, ...STRUCTS_LV].map(s => `<button class="chip" onclick="addStruct('${s}')">${s}</button>`).join('')}
         ${p.struct ? `<button class="chip" onclick="setPole('struct','')">${ic('x', 's')} ล้าง</button>` : ''}</div></div>` : ''}
+    ${isP && adv() ? advFold(p) : ''}
     <div class="work rem"><div class="wh">${ic('trash', 's')} รื้อถอน<span class="grow"></span><button class="btn sm red" onclick="openSearch({to:'item',st:'rem'})">${ic('plus', 's')} เพิ่ม</button></div>${rows(true) || '<div class="t2" style="padding:6px 0">แตะ "เพิ่ม" เพื่อค้นชุด SET / พัสดุ</div>'}</div>
     <div class="work cons"><div class="wh">${ic('tool', 's')} ติดตั้ง<span class="grow"></span><button class="btn sm blue" onclick="openSearch({to:'item',st:'cons'})">${ic('plus', 's')} เพิ่ม</button></div>${rows(false) || '<div class="t2" style="padding:6px 0">แตะ "เพิ่ม" เพื่อค้นชุด SET / พัสดุ</div>'}</div>
     ${isP ? fold('equip', 'อุปกรณ์บนเสา', (p.equip || []).length, equipHTML(p)) : ''}
@@ -750,6 +759,8 @@ function renderPole() {
     <button class="btn danger" onclick="delPoint('${p.id}')">${ic('trash', 's')} ลบ${isP ? 'เสา' : 'หมุด'}นี้</button>`;
   fillPhotos(host, p);
 }
+function advFold(p) { const l = ADV.analyze(p); if (!l.length) return ''; const w = l.some(x => x.level === 'warn');
+  return fold('adv', `<span style="display:inline-flex;color:${w ? 'var(--red)' : '#b97a00'}">${ic(w ? 'alert-triangle' : 'info-circle', 's')}</span> คำแนะนำตามมาตรฐาน`, l.length, ADV.cardHTML(p, l)) }
 /* หัวข้อพับได้ในหน้าเสา — จำว่าเปิด/ปิดไว้ระหว่างแก้ ไม่ให้ปิดเองทุกครั้งที่หน้ารีเฟรช */
 const foldSt = {};
 function fold(k, title, n, html) {
