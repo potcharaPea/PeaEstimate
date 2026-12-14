@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.23 · 14 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.24 · 14 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -435,7 +435,30 @@ function drawHomeMap(list, pr) {
 function hmapHi(id) { Object.entries(_hmMarks).forEach(([k, m]) => { const el = m.getElement(); if (el) el.firstChild.classList.toggle('hi', k === id) }) }
 /* เครดิตผู้พัฒนา — ปุ่มที่หน้าแรกและหน้าตั้งค่า */
 const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศก.กฟส.คำชะอี'], ['นายชัยศิริ บุญเชิด', 'วศก.กฟส.ศรีบุญเรือง']];
-function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
+function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
+/* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
+const CHANGES = [
+  ['2.24', '14 ธ.ค. 2569', ['แจ้งเตือนอัปเดตใหม่ตอนเปิดแอป และปุ่ม "มีอะไรใหม่" ที่หน้าแรก ดูย้อนหลังได้']],
+  ['2.23', '14 ธ.ค. 2569', ['เปิดงานขยายเขตแล้วเข้าโหมดปักด่วนทันที', 'จอไม่ดับเองระหว่างเปิดงาน GPS ไม่หลุด', 'ซูมออกก็ยังเห็นขนาดเสาบนป้าย', 'ปุ่มเลือกขนาดเสาย้ายลงมาล่างจอ กดด้วยนิ้วโป้งได้',
+    'GPS ยังไม่แม่น ไม่ต้องกดยืนยันแล้ว — ปุ่มโชว์ความแม่นยำ แล้วปักให้เองเมื่อแม่นพอ (กดซ้ำ = ปักเลย)']],
+  ['2.22', '14 ธ.ค. 2569', ['โหมดใหม่ "ปักด่วน" (งานขยายเขต): เลือกขนาดเสา แตะแผนที่ปักไปเรื่อยๆ ต่อสายให้เอง ไม่ต้องกรอกอะไร — อุปกรณ์ค่อยเติมทีหลัง', 'ระยะแต่ละช่วงเสาโชว์บนเส้นสายตลอด']],
+  ['2.21', '2 ธ.ค. 2569', ['จอคอม: แผนที่อยู่ซ้าย แผงข้อมูลอยู่ขวา', 'หน้าแรกดูงานแบบการ์ดหรือแผนที่ พร้อมตัวกรอง']],
+  ['2.19', '2 ธ.ค. 2569', ['การ์ดงานโชว์ความคืบหน้า', 'เข้าสู่ระบบด้วยชื่อผู้ใช้ สมัครแล้วใช้ได้ทันที']],
+  ['2.16', '1 ธ.ค. 2569', ['ปุ่มย้อนกลับ (เลิกทำ) ได้ทุกการกดในงาน']]
+];
+const verGt = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); return (x[0] - y[0] || x[1] - y[1]) > 0 };
+function showChanges(since) {
+  const list = since ? CHANGES.filter(c => verGt(c[0], since)) : CHANGES;
+  sheet(head(since ? 'อัปเดตใหม่' : 'มีอะไรใหม่') + list.map(([v, d, its], i) => `<div class="card ${i ? 'outline' : ''}"><div class="t1">เวอร์ชัน ${v} <span class="t2">· ${d}</span></div>
+    <ul style="margin:6px 0 0;padding-left:20px;line-height:1.55">${its.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')
+    + (since ? `<button class="btn tonal" onclick="closeSheet();showChanges()">${ic('history', 's')} ดูอัปเดตทั้งหมด</button>` : '') + `<button class="btn accent" onclick="closeSheet()">${ic('check')} รับทราบ</button>`);
+  localStorage.setItem('pea2-seen', CHANGES[0][0]);
+}
+function checkChanges() { /* คนใช้อยู่แล้วแต่ยังไม่มีค่าจำ (ก่อนมีระบบนี้) → นับว่าเห็นถึง 2.21 · ติดตั้งใหม่ → ไม่ต้องเด้ง */
+  const seen = localStorage.getItem('pea2-seen') || (userName() || localStorage.getItem('pea2-office') ? '2.21' : '');
+  if (!seen) return localStorage.setItem('pea2-seen', CHANGES[0][0]);
+  if (verGt(CHANGES[0][0], seen) && !_sheetStack.length) showChanges(seen); /* มีหน้าอื่นเปิดอยู่ → ไว้เด้งครั้งหน้า */
+}
 function showCredits() {
   sheet(head('ผู้พัฒนา') + `<div class="t2" style="text-align:center;margin-bottom:12px">PEA Survey เวอร์ชัน ${APP_VER}</div>
     ${CREDITS.map(([n, r]) => `<div class="card" style="text-align:center"><div class="t1" style="font-size:18px">${n}</div><div class="t2">${r}</div></div>`).join('')}
@@ -1436,6 +1459,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (/[?&]demo\b/.test(location.search)) { history.replaceState(null, '', location.pathname); openDemo() } // ลิงก์ ?demo เปิดงานตัวอย่างทันที
   else if (m) openJob(m[1]); else goHome();
   if (!userName() && !(window.CLOUD && CLOUD.enabled)) setTimeout(openSettings, 500);
+  setTimeout(checkChanges, 1200);
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !/localhost|127\.0\.0\.1/.test(location.hostname)) {
     // มีเวอร์ชันใหม่ → service worker ตัวใหม่เข้าคุมหน้า → โหลดหน้าใหม่ 1 ครั้งให้ได้โค้ดล่าสุดทันที (แก้มือถือค้างเวอร์ชันเก่า)
     const hadCtl = !!navigator.serviceWorker.controller; let reloaded = false;
