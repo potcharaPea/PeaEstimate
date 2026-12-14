@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.25 · 14 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.26 · 14 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -438,6 +438,8 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.26', '14 ธ.ค. 2569', ['ตั้งชนิดสายครั้งเดียวที่แถบปักด่วน (ปุ่ม 3-50AW) ช่วงที่ปักต่อจากนี้ใช้สายนี้ — เปลี่ยนช่วงที่ปักไปแล้วพร้อมกันได้',
+    'ปุ่มกล้องข้าง "ต่อจาก P-xx" ถ่ายแล้วแนบรูปกับเสาต้นนั้นเลย ไม่ต้องเปิดหน้าเสา', 'สร้างงานใหม่ไม่ต้องพิมพ์ชื่อ — เว้นว่างไว้ แอปตั้งชื่อจากวันที่ให้ (แก้ทีหลังได้)']],
   ['2.25', '14 ธ.ค. 2569', ['กดค้างที่เสาบนแผนที่ แล้วลากไปวางที่ใหม่ได้เลย (หรือแตะตำแหน่งใหม่) — ย้ายผิดกด "เลิกทำ" ได้ · มีปุ่มลบให้ตรงนั้นด้วย',
     'หน้าเสาสั้นลง: ปุ่ม "เหมือนต้นก่อน" / สูตรด่วน ขึ้นมาอยู่ใต้ขนาดเสา ส่วนคำแนะนำมาตรฐานพับเหลือบรรทัดเดียว แตะเพื่อดู']],
   ['2.24', '14 ธ.ค. 2569', ['แจ้งเตือนอัปเดตใหม่ตอนเปิดแอป และปุ่ม "มีอะไรใหม่" ที่หน้าแรก ดูย้อนหลังได้']],
@@ -477,16 +479,17 @@ async function syncNow() { toast('กำลังซิงก์…'); await CLO
 function newJobSheet() {
   let type = 'expand';
   const el = sheet(head('สร้างงานสำรวจใหม่') + `
-    <div class="lbl">ชื่องาน</div><input id="nj-name" placeholder="เช่น ขยายเขต บ้านหนองแวง ม.5">
+    <div class="lbl">ชื่องาน <span class="t2">(เว้นว่างได้ — ตั้งจากวันที่ให้ แก้ทีหลังได้)</span></div><input id="nj-name" placeholder="เช่น ขยายเขต บ้านหนองแวง ม.5">
     <div class="lbl">ประเภทงาน</div><div id="nj-types"></div>
     <div class="lbl">หน่วยงาน</div>${officeSelect('nj-off')}
     <button class="btn" id="nj-ok">${ic('map')} สร้างงาน แล้วเปิดแผนที่</button>`);
   const draw = () => { el.querySelector('#nj-types').innerHTML = Object.entries(JOB_TYPES).map(([k, T]) =>
     `<div class="card tap job ${k === type ? '' : 'outline'}" data-k="${k}" style="${k === type ? 'outline:2px solid var(--primary)' : ''}"><div class="row"><div class="ji ${k}">${ic(T.icon)}</div><div class="grow"><div class="t1">${T.name}</div><div class="t2">${T.desc}</div></div>${k === type ? ic('circle-check') : ''}</div></div>`).join('');
     el.querySelectorAll('#nj-types .card').forEach(c => c.onclick = () => { type = c.dataset.k; draw() }) };
-  draw(); setTimeout(() => el.querySelector('#nj-name').focus(), 80);
+  draw(); /* ไม่โฟกัสช่องชื่อเอง — คีย์บอร์ดมือถือเด้งบังตัวเลือก */
   el.querySelector('#nj-ok').onclick = async () => {
-    const name = el.querySelector('#nj-name').value.trim(); if (!name) { toast('ใส่ชื่องานก่อน'); return }
+    const d = new Date(), name = el.querySelector('#nj-name').value.trim()
+      || JOB_TYPES[type].name + ' ' + d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) + ' ' + d.toTimeString().slice(0, 5);
     const office = el.querySelector('#nj-off').value; localStorage.setItem('pea2-office', office);
     const j = { id: uid(), name, type, office, created: Date.now(), updatedAt: Date.now(), by: userName(), points: [], spans: [], presets: [] };
     migrateJob(j); await dbPut(j); if (window.CLOUD) CLOUD.queue(j); closeAllSheets(); openJob(j.id);
@@ -584,6 +587,16 @@ function drawFeatures() {
 const MODES = [['quick', 'bolt', 'ปักด่วน'], ['select', 'pointer', 'เลือก'], ['place', 'map-pin', 'วางเสา'], ['link', 'route', 'ลากสาย'], ['mark', 'tree', 'หมุดอื่น']];
 const QH = () => localStorage.getItem('pea2-qh') || '12'; /* ขนาดเสาที่เลือกไว้ในปักด่วน — ใช้เป็นค่าตั้งต้นเสาใหม่ด้วย */
 function setQH(h) { localStorage.setItem('pea2-qh', h); SFX.pick(); renderMapUI() }
+/* สายที่จะพาด: ตั้งครั้งเดียวจากแถบปักด่วน — ช่วงที่ปักต่อจากนี้ใช้ค่านี้ (job.defWire) */
+function wireSheet() { sheet('<div id="wire-sheet"></div>'); renderWire() }
+function renderWire() { const d = job.defWire, h = $('#wire-sheet'), n = spans().length; if (!h) return;
+  h.innerHTML = head('สายที่จะพาด') + `<div class="seg" style="margin-bottom:12px">${[['MV', 'แรงสูง 22/33kV'], ['LV', 'แรงต่ำ']].map(([k, t]) => `<button class="${d.volt === k ? 'on' : ''}" onclick="setDefWire('volt','${k}')">${t}</button>`).join('')}</div>
+    <div class="chips" style="margin-bottom:12px">${WIRES[d.volt].map(w => `<button class="chip ${d.wire === w ? 'on' : ''}" onclick="setDefWire('wire','${w}')">${w}</button>`).join('')}</div>
+    <div class="t1">จำนวนเส้น</div><div class="seg" style="margin:6px 0 14px">${[1, 2, 3, 4].map(k => `<button class="${d.phases === k ? 'on' : ''}" onclick="setDefWire('phases',${k})">${k}</button>`).join('')}</div>
+    ${n ? `<button class="btn tonal" onclick="wireAll()">${ic('route', 's')} ใช้กับ ${n} ช่วงที่ปักไปแล้วด้วย</button>` : ''}
+    <button class="btn accent" onclick="closeSheet()">${ic('check')} ตกลง</button>` }
+function setDefWire(k, v) { const d = job.defWire; d[k] = v; if (k === 'volt') d.wire = WIRES[v][0]; if (k !== 'phases') d.code = ''; SFX.pick(); save(); renderWire(); renderMapUI() }
+function wireAll() { const d = job.defWire; spans().forEach(s => { Object.assign(s, { volt: d.volt, wire: d.wire, code: d.code, phases: d.phases }); touch(s) }); save(); closeSheet(); drawFeatures(); toast('เปลี่ยนสายทุกช่วงเป็น ' + spanLabel(d) + ' แล้ว', undoLast) }
 const HINT = { quick: 'เลือกขนาดเสา แล้วแตะแผนที่ปักไปเรื่อยๆ · กดค้างที่เสาเพื่อย้าย', select: 'แตะเสาหรือเส้นสายเพื่อแก้ไข · กดค้างที่เสาเพื่อย้าย', place: 'แตะแผนที่เพื่อวางเสา — ต่อสายจากเสาที่ไฮไลต์ให้เอง', link: 'แตะเสาต้นแรก แล้วแตะเสาต้นที่สอง', mark: 'แตะแผนที่เพื่อปักหมุด ต้นไม้ / มิเตอร์ / หมายเหตุ' };
 function renderMapUI() {
   if (!map || !job) return;
@@ -604,11 +617,11 @@ function renderMapUI() {
       <button class="fab-s" onclick="zoomToMe()" title="ตำแหน่งฉัน">${ic('current-location')}</button>
     </div>
     <div class="mapbottom">
-      ${mode === 'quick' && !moveId ? `<div class="chips scroll qh">${Object.keys(POLE_CODES).map(h => `<button class="chip blue ${QH() === h ? 'on' : ''}" onclick="setQH('${h}')">${h} ม.</button>`).join('')}</div>` : ''}
+      ${mode === 'quick' && !moveId ? `<div class="chips scroll qh"><button class="chip" onclick="wireSheet()">${ic('route', 's')} ${esc(spanLabel(job.defWire))}</button>${Object.keys(POLE_CODES).map(h => `<button class="chip blue ${QH() === h ? 'on' : ''}" onclick="setQH('${h}')">${h} ม.</button>`).join('')}</div>` : ''}
       <div class="gpschip" id="gpsbox">${gpsText()}</div>
       <div class="grow"></div>
       <div style="display:flex;flex-direction:column;align-items:flex-end">
-        ${act && !ins ? `<div class="fromchip">ต่อจาก <b>${esc(act.label)}</b><button class="x" style="padding:4px" onclick="job.activeId=null;save();drawFeatures();renderMapUI()">${ic('x', 's')}</button></div>` : ''}
+        ${act && !ins ? `<div class="fromchip">ต่อจาก <b>${esc(act.label)}</b><label class="x" style="padding:4px;cursor:pointer" title="ถ่ายรูปแนบเสานี้">${ic('camera', 's')}${(act.photos || []).length ? `<b style="font-size:11px">${act.photos.length}</b>` : ''}<input type="file" accept="image/*" capture="environment" class="hidden" onchange="mapPhoto(this)"></label><button class="x" style="padding:4px" onclick="job.activeId=null;save();drawFeatures();renderMapUI()">${ic('x', 's')}</button></div>` : ''}
         <button class="fab" id="gps-fab" onclick="addPoleGPS()">${fabText()}</button>
       </div>
     </div>`;
@@ -856,8 +869,9 @@ function addGuy() { const p = cur(), nb = neighbors(p).filter(n => n.lat != null
 function setGuy(gid, k, v) { const p = cur(), g = p.guys.find(x => x.id === gid); g[k] = v; if (k === 'brg') g.auto = false; save(p); renderPole() }
 function delGuy(gid) { const p = cur(); p.guys = p.guys.filter(x => x.id !== gid); save(p); renderPole() }
 function pickGuyDir(gid) { guyPick = { pid: curPid, gid }; closeAllSheets(); if (!mapVis()) showTab('map'); renderMapUI() }
-async function addPhoto(inp) {
-  const f = inp.files[0]; if (!f) return; const p = cur(); inp.value = '';
+async function mapPhoto(inp) { const p = job && P(job.activeId); if (!p) return; await addPhoto(inp, p); renderMapUI(); toast('แนบรูปกับ ' + p.label + ' แล้ว') } /* ปุ่มกล้องบนแผนที่ → เสาที่เพิ่งปัก */
+async function addPhoto(inp, pp) {
+  const f = inp.files[0]; if (!f) return; const p = pp || cur(); inp.value = '';
   try { const url = await compressImage(f, 1280, 0.7), id = uid(); await phPut(id, url); p.photos = p.photos || []; p.photos.push(id); save(p); renderPole() }
   catch (e) { toast('บันทึกรูปไม่สำเร็จ: ' + e.message) }
 }
