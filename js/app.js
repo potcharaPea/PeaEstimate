@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.22 · 14 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.23 · 14 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -286,14 +286,18 @@ function onSynced() { /* มีของใหม่จากคนอื่น 
   if (curPid && $('#pole-sheet') && !typing()) renderPole();
 }
 function goHome() {
-  closeAllSheets(); if (window.ADV) ADV.closePop(); job = null; undoReset(); stopGPS(); $('#tabs').classList.add('hidden'); $('#wrap').classList.add('nomenu'); $('#bar-back').classList.add('hidden');
+  closeAllSheets(); if (window.ADV) ADV.closePop(); job = null; undoReset(); stopGPS(); keepAwake(false); $('#tabs').classList.add('hidden'); $('#wrap').classList.add('nomenu'); $('#bar-back').classList.add('hidden');
   $('#logo').classList.remove('hidden'); setBar('PEA Survey', myOffice()); showView('home'); renderHome(); history.replaceState(null, '', location.pathname);
 }
+/* จอไม่ดับระหว่างเปิดงาน — จอล็อกแล้ว GPS หยุด กลับมาต้องรอจับพิกัดใหม่ · ระบบปล่อยเองเมื่อสลับแอป → ขอใหม่ตอนกลับมา */
+let _wl = null;
+async function keepAwake(on) { try { if (on && !_wl && navigator.wakeLock) { _wl = await navigator.wakeLock.request('screen'); _wl.onrelease = () => { _wl = null } } else if (!on && _wl) { _wl.release(); _wl = null } } catch (e) { } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && job) keepAwake(true) });
 async function openJob(id) {
   const all = await dbAll(); job = all.find(j => j.id === id); if (!job) return goHome();
   migrateJob(job); await migratePhotos(job); undoReset();
   $('#tabs').classList.remove('hidden'); $('#wrap').classList.remove('nomenu'); $('#bar-back').classList.remove('hidden'); $('#logo').classList.add('hidden');
-  setBar(job.name, JOB_TYPES[job.type].name + ' · ' + (job.office || '')); mode = 'select'; linkFrom = null;
+  setBar(job.name, JOB_TYPES[job.type].name + ' · ' + (job.office || '')); mode = job.type === 'expand' ? 'quick' : 'select'; linkFrom = null; keepAwake(true);
   insD = null; panelTab = ''; history.replaceState(null, '', '#job=' + id); showTab(isIns() ? 'survey' : 'map');
 }
 function showTab(t) {
@@ -544,7 +548,8 @@ function drawFeatures() {
     const m = L.marker([p.lat, p.lng], { icon }).addTo(featLayer);
     if (p.cat === 'pole') { const east = (p.guys || []).some(g => g.brg > 20 && g.brg < 160); // ป้ายหลบไปฝั่งที่ไม่มีโยง
       const ct = isIns() && job.counters ? job.counters.map(c => { const q = ctrQty(p, c); return q ? ` <b style="color:${COLOR[c.st]}">${c.st === 'cons' ? '+' : '−'}${q}</b>` : '' }).join('') : '';
-      m.bindTooltip(esc(p.label) + `<span class="px">${(p.height ? ' · ' + esc(p.height) : '') + (p.struct ? ' · ' + esc(p.struct) : '')}</span>` + ct, { permanent: true, direction: east ? 'left' : 'right', offset: [east ? -10 : 10, 0], className: 'plab' }) }
+      const qh = mode === 'quick' && p.height; /* ปักด่วน: ขนาดเสาโชว์ทุกระดับซูม */
+      m.bindTooltip(esc(p.label) + (qh ? '·' + esc(p.height) : '') + `<span class="px">${(p.height && !qh ? ' · ' + esc(p.height) : '') + (p.struct ? ' · ' + esc(p.struct) : '')}</span>` + ct, { permanent: true, direction: east ? 'left' : 'right', offset: [east ? -10 : 10, 0], className: 'plab' }) }
     m.on('click', e => { L.DomEvent.stopPropagation(e); onPointTap(p.id) });
   });
 }
@@ -563,7 +568,6 @@ function renderMapUI() {
     <div class="maptop">
       <div class="toolbar">${modes.map(([k, i, n]) => `<button class="${mode === k ? 'on' : ''}" onclick="setMode('${k}')">${ic(i, 's')}${n}</button>`).join('')}</div>
       <div class="maphint">${hint}${(moveId || guyPick || (mode === 'link' && linkFrom)) ? '<u onclick="setMode(mode)">ยกเลิก</u>' : ''}</div>
-      ${mode === 'quick' && !moveId ? `<div class="chips scroll qh">${Object.keys(POLE_CODES).map(h => `<button class="chip blue ${QH() === h ? 'on' : ''}" onclick="setQH('${h}')">${h} ม.</button>`).join('')}</div>` : ''}
     </div>
     <div class="mapright">
       <button class="fab-s" onclick="setBase('${base === 'sat' ? 'street' : 'sat'}')" title="สลับแผนที่">${ic(base === 'sat' ? 'road' : 'satellite')}</button>
@@ -572,11 +576,12 @@ function renderMapUI() {
       <button class="fab-s" onclick="zoomToMe()" title="ตำแหน่งฉัน">${ic('current-location')}</button>
     </div>
     <div class="mapbottom">
+      ${mode === 'quick' && !moveId ? `<div class="chips scroll qh">${Object.keys(POLE_CODES).map(h => `<button class="chip blue ${QH() === h ? 'on' : ''}" onclick="setQH('${h}')">${h} ม.</button>`).join('')}</div>` : ''}
       <div class="gpschip" id="gpsbox">${gpsText()}</div>
       <div class="grow"></div>
       <div style="display:flex;flex-direction:column;align-items:flex-end">
         ${act && !ins ? `<div class="fromchip">ต่อจาก <b>${esc(act.label)}</b><button class="x" style="padding:4px" onclick="job.activeId=null;save();drawFeatures();renderMapUI()">${ic('x', 's')}</button></div>` : ''}
-        <button class="fab" onclick="addPoleGPS()">${ic('plus')} เสาตรงที่ยืน</button>
+        <button class="fab" id="gps-fab" onclick="addPoleGPS()">${fabText()}</button>
       </div>
     </div>`;
 }
@@ -634,15 +639,26 @@ function autoSpan(p) {
   job.activeId = p.id;
   if (adv() && mode !== 'quick') setTimeout(() => ADV.check(linked ? [linked, p.id] : [p.id]), 350); // ต้นก่อนหน้ากลายเป็นเสาเลี้ยว/ต้นใหม่เป็นต้นปลาย
 }
+/* GPS ยังไม่แม่น (เกิน 15 ม.): ไม่ถามซ้ำทุกต้น — รอให้แม่นเองสูงสุด 20 วิ ปุ่มโชว์ความแม่นยำสด กดซ้ำ = ปักเลยด้วยพิกัดดีสุดตอนนั้น */
+let _gw = null;
+function fabText() { return _gw && _gw.best ? `${ic('current-location')} ±${Math.round(_gw.best.acc)} ม. · ปักเลย` : _gw ? `${ic('current-location')} กำลังจับ GPS…` : `${ic('plus')} เสาตรงที่ยืน` }
+function gpsWait(best) { const t0 = Date.now(); return new Promise(res => {
+  const done = () => { clearInterval(iv); res(best) };
+  _gw = { best, now: done };
+  const iv = setInterval(() => { if (lastFix && lastFix.ts >= t0 && lastFix.acc < best.acc) best = _gw.best = lastFix;
+    if (best.acc <= 15 || Date.now() - t0 > 20000) done(); else { const b = $('#gps-fab'); if (b) b.innerHTML = fabText() } }, 700);
+  const b = $('#gps-fab'); if (b) b.innerHTML = fabText() }) }
 async function addPoleGPS() {
-  toast('กำลังจับพิกัด GPS…');
-  const f = await getFix();
+  if (_gw) { if (_gw.now) _gw.now(); return } /* กันกดซ้ำได้ 2 ต้น */
+  _gw = {}; const b = $('#gps-fab'); if (b) b.innerHTML = fabText();
+  const jid = job.id; let f = await getFix();
+  if (f && f.acc > 15) f = await gpsWait(f);
+  _gw = null; if (!job || job.id !== jid) return; renderMapUI();
   if (!f) { toast('จับ GPS ไม่ได้ — ใช้ "วางเสา" แตะบนแผนที่แทน'); return }
-  if (f.acc > 15 && !await ask('GPS คลาดเคลื่อน ±' + Math.round(f.acc) + ' ม. (เกิน 15 ม.) วางเสาตรงนี้เลยไหม? ย้ายทีหลังได้', 'วางเลย')) return;
   const p = newPoint('pole', f, 'gps', f.acc); autoSpan(p); insDefaults(p); save(p); SFX.drop(); drawFeatures(); renderMapUI();
   if (map) map.panTo([p.lat, p.lng]); if (mode === 'quick') return quickToast(p); openPole(p.id);
 }
-function quickToast(p) { const s = spans().find(x => x.b === p.id); toast('ปัก ' + p.label + ' · ' + p.height + ' ม.' + (s ? ' · ห่าง ' + spanLen(s) + ' ม.' : '')) }
+function quickToast(p) { const s = spans().find(x => x.b === p.id); toast('ปัก ' + p.label + ' · ' + p.height + ' ม.' + (s ? ' · ห่าง ' + spanLen(s) + ' ม.' : '') + (p.acc > 15 ? ' · GPS ±' + p.acc + ' ม. ย้ายทีหลังได้' : '')) }
 function onMapTap(ll) {
   if (!job) return;
   if (moveId) { const p = P(moveId); p.lat = +ll.lat.toFixed(7); p.lng = +ll.lng.toFixed(7); p.src = 'map'; p.acc = null; moveId = null; save(p); drawFeatures(); renderMapUI(); toast('ย้าย ' + p.label + ' แล้ว'); if (adv()) ADV.check([p.id, ...neighbors(p).map(n => n.id)]); return }
