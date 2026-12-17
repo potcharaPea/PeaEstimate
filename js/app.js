@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.27 · 17 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.28 · 17 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -439,6 +439,7 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showGuide()">${ic('help-circle', 's')} คู่มือ</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.28', '17 ธ.ค. 2569', ['เอาปุ่มกล้องบนแผนที่ (ข้าง "ต่อจาก P-xx") ออก — ถ้าจะแนบรูป ยังทำได้ที่หน้าเสา หัวข้อ "รูปหน้างาน"']],
   ['2.27', '17 ธ.ค. 2569', ['คู่มือการใช้งาน อธิบายทุกปุ่มในแอป — ปุ่ม "คู่มือ" หน้าแรก / ตั้งค่า และปุ่ม ? บนแผนที่',
     'โหมด "สอนพาทำ" พาปักเสา แก้หน้าเสา ดู BOM และส่งออกทีละขั้นในงานฝึก ไม่กระทบงานจริง']],
   ['2.26', '14 ธ.ค. 2569', ['ตั้งชนิดสายครั้งเดียวที่แถบปักด่วน (ปุ่ม 3-50AW) ช่วงที่ปักต่อจากนี้ใช้สายนี้ — เปลี่ยนช่วงที่ปักไปแล้วพร้อมกันได้',
@@ -625,7 +626,7 @@ function renderMapUI() {
       <div class="gpschip" id="gpsbox">${gpsText()}</div>
       <div class="grow"></div>
       <div style="display:flex;flex-direction:column;align-items:flex-end">
-        ${act && !ins ? `<div class="fromchip">ต่อจาก <b>${esc(act.label)}</b><label class="x" style="padding:4px;cursor:pointer" title="ถ่ายรูปแนบเสานี้">${ic('camera', 's')}${(act.photos || []).length ? `<b style="font-size:11px">${act.photos.length}</b>` : ''}<input type="file" accept="image/*" capture="environment" class="hidden" onchange="mapPhoto(this)"></label><button class="x" style="padding:4px" onclick="job.activeId=null;save();drawFeatures();renderMapUI()">${ic('x', 's')}</button></div>` : ''}
+        ${act && !ins ? `<div class="fromchip">ต่อจาก <b>${esc(act.label)}</b><button class="x" style="padding:4px" onclick="job.activeId=null;save();drawFeatures();renderMapUI()">${ic('x', 's')}</button></div>` : ''}
         <button class="fab" id="gps-fab" onclick="addPoleGPS()">${fabText()}</button>
       </div>
     </div>`;
@@ -873,7 +874,6 @@ function addGuy() { const p = cur(), nb = neighbors(p).filter(n => n.lat != null
 function setGuy(gid, k, v) { const p = cur(), g = p.guys.find(x => x.id === gid); g[k] = v; if (k === 'brg') g.auto = false; save(p); renderPole() }
 function delGuy(gid) { const p = cur(); p.guys = p.guys.filter(x => x.id !== gid); save(p); renderPole() }
 function pickGuyDir(gid) { guyPick = { pid: curPid, gid }; closeAllSheets(); if (!mapVis()) showTab('map'); renderMapUI() }
-async function mapPhoto(inp) { const p = job && P(job.activeId); if (!p) return; await addPhoto(inp, p); renderMapUI(); toast('แนบรูปกับ ' + p.label + ' แล้ว') } /* ปุ่มกล้องบนแผนที่ → เสาที่เพิ่งปัก */
 async function addPhoto(inp, pp) {
   const f = inp.files[0]; if (!f) return; const p = pp || cur(); inp.value = '';
   try { const url = await compressImage(f, 1280, 0.7), id = uid(); await phPut(id, url); p.photos = p.photos || []; p.photos.push(id); save(p); renderPole() }
