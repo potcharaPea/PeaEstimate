@@ -51,7 +51,7 @@ function buildDemoJob() {
   return j;
 }
 async function openDemo(fresh) {
-  const all = await dbAll(); let j = all.find(x => x.demo && !x.del);
+  const all = await dbAll(); let j = all.find(x => x.demo && !x.tutor && !x.del);
   if (j && fresh) { j.del = true; await dbPut(j); j = null }
   if (!j) { j = buildDemoJob(); await dbPut(j) }
   await openJob(j.id); toast('งานตัวอย่าง — ลองแตะเสา / เส้นสาย / แท็บสรุป BOM / ส่งออกได้เลย');

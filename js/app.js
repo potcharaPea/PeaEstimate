@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.26 · 14 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.27 · 17 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -340,8 +340,9 @@ async function renderHome() {
   else h += '<div class="lbl">งานล่าสุด</div>';
   list.forEach(j => h += jobCard(j));
   h += `<div class="lbl">ตัวอย่าง / นำเข้า</div>
+    <div class="card tap" onclick="showGuide()"><div class="row">${ic('school')}<div class="grow"><div class="t1">คู่มือ + สอนพาทำ</div><div class="t2">อธิบายทุกปุ่มในแอป และโหมดพาทำทีละขั้นในงานฝึก</div></div></div></div>
     <div class="card tap" onclick="openDemo()"><div class="row">${ic('map')}<div class="grow"><div class="t1">ดูงานตัวอย่าง</div><div class="t2">ขยายเขต 22kV 10 ต้น เลี้ยว 90° ตั้งหม้อแปลง พาดแรงต่ำ — ลองกด แก้ ส่งออกได้ ไม่กระทบงานจริง</div></div>
-      ${all.some(x => x.demo) ? `<button class="btn sm ghost" onclick="event.stopPropagation();openDemo(true)">${ic('refresh', 's')} เริ่มใหม่</button>` : ''}</div></div>
+      ${all.some(x => x.demo && !x.tutor) ? `<button class="btn sm ghost" onclick="event.stopPropagation();openDemo(true)">${ic('refresh', 's')} เริ่มใหม่</button>` : ''}</div></div>
     <div class="card tap" onclick="$('#imp-json').click()"><div class="row">${ic('device-floppy')}<div class="grow"><div class="t1">ไฟล์สำรองงาน (.json)</div><div class="t2">ไฟล์ที่ส่งออกจากแอปนี้</div></div></div></div>
     <div class="t2" style="text-align:center;margin-top:18px">PEA Survey เวอร์ชัน ${APP_VER}</div>
     ${creditBtn()}
@@ -435,9 +436,11 @@ function drawHomeMap(list, pr) {
 function hmapHi(id) { Object.entries(_hmMarks).forEach(([k, m]) => { const el = m.getElement(); if (el) el.firstChild.classList.toggle('hi', k === id) }) }
 /* เครดิตผู้พัฒนา — ปุ่มที่หน้าแรกและหน้าตั้งค่า */
 const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศก.กฟส.คำชะอี'], ['นายชัยศิริ บุญเชิด', 'วศก.กฟส.ศรีบุญเรือง']];
-function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
+function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showGuide()">${ic('help-circle', 's')} คู่มือ</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.27', '17 ธ.ค. 2569', ['คู่มือการใช้งาน อธิบายทุกปุ่มในแอป — ปุ่ม "คู่มือ" หน้าแรก / ตั้งค่า และปุ่ม ? บนแผนที่',
+    'โหมด "สอนพาทำ" พาปักเสา แก้หน้าเสา ดู BOM และส่งออกทีละขั้นในงานฝึก ไม่กระทบงานจริง']],
   ['2.26', '14 ธ.ค. 2569', ['ตั้งชนิดสายครั้งเดียวที่แถบปักด่วน (ปุ่ม 3-50AW) ช่วงที่ปักต่อจากนี้ใช้สายนี้ — เปลี่ยนช่วงที่ปักไปแล้วพร้อมกันได้',
     'ปุ่มกล้องข้าง "ต่อจาก P-xx" ถ่ายแล้วแนบรูปกับเสาต้นนั้นเลย ไม่ต้องเปิดหน้าเสา', 'สร้างงานใหม่ไม่ต้องพิมพ์ชื่อ — เว้นว่างไว้ แอปตั้งชื่อจากวันที่ให้ (แก้ทีหลังได้)']],
   ['2.25', '14 ธ.ค. 2569', ['กดค้างที่เสาบนแผนที่ แล้วลากไปวางที่ใหม่ได้เลย (หรือแตะตำแหน่งใหม่) — ย้ายผิดกด "เลิกทำ" ได้ · มีปุ่มลบให้ตรงนั้นด้วย',
@@ -460,7 +463,7 @@ function showChanges(since) {
 }
 function checkChanges() { /* คนใช้อยู่แล้วแต่ยังไม่มีค่าจำ (ก่อนมีระบบนี้) → นับว่าเห็นถึง 2.21 · ติดตั้งใหม่ → ไม่ต้องเด้ง */
   const seen = localStorage.getItem('pea2-seen') || (userName() || localStorage.getItem('pea2-office') ? '2.21' : '');
-  if (!seen) return localStorage.setItem('pea2-seen', CHANGES[0][0]);
+  if (!seen) { localStorage.setItem('pea2-seen', CHANGES[0][0]); if (!job && !_sheetStack.length) offerTour(); return }
   if (verGt(CHANGES[0][0], seen) && !_sheetStack.length) showChanges(seen); /* มีหน้าอื่นเปิดอยู่ → ไว้เด้งครั้งหน้า */
 }
 function showCredits() {
@@ -615,6 +618,7 @@ function renderMapUI() {
       ${desk() ? `<button class="fab-s" onclick="toggleMapFull()" title="${document.body.classList.contains('mapfull') ? 'แสดงแผงข้อมูล' : 'แผนที่เต็มจอ'}">${ic('layout-sidebar-right')}</button>` : ''}
       <button class="fab-s" onclick="fitAll()" title="ดูทั้งงาน">${ic('arrows-maximize')}</button>
       <button class="fab-s" onclick="zoomToMe()" title="ตำแหน่งฉัน">${ic('current-location')}</button>
+      <button class="fab-s" onclick="showGuide()" title="คู่มือ">${ic('help-circle')}</button>
     </div>
     <div class="mapbottom">
       ${mode === 'quick' && !moveId ? `<div class="chips scroll qh"><button class="chip" onclick="wireSheet()">${ic('route', 's')} ${esc(spanLabel(job.defWire))}</button>${Object.keys(POLE_CODES).map(h => `<button class="chip blue ${QH() === h ? 'on' : ''}" onclick="setQH('${h}')">${h} ม.</button>`).join('')}</div>` : ''}

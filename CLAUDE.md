@@ -10,6 +10,7 @@ v2 รื้อใหม่ทั้งหมดบน branch `v2-map` — จ�
 - `js/export.js` — ZIP / Shapefile+DBF UTF-8 / CSV / Excel XML / KML เขียนเอง ไม่พึ่งไลบรารี
 - `js/cloud.js` — ซิงก์ Supabase ผ่าน REST + สมัครสมาชิก · โปรเจกต์ pea-survey (hdgdosrlnjmwonusttou) org potcharapree — ต่อแล้ว
 - `js/advisor.js` — คำแนะนำตามมาตรฐานตอนปักเสา (ป๊อปอัป ไม่บังคับ): มุมเลี้ยว→หัวเสา, โยงต้นปลาย/ด้านข้าง/Storm, ช่วงเสายาว, เทโคน · ค่าตั้งใน `job.rules` (ที่มาของเกณฑ์เขียนไว้หัวไฟล์ — ระยะช่วงเสาสูงสุดยังเป็นค่าตั้งต้น ไม่ได้มาจากระเบียบ)
+- `js/guide.js` — คู่มือ (`GUIDE` อธิบายทุกปุ่ม) + สอนพาทำ (`TOUR` ชี้ปุ่มด้วย selector ทีละขั้น ในงานฝึก `tutor:true`) — เปลี่ยนหน้าตา/ปุ่มแล้วต้องแก้ข้อความและ selector ที่นี่ด้วย
 - `js/icons.js` — Tabler Icons ฝังเป็น path · `fonts/` — IBM Plex Sans Thai
 - `supabase/schema.sql` + `supabase/README.md` — ตาราง, RLS ตาม office, storage รูป
 - `.claude/skills/` — Supabase official agent skills (ใช้ตอนทำฝั่งฐานข้อมูล)

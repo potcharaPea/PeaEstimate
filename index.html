@@ -427,6 +427,10 @@ body.desk #view-home:has(.dh-mapwrap){height:100%;display:flex;flex-direction:co
 .hm-lab span{font-size:12px;color:var(--muted)}
 .hm-lab.hi{outline:3px solid var(--accent);z-index:9}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* สอนพาทำ (js/guide.js): จอหรี่เฉพาะเงารอบปุ่มที่ชี้ — แตะทะลุได้ทั้งจอ ป้ายเท่านั้นที่กดได้ */
+#tour{position:fixed;inset:0;z-index:2500;pointer-events:none}
+.tour-hole{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(18,12,30,.5);outline:3px solid var(--accent);transition:all .2s}
+.tour-tip{position:fixed;left:12px;right:12px;max-width:440px;margin:0 auto;background:var(--surface);color:var(--ink);border-radius:var(--r);box-shadow:var(--sh-3);padding:14px 16px;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -458,6 +462,7 @@ body.desk #view-home:has(.dh-mapwrap){height:100%;display:flex;flex-direction:co
 <script src="js/cloud.js"></script>
 <script src="js/advisor.js"></script>
 <script src="js/demo.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
