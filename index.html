@@ -195,6 +195,9 @@ details.fold>.card{box-shadow:none;margin:0;background:transparent;padding-top:0
 .syncdot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
 .maphint{background:rgba(28,27,34,.82);backdrop-filter:blur(6px);color:#fff;font-size:13px;font-weight:500;padding:7px 14px;border-radius:999px;text-align:center;max-width:94%}
 .maphint u{cursor:pointer;color:var(--accent);font-weight:700;text-decoration:none;margin-left:6px}
+.mapact{display:flex;gap:10px;pointer-events:auto}
+.mapact button{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 20px;border-radius:999px;border:0;background:#fff;color:#26232e;font:inherit;font-size:16px;font-weight:700;box-shadow:var(--sh-3);cursor:pointer}
+.mapact button.del{background:var(--red);color:#fff}
 .mapright{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 124px);z-index:500;display:flex;flex-direction:column;gap:10px}
 .fab-s{width:46px;height:46px;border-radius:14px;border:0;background:var(--surface);color:var(--ink);box-shadow:var(--sh-2);display:grid;place-items:center}
 .mapbottom{position:absolute;left:10px;right:10px;bottom:16px;z-index:500;display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;pointer-events:none}
@@ -206,7 +209,11 @@ details.fold>.card{box-shadow:none;margin:0;background:transparent;padding-top:0
 .fab:active{transform:scale(.97)}
 /* markers */
 .pm-icon{box-shadow:0 1px 4px rgba(0,0,0,.5);border-style:solid;position:relative}
-.leaflet-marker-icon{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none} .held .pm-icon,.held .mk-icon{transform:scale(1.5);box-shadow:0 0 0 4px #ffc93c,0 4px 10px rgba(0,0,0,.5)} .leaflet-marker-draggable{cursor:grab}
+.leaflet-marker-icon{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none} .held .pm-icon,.held .mk-icon{transform:translateY(-22px) scale(1.5);box-shadow:0 0 0 4px #ffc93c,0 10px 14px rgba(0,0,0,.45);animation:heldUp .7s ease-in-out infinite alternate}
+/* กดค้าง = ยกเสาลอยขึ้น: เสาเด้งขึ้นลง + เงาบนพื้นยืดหด ให้เห็นชัดว่าหยิบต้นนี้อยู่ */
+.held::before{content:'';position:absolute;left:50%;top:50%;width:30px;height:12px;margin:-3px 0 0 -15px;border-radius:50%;background:rgba(0,0,0,.6);box-shadow:0 0 0 2px #ffc93c;animation:heldSh .7s ease-in-out infinite alternate}
+@keyframes heldUp{from{transform:translateY(-16px) scale(1.5)}to{transform:translateY(-28px) scale(1.5)}}
+@keyframes heldSh{from{transform:scale(1)}to{transform:scale(.65);opacity:.55}} .leaflet-marker-draggable{cursor:grab}
 .pm-icon.active{outline:3px solid var(--accent);outline-offset:2px}
 .pm-icon.done:after{content:'✓';position:absolute;right:-9px;top:-9px;background:var(--green);color:#fff;border-radius:50%;width:15px;height:15px;font-size:10px;font-weight:900;display:grid;place-items:center;border:1.5px solid #fff}
 .mk-icon{width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 5px rgba(0,0,0,.4);color:#15803d}
