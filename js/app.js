@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.29 · 17 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.30 · 18 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -439,6 +439,7 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showGuide()">${ic('help-circle', 's')} คู่มือ</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.30', '18 ธ.ค. 2569', ['ปักด่วน: ตั้งระยะห่างเสาได้ (ปุ่ม "ระยะอิสระ" ที่แถบล่าง) เช่น 40 ม. แล้วแตะแผนที่ไปทางที่จะเดินสาย แอปปักเสาทุก 40 ม. ให้เอง — ทางตรงยาวๆ แตะไกลทีเดียวได้หลายต้น กดย้อนกลับทีเดียวยกเลิกทั้งชุด']],
   ['2.29', '17 ธ.ค. 2569', ['กดค้างที่เสาแล้วเห็นชัดขึ้น: เสาลอยขึ้นจากพื้น มีเงาใต้เสา เด้งขึ้นลงเบาๆ และมือถือสั่นตอนยก', 'ปุ่ม ลบเสา / ยกเลิก ตอนยกเสา (และยกเลิกตอนลากสาย / ตั้งทิศโยง) เป็นปุ่มใหญ่ กดง่ายขึ้น', 'แถบเลือกขนาดเสาเลื่อนลงมาชิดปุ่ม เสาตรงที่ยืน กดด้วยนิ้วโป้งง่ายขึ้น']],
   ['2.28', '17 ธ.ค. 2569', ['เอาปุ่มกล้องบนแผนที่ (ข้าง "ต่อจาก P-xx") ออก — ถ้าจะแนบรูป ยังทำได้ที่หน้าเสา หัวข้อ "รูปหน้างาน"']],
   ['2.27', '17 ธ.ค. 2569', ['คู่มือการใช้งาน อธิบายทุกปุ่มในแอป — ปุ่ม "คู่มือ" หน้าแรก / ตั้งค่า และปุ่ม ? บนแผนที่',
@@ -592,6 +593,23 @@ function drawFeatures() {
 const MODES = [['quick', 'bolt', 'ปักด่วน'], ['select', 'pointer', 'เลือก'], ['place', 'map-pin', 'วางเสา'], ['link', 'route', 'ลากสาย'], ['mark', 'tree', 'หมุดอื่น']];
 const QH = () => localStorage.getItem('pea2-qh') || '12'; /* ขนาดเสาที่เลือกไว้ในปักด่วน — ใช้เป็นค่าตั้งต้นเสาใหม่ด้วย */
 function setQH(h) { localStorage.setItem('pea2-qh', h); SFX.pick(); renderMapUI() }
+/* ระยะห่างเสาคงที่ในปักด่วน (0 = อิสระ) — แตะแผนที่แล้วปักทุก D ม. จากต้นที่ต่อไปทางจุดที่แตะ */
+const QS = () => +localStorage.getItem('pea2-qs') || 0;
+function spacingSheet() { const d = QS();
+  sheet(head('ระยะห่างเสา') + `<div class="t2" style="margin-bottom:10px">ตั้งระยะแล้วแตะแผนที่ไปทางที่จะเดินสาย แอปจะปักเสาทุกๆ ระยะนี้จากต้นที่ต่อให้เอง แตะไกล = ปักหลายต้นทีเดียว</div>
+    <div class="chips" style="margin-bottom:12px">${[0, 30, 35, 40, 45, 50].map(m => `<button class="chip ${d === m ? 'on' : ''}" onclick="setQS(${m})">${m ? m + ' ม.' : 'อิสระ (ตามที่แตะ)'}</button>`).join('')}</div>
+    <div class="t1">กำหนดเอง (เมตร)</div><div style="display:flex;gap:8px;margin:6px 0 14px"><input id="qs-in" type="number" inputmode="numeric" min="5" max="200" value="${d || ''}" style="flex:1"><button class="btn accent" style="width:auto" onclick="setQS(+$('#qs-in').value)">${ic('check')} ใช้</button></div>`) }
+function setQS(m) { if (m && (m < 5 || m > 200)) return toast('ใส่ระยะ 5–200 ม.'); localStorage.setItem('pea2-qs', m || ''); SFX.pick(); closeSheet(); renderMapUI(); toast(m ? 'ปักทุก ' + m + ' ม. จากต้นที่ต่อ' : 'ปักตรงจุดที่แตะ') }
+/* ปักหลายต้นห่างเท่ากันจากต้นที่ต่อไปทาง ll · จำนวน = ระยะที่แตะ / D ปัดเศษ · save ครั้งเดียว = ย้อนกลับทีเดียวทั้งชุด */
+function quickSpaced(ll, D) {
+  const from = P(job.activeId), n = Math.max(1, Math.round(GEO.dist(from, ll) / D)), brg = GEO.bearing(from, ll);
+  if (n > 50) return toast('ไกลเกินไป ' + n + ' ต้น — แตะใกล้ขึ้น (ไม่เกิน 50 ต้นต่อครั้ง)');
+  const made = [];
+  for (let i = 1; i <= n; i++) { const p = newPoint('pole', GEO.dest(from, brg, D * i), 'map'); autoSpan(p); insDefaults(p); made.push(p) }
+  save(made[n - 1]); SFX.drop(); drawFeatures(); renderMapUI();
+  if (n === 1) return quickToast(made[0]);
+  toast('ปัก ' + made[0].label + '–' + made[n - 1].label + ' (' + n + ' ต้น) · ห่าง ' + D + ' ม.', undoLast);
+}
 /* สายที่จะพาด: ตั้งครั้งเดียวจากแถบปักด่วน — ช่วงที่ปักต่อจากนี้ใช้ค่านี้ (job.defWire) */
 function wireSheet() { sheet('<div id="wire-sheet"></div>'); renderWire() }
 function renderWire() { const d = job.defWire, h = $('#wire-sheet'), n = spans().length; if (!h) return;
@@ -625,7 +643,7 @@ function renderMapUI() {
     </div>
     <div class="mapbottom">
       ${act && !ins ? `<div style="width:100%;display:flex;justify-content:flex-end"><div class="fromchip">ต่อจาก <b>${esc(act.label)}</b><button class="x" style="padding:4px" onclick="job.activeId=null;save();drawFeatures();renderMapUI()">${ic('x', 's')}</button></div></div>` : ''}
-      ${mode === 'quick' && !moveId ? `<div class="chips scroll qh"><button class="chip" onclick="wireSheet()">${ic('route', 's')} ${esc(spanLabel(job.defWire))}</button>${Object.keys(POLE_CODES).map(h => `<button class="chip blue ${QH() === h ? 'on' : ''}" onclick="setQH('${h}')">${h} ม.</button>`).join('')}</div>` : ''}
+      ${mode === 'quick' && !moveId ? `<div class="chips scroll qh"><button class="chip" onclick="wireSheet()">${ic('route', 's')} ${esc(spanLabel(job.defWire))}</button><button class="chip ${QS() ? 'on' : ''}" onclick="spacingSheet()">${ic('ruler-measure', 's')} ${QS() ? 'ห่าง ' + QS() + ' ม.' : 'ระยะอิสระ'}</button>${Object.keys(POLE_CODES).map(h => `<button class="chip blue ${QH() === h ? 'on' : ''}" onclick="setQH('${h}')">${h} ม.</button>`).join('')}</div>` : ''}
       <div class="gpschip" id="gpsbox">${gpsText()}</div>
       <div class="grow"></div>
       <button class="fab" id="gps-fab" onclick="addPoleGPS()">${fabText()}</button>
@@ -709,6 +727,7 @@ function onMapTap(ll) {
   if (!job) return;
   if (moveId) return movePoint(P(moveId), ll);
   if (guyPick) { const p = P(guyPick.pid), g = p.guys.find(x => x.id === guyPick.gid); if (g) { g.brg = Math.round(GEO.bearing(p, ll)); g.auto = false } guyPick = null; save(p); drawFeatures(); renderMapUI(); openPole(p.id); return }
+  if (mode === 'quick' && QS() && job.activeId && P(job.activeId) && !P(job.activeId).del && P(job.activeId).lat != null) return quickSpaced(ll, QS());
   if (mode === 'place' || mode === 'quick') { const p = newPoint('pole', ll, 'map'); autoSpan(p); insDefaults(p); save(p); SFX.drop(); drawFeatures(); renderMapUI(); if (isIns()) return openPole(p.id); if (mode === 'quick') return quickToast(p); toast('วาง ' + p.label + ' แล้ว — แตะจุดถัดไปได้เลย'); return }
   if (mode === 'mark') { const p = newPoint('tree', ll, 'map'); save(p); drawFeatures(); openPole(p.id) }
 }
