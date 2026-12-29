@@ -4,7 +4,7 @@
    พาดแรงต่ำ 4 เส้นพร้อมไฟสาธารณะไปในหมู่บ้าน เปลี่ยนสายแรงต่ำเดิม และรื้อเสา/สาย/โคมเก่าท้ายแนว
    เปลี่ยนเนื้องานตัวอย่าง → เพิ่ม DEMO_V (งานตัวอย่างเดิมที่ผู้ใช้ไม่เคยแก้ = แทนด้วยอันใหม่ · เคยแก้ = เก็บไว้) */
 'use strict';
-const DEMO_V = 3, DEMO_AT = { lat: 16.599572, lng: 104.432763 };
+const DEMO_V = 4, DEMO_AT = { lat: 16.599572, lng: 104.432763 };
 /* ตัวช่วยสร้างเสา/สาย — ต้องเรียกตอน job = j (newPoint ใช้ตัวแปร job) */
 function demoKit(j) {
   const it = (t, c, st, q) => mkItem(t, c, st || 'cons', q || 1);
@@ -13,14 +13,14 @@ function demoKit(j) {
     mark: (cat, lat, lng, note, items) => Object.assign(newPoint(cat, { lat, lng }, 'map'), { note, items: items || [] }),
     guy: (brg, kind, st) => ({ id: uid(), kind, brg, auto: false, st: st || 'cons', t: 's', code: kind === 'lv' ? '13001' : '23005' }),
     eq: (k, st, x) => Object.assign({ id: uid(), k, st, lv: false, ph: 3, kva: 50 }, x || {}),
-    span: (a, b, o) => { const s = Object.assign({ id: uid(), a: a.id, b: b.id, volt: 'MV', wire: '50AW', code: '1020010002', phases: 3, st: 'cons', remWire: '', remPhases: 3 }, o); touch(s); j.spans.push(s); return s } };
+    span: (a, b, o) => { const s = Object.assign({ id: uid(), a: a.id, b: b.id, volt: 'MV', wire: '50A', code: '1020010002', phases: 3, st: 'cons', remWire: '', remPhases: 3 }, o); touch(s); j.spans.push(s); return s } };
 }
 function blankJob(o, fill) {
   const t0 = Date.now(), j = Object.assign({ id: uid(), type: 'expand', office: myOffice(), demo: true, created: t0, updatedAt: t0, by: userName(), points: [], spans: [], presets: [] }, o);
   migrateJob(j); const keep = job; job = j; try { if (fill) fill(j, demoKit(j)) } finally { job = keep }
   j.points.forEach(p => { p.ts = t0 }); return j;
 }
-const LIGHT = '1070010301', LVW = { volt: 'LV', wire: '50A', code: '', phases: 4, remPhases: 4 };
+const LIGHT = '1070010301', LVW = { volt: 'LV', wire: '50AW', code: '', phases: 4, remPhases: 4 };
 function fillDemo(j, K) {
   const { it, pole, guy, eq, span, mark } = K, B = DEMO_AT, dLat = 0.00063, dLng = 0.00066, lv = 0.00035; /* ≈ 70 ม. / แรงต่ำ ≈ 39 ม. */
   const sp = () => it('s', '20201'), de = q => it('s', '20206', 'cons', q);
@@ -49,8 +49,8 @@ function fillDemo(j, K) {
   /* แนวเดิม: เปลี่ยนสายช่วงแรก แล้วรื้อเสา สาย โคมเก่าช่วงท้าย */
   const P13 = pole(Y - 3 * lv, X + 2 * lv, { kind: 'exist', height: '', struct: 'R4', structRm: 'R2', note: 'เสาเดิม — เปลี่ยนแร็คและสายแรงต่ำ', items: [it('s', '10001'), it('s', '10021', 'rem')] });
   const P14 = pole(Y - 3 * lv, X + 3 * lv, { kind: 'remove', height: '8', structRm: 'R2', note: 'เสาเก่าไม่มีผู้ใช้ไฟแล้ว รื้อออก', items: [it('s', '10024', 'rem'), it('m', LIGHT, 'rem')] });
-  span(P12, P13, Object.assign({}, LVW, { st: 'both', remWire: '25 THW-A', remPhases: 2 }));
-  span(P13, P14, Object.assign({}, LVW, { st: 'rem', wire: '25 THW-A', phases: 2 }));
+  span(P12, P13, Object.assign({}, LVW, { st: 'both', remWire: '25AW', remPhases: 2 }));
+  span(P13, P14, Object.assign({}, LVW, { st: 'rem', wire: '25AW', phases: 2 }));
   mark('tree', B.lat + 1.5 * dLat, B.lng + 0.00012, 'ตัดกิ่งมะม่วงใต้แนวสาย ประมาณ 10 ม.');
   mark('meter', P11.lat - 0.00008, P11.lng + 0.0003, 'บ้านผู้ขอใช้ไฟ — มิเตอร์ 1 เฟส 15(45)A', [it('m', '1060050009'), it('s', '41001')]);
   mark('note', P4.lat + 0.0004, P4.lng - 0.00016, 'ลำห้วย — รถเครนเข้าได้เฉพาะฝั่งตะวันตก');

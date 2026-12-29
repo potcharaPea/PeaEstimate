@@ -40,12 +40,12 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.37 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.38 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
 const STRUCTS_LV = ['R1', 'R2', 'R3', 'R4'];
-const WIRES = { MV: ['50AW', '120AW', '185AW', '50SAC', '185SAC', '50ACSR', '120A', '185A'], LV: ['50A', '95A', '2x50 THW-A', '25 THW-A'] };
+const WIRES = { MV: ['50SAC', '185SAC', '50ACSR', '50A', '120A', '185A'], LV: ['50AW', '95AW', '25AW', '50A', '95A'] }; /* ชื่อสายตามรายการใน GIS (แรงสูงไม่มี AW) — ขนาดอื่นพิมพ์เองได้ */
 const DEF_GUY = { t: 's', code: '13033' }; // ANCHOR GUY, GY-02, 50 SQ.MM. ... ON 12 M. POLE
 const DEF_COUNTERS = [
   { st: 'rem', t: 's', code: '24004', short: 'Pin Type' },        // SET OF INSULATOR PIN TYPE 22 KV.
@@ -269,7 +269,7 @@ function save(o) {
    เก็บเฉพาะเนื้องาน (ไม่รวม ts/by/activeId) · ตอนย้อน: ของที่เปลี่ยน = แทนด้วยของเดิม + touch (ซิงก์ไปเครื่องอื่นด้วย),
    ของที่เพิ่งสร้าง = ทำเครื่องหมายลบ (ไม่ลบทิ้งจริง เพราะอาจซิงก์ไปแล้ว) */
 let undoStack = [], _undoCur = null, _undoBusy = false;
-const UNDO_KEYS = ['name', 'points', 'spans', 'presets', 'insLast', 'rules', 'counters', 'defWire', 'defGuy', 'autoSpan', 'flip'];
+const UNDO_KEYS = ['name', 'points', 'spans', 'presets', 'insLast', 'rules', 'counters', 'defWire', 'defGuy', 'autoSpan', 'flip', 'gis'];
 const undoRep = (k, v) => (k === 'ts' || k === 'by') ? undefined : v;
 function jobSnap() { const o = {}; UNDO_KEYS.forEach(k => { if (job[k] !== undefined) o[k] = job[k] }); return JSON.stringify(o, undoRep) }
 function undoReset() { undoStack = []; _undoCur = job ? jobSnap() : null; updUndo() }
@@ -378,7 +378,7 @@ function showTab(t) {
 function migrateJob(j) {
   j.points = j.points || []; j.spans = j.spans || []; j.presets = j.presets || []; j.flip = j.flip || {}; /* ฝั่งสายที่ผู้ใช้สลับเอง (wires.js) */
   if (j.type === 'insulator' && !j.counters) j.counters = JSON.parse(JSON.stringify(DEF_COUNTERS));
-  j.defWire = j.defWire || { volt: 'MV', wire: '50AW', code: '', phases: 3, st: j.type === 'expand' ? 'cons' : 'exist' };
+  j.defWire = j.defWire || { volt: 'MV', wire: '50SAC', code: '', phases: 3, st: j.type === 'expand' ? 'cons' : 'exist' };
   j.defGuy = j.defGuy || DEF_GUY; if (j.autoSpan == null) j.autoSpan = JOB_TYPES[j.type].autoSpan;
 }
 function refresh() { if (!job) return; if (mapVis()) { drawFeatures(); renderMapUI() } if (tab === 'list') renderList(); if (tab === 'bom') renderBom(); if (tab === 'survey') renderSurvey() }
@@ -504,6 +504,9 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showGuide()">${ic('help-circle', 's')} คู่มือ</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.38', '29 ธ.ค. 2569', ['แพ็กเขียนแบบใหม่: แยกชั้น รหัส ข้อความ มุม และตำแหน่งแบบเดียวกับที่คนเขียนผังใน GIS กฟภ. (เสา สาย หม้อแปลง สวิตช์ โคมไฟ โยง ล่อฟ้า กราวด์ เส้น E-service)', 'หน้าส่งออกมี "ตรวจก่อนลง GIS" บอกว่าเสา/สายไหนข้อมูลยังไม่ครบ แตะแล้วไปแก้ได้เลย', 'ตั้งค่าที่ใช้ลง GIS ได้: 22/33 kV, เฟส, ชนิดโคม', 'ตัวเลือกขนาดสายใช้ชื่อตาม GIS — งานใหม่เริ่มที่แรงสูง 50SAC แรงต่ำ 50AW'], [
+    ['package-export', 'แพ็กเขียนแบบสำหรับ GIS', 'แยกชั้นและใส่รหัสแบบงานออกแบบจริง ลดงานวาดซ้ำใน GIS'],
+    ['circle-check', 'ตรวจก่อนลง GIS', 'บอกเสาและสายที่ข้อมูลยังไม่ครบ แตะแล้วไปแก้ได้เลย']]],
   ['2.37', '29 ธ.ค. 2569', ['แถบโหมดด้านบนบนมือถือเห็นครบทุกปุ่ม ไม่ล้นขอบจอ และข้อความแนะนำไม่โดนปุ่มด้านขวาบัง']],
   ['2.36', '29 ธ.ค. 2569', ['แนวสายวางแบบผัง กฟภ.: เส้นขนานไปข้างแนวเสา ไม่ลากผ่านกลางเสา — แรงสูงห่างเสา 4 ม. แรงต่ำห่างเสา 6 ม. คนละฝั่ง (วัดจากระบบจำหน่ายเดิม) ระยะห่างแต่ละเสายังโชว์เหมือนเดิม', 'เสาต้นเดียวพาดได้ทั้งแรงสูงและแรงต่ำ — เปิดที่ปุ่มชนิดสายในปักด่วน หรือแตะเส้นสายแล้วกด "พาดแรงต่ำบนเสาเดียวกัน"', 'สายขึ้นผิดฝั่งถนน กด "สลับฝั่ง" ที่แถบปักด่วน หรือในหน้าสาย (ทั้งแนว / ตั้งแต่ช่วงนี้ไป)', 'แผนที่โล่งขึ้น: ตัวหนังสือ เสา และสัญลักษณ์เล็กลง ขนาดสายเขียนครั้งเดียวต่อแนว ซูมเข้าใกล้แล้วขนาดเสา/หัวเสาขึ้นให้', 'สวิตช์อยู่บนเส้นสาย หม้อแปลงอยู่ข้างเสา และไฟล์ที่ส่งออกวางแนวสายแบบเดียวกัน'], [
     ['route', 'แนวสายแบบผัง กฟภ.', 'เส้นขนานข้างแนวเสา แรงสูงฝั่งถนน แรงต่ำอีกฝั่ง ระยะเสาโชว์เหมือนเดิม', 'ดูตัวอย่าง', 'openDemo()'],
@@ -733,7 +736,7 @@ function renderWire() { const d = job.defWire, h = $('#wire-sheet'), n = spans()
     ${n ? `<button class="btn tonal" onclick="wireAll()">${ic('route', 's')} ใช้กับ ${n} ช่วงที่ปักไปแล้วด้วย</button>` : ''}
     <button class="btn accent" onclick="closeSheet()">${ic('check')} ตกลง</button>` }
 function setDefWire(k, v) { const d = job.defWire; d[k] = v; if (k === 'volt') d.wire = WIRES[v][0]; if (k !== 'phases') d.code = ''; SFX.pick(); save(); renderWire(); renderMapUI() }
-function setDefLv(k, v) { const d = job.defWire; if (!k) { if (d.lv) delete d.lv; else d.lv = { wire: '50A', phases: 4 } } else d.lv[k] = v; SFX.pick(); save(); renderWire(); renderMapUI() }
+function setDefLv(k, v) { const d = job.defWire; if (!k) { if (d.lv) delete d.lv; else d.lv = { wire: '50AW', phases: 4 } } else d.lv[k] = v; SFX.pick(); save(); renderWire(); renderMapUI() }
 function wireAll() { const d = job.defWire; if (d.lv && d.volt === 'MV') spans().forEach(s => { if (s.volt === 'MV') { const t = WR.pair(s); if (t) { Object.assign(t, { wire: d.lv.wire, phases: d.lv.phases, code: '' }); touch(t) } else WR.addPair(s, d.lv) } });
   spans().filter(s => s.volt === d.volt || !WR.pair(s)).forEach(s => { Object.assign(s, { volt: d.volt, wire: d.wire, code: d.code, phases: d.phases }); touch(s) }); save(); closeSheet(); drawFeatures(); toast('เปลี่ยนสายทุกช่วงเป็น ' + spanLabel(d) + ' แล้ว', undoLast) }
 const HINT = { quick: 'เลือกขนาดเสา แล้วแตะแผนที่ปักไปเรื่อยๆ · กดค้างที่เสาเพื่อย้าย', select: 'แตะเสาหรือเส้นสายเพื่อแก้ไข · กดค้างที่เสาเพื่อย้าย', place: 'แตะแผนที่เพื่อวางเสา — ต่อสายจากเสาที่ไฮไลต์ให้เอง', link: 'แตะเสาต้นแรก แล้วแตะเสาต้นที่สอง', mark: 'แตะแผนที่เพื่อปักหมุด ต้นไม้ / มิเตอร์ / หมายเหตุ' };
@@ -1234,10 +1237,21 @@ function renderBom() {
 }
 
 /* ---------- EXPORT ---------- */
+/* ตรวจก่อนส่งออก + ค่าที่ GIS ต้องใช้แต่ไม่ได้ถามตอนสำรวจ (job.gis) */
+function gisCard() {
+  const c = DFC.cfg(), w = DFC.build().warn, hard = w.filter(x => !x.soft).length, sg = (k, l) => `<div class="seg" style="margin:6px 0 12px">${l.map(([v, t]) => `<button class="${String(c[k]) === String(v) ? 'on' : ''}" onclick="setGis('${k}','${v}')">${t}</button>`).join('')}</div>`;
+  return `<div class="card" id="gis-card"><div class="row" style="align-items:flex-start"><div class="grow"><div class="t1">${ic(w.length ? 'alert-triangle' : 'circle-check', 's')} ตรวจก่อนลง GIS</div><div class="t2">${w.length ? (hard ? `ควรแก้ ${hard} จุด` : 'ไม่มีจุดที่ต้องแก้') + (w.length > hard ? ` · ให้ดู ${w.length - hard} จุด` : '') : 'ข้อมูลครบ พร้อมส่งออก'}</div></div></div>
+    ${w.slice(0, 12).map(x => `<div class="row tap" style="padding:7px 0;border-top:1px solid var(--line)" ${x.pid ? `data-x="${esc(x.pid)}" onclick="openPole(this.dataset.x)"` : x.sid ? `data-x="${esc(x.sid)}" onclick="openSpan(this.dataset.x)"` : ''}><div class="grow t2" style="${x.soft ? '' : 'color:var(--red)'}">${esc(x.t)}</div><span class="t2">›</span></div>`).join('')}${w.length > 12 ? `<div class="t2">และอีก ${w.length - 12} จุด (ดูครบใน drawing_plan.md)</div>` : ''}
+    <details style="margin-top:10px"><summary class="t1">ค่าที่ใช้ลง GIS</summary><div style="margin-top:10px">
+      <div class="t2">ระบบแรงสูง</div>${sg('kv', [['M2', '22 kV'], ['M1', '33 kV']])}<div class="t2">แรงสูง 2 เส้น และหม้อแปลง 1 เฟส ต่อเฟส</div>${sg('mv2', [[6, 'AB'], [3, 'BC'], [5, 'CA']])}
+      <div class="t2">แรงต่ำ 1 เฟส ต่อเฟส</div>${sg('lv1', [[4, 'A'], [2, 'B'], [1, 'C']])}<div class="t2">โคมไฟสาธารณะ</div>${sg('lamp', Object.entries(DFC.LAMPS).map(([k, v]) => [k, v[0]]))}</div></details></div>`;
+}
+function setGis(k, v) { job.gis = Object.assign({}, job.gis, { [k]: v }); SFX.pick(); save(); const y = $('#gis-card details').open; renderExport(); $('#gis-card details').open = y }
 function renderExport() {
   const card = (icon, t, d, btn) => `<div class="card"><div class="row" style="align-items:flex-start"><div class="ji job improve" style="width:42px;height:42px;border-radius:6px;display:grid;place-items:center;border:1px solid var(--line-2);color:var(--ink)">${ic(icon)}</div><div class="grow"><div class="t1">${t}</div><div class="t2">${d}</div></div></div>${btn}</div>`;
   $('#view-export').innerHTML = `<div class="h1">ส่งออก</div><div class="t2" style="margin:0 4px 12px">ไฟล์ทั้งหมดสร้างในเครื่อง ใช้ได้แม้ไม่มีเน็ต</div>
-    ${card('package-export', 'แพ็กเขียนแบบ (ZIP)', 'Shapefile ของเสา สาย โยง ข้อความบ่งชี้ (UTM 47N แบบผัง กฟภ. + WGS84) · drawing_plan.md ให้ Claude ช่วยเขียนแบบใน GIS · BOM · รูปหน้างาน', `<button class="btn accent" onclick="exportPack()">${ic('download')} ดาวน์โหลดแพ็กเขียนแบบ</button>`)}
+    ${isIns() ? '' : gisCard()}
+    ${card('package-export', 'แพ็กเขียนแบบ (ZIP)', 'ชุดนำเข้างานออกแบบใน GIS (แยกชั้น รหัส ข้อความแบบผัง กฟภ.) · drawing_plan.md วิธีนำเข้า ให้คนหรือ Claude ทำตาม · BOM · รูปหน้างาน', `<button class="btn accent" onclick="exportPack()">${ic('download')} ดาวน์โหลดแพ็กเขียนแบบ</button>`)}
     ${card('file-spreadsheet', 'Excel ประมาณการ', 'BOM แยกแผนก ทั้งแบบชุด SET และกระจายเป็นพัสดุ + รายเสา + ช่วงสาย', `<button class="btn tonal" onclick="exportXls()">${ic('download', 's')} ดาวน์โหลด .xls</button>`)}
     ${card('world', 'KML', 'เปิดใน Google Earth / Google My Maps', `<button class="btn tonal" onclick="exportKml()">${ic('download', 's')} ดาวน์โหลด .kml</button>`)}
     ${card('file-text', 'CSV รายเสา', 'พิกัด ข้อความรื้อ/ติดตั้ง โยง หมายเหตุ ลิงก์ Google Maps', `<button class="btn tonal" onclick="exportPolesCsv()">${ic('download', 's')} ดาวน์โหลด .csv</button>`)}
@@ -1322,22 +1336,31 @@ function geojson(fd) {
   fd.markRows.forEach(r => pt(r.p, Object.assign({ layer: 'mark' }, r.attrs)));
   return JSON.stringify({ type: 'FeatureCollection', name: job.name, features: f }, null, 1);
 }
-function drawingPlan(fd) {
+function drawingPlan(fd, D) {
   const T = JOB_TYPES[job.type], f2 = n => Number(n).toFixed(2);
   let m = `# แผนเขียนแบบ: ${job.name}\n\n` +
     `- ประเภทงาน: ${T.name} · หน่วยงาน: ${job.office || '-'} · ส่งออก ${new Date().toLocaleString('th-TH')} โดย ${userName() || '-'}\n` +
     `- เสา ${fd.poleRows.length} ต้น · ช่วงสาย ${fd.spanRows.length} ช่วง · สายยึดโยง ${fd.guyRows.length} ชุด · หมุดอื่น ${fd.markRows.length}\n` +
     `- ระบบพิกัดผัง กฟภ.: **WGS84 / UTM โซน 47N (บังคับโซน 47 ทั้งประเทศ, EPSG:32647)** — ค่า X47/Y47 ใช้วางตำแหน่งในผังได้ตรง\n\n` +
-    `## สำหรับ Claude (computer use) — วิธีลงผังใน GIS\n` +
-    `1. GIS อยู่ใน Citrix — ผู้ใช้ต้องคัดลอกไฟล์ในแพ็กนี้เข้าเครื่อง Citrix ก่อน\n` +
-    `2. เพิ่มเลเยอร์จาก \`gis_utm47/\` (ถ้า GIS รับ .prj ไม่ได้ ใช้ \`gis_wgs84/\`): \`labels\`, \`poles\`, \`spans\`, \`guys\`, \`marks\`\n` +
-    `3. เลเยอร์ \`labels\`: Label = ฟิลด์ \`TEXT\`, สีตามฟิลด์ \`COLOR\` (red = รื้อถอน, blue = ติดตั้ง) แล้วแปลงเป็น Annotation\n` +
-    `4. วาดตามตารางด้านล่างทีละต้น หาตำแหน่งด้วย X47/Y47 (Go To XY)\n` +
-    `   - เสาใหม่ = สี่เหลี่ยมทึบน้ำเงิน ข้อความ \`12(IN)\` · เสารื้อ = สี่เหลี่ยมขอบแดง ข้อความ \`12(RM)\` · ชุดหัวเสา เช่น \`DE/DE\` สีน้ำเงิน, \`RM R1,R3\` สีแดง\n` +
-    `   - อุปกรณ์บนเสา (ฟิลด์ EQUIP) ใช้สัญลักษณ์ตามตารางสัญลักษณ์ในผัง: หม้อแปลง △ (\`1-P,30 kVA(IN)\`), ล่อฟ้า (\`LV LA(IN)\`), สายต่อลงดิน (\`LV GR(IN)\`), DOF, DS, LB, LBS(SF6), CAP, Recloser (R), โคมไฟถนน (เสามีขา 4 ด้าน) — สีน้ำเงิน (IN) / แดง (RM)\n` +
-    `5. สายยึดโยง: วาดขีดสั้นออกจากเสาไปทางทิศ BRG (องศาจากทิศเหนือ ตามเข็มนาฬิกา) ปลายเป็นขีดขวาง — น้ำเงิน = ติดตั้งใหม่, แดง = รื้อถอน · ไม่ต้องหาพิกัดสมอ (เส้นใน guys.shp เป็นแค่สัญลักษณ์บอกทิศ)\n` +
-    `6. สาย: ข้อความแบบ \`3-50AW(IN)\` = 3 เส้น สาย 50AW ติดตั้งใหม่, \`(RM)\` = รื้อถอน · แรงสูงเส้นประจุด, แรงต่ำเส้นประ · เส้นใน spans.shp วางแบบผัง กฟภ. แล้ว: ขนานแนวเสา แรงสูงห่างเสา 4 ม. (ฝั่งถนน) แรงต่ำห่างเสา 6 ม. (อีกฝั่ง) — ระยะช่วงใช้ LEN_M (วัดเสาถึงเสา)\n` +
-    `7. ทำเสร็จแต่ละต้นให้ติ๊ก ☐ → ☑ และแจ้งผู้ใช้ถ้าตำแหน่งไม่ตรงกับแนวเสาเดิมใน GIS (อย่าย้ายเองโดยไม่ถาม)\n\n` +
+    `## ไฟล์ที่ใช้\n\n` +
+    `- \`gis_design/\` — ชุดที่จัดหน้าตาเดียวกับงานออกแบบใน GIS (ชั้น DFC_*): ฟิลด์ รหัส ข้อความ มุม ตำแหน่ง แยกชั้นแล้ว ข้างในมี \`shp/\` (ชื่อฟิลด์ตัดเหลือ 10 ตัว ดู \`field_map.csv\`), \`json/\` (ชื่อฟิลด์เต็ม) และ \`import_arcmap.py\`\n` +
+    `- \`gis_utm47/\` — แบบร่างเดิม (เสา สาย โยง ข้อความทุกบรรทัด หมุด) ใช้ดูประกอบ\n` +
+    `- ชุด \`gis_design\` มีเฉพาะของที่มีงาน (ติดตั้ง/รื้อ/เปลี่ยน) เสาและสายเดิมที่ไม่มีงานไม่ใส่ เพราะมีใน GIS แล้ว\n\n` +
+    `| ชั้น | จำนวน | คืออะไร |\n|---|---|---|\n` + Object.keys(DFC.LAYERS).filter(k => D.out[k].length).map(k => `| ${k} | ${D.out[k].length} | ${DFC.LAYERS[k][1]} |\n`).join('') +
+    (D.warn.length ? `\n## ต้องตรวจก่อนนำเข้า\n\n` + D.warn.map(w => `- ☐ ${w.t}\n`).join('') : '') +
+    `\n## วิธีนำเข้า (คน หรือ Claude คุมหน้าจอ)\n\n` +
+    `> ขั้น 1–3 สร้างฐานข้อมูลใหม่แยกต่างหาก ไม่แตะข้อมูล กฟภ. · ตั้งแต่ขั้น 5 เป็นการแก้งานออกแบบจริง — Claude ต้องถามผู้ใช้ก่อนวาง ก่อนบันทึก (Save) และก่อนลบทุกครั้ง\n\n` +
+    `1. คัดลอกโฟลเดอร์ \`gis_design\` เข้าเครื่อง Citrix ไว้ในที่ที่ชื่อเป็นอังกฤษ เช่น \`C:\\temp\\survey\\\`\n` +
+    `2. ArcMap → Geoprocessing → Python แล้วพิมพ์ \`execfile(r"C:\\temp\\survey\\gis_design\\import_arcmap.py")\` → ได้ \`survey_....gdb\` ที่ชื่อฟิลด์ครบ\n` +
+    `   - ใช้ Python ไม่ได้ → เครื่องมือ JSON To Features ทีละไฟล์จาก \`json/\` · ไม่ได้อีก → เปิดจาก \`shp/\`\n` +
+    `3. เปิดชั้น SVY_DFC_* ทับแผนที่ เช็กว่าเสาตรงแนวและแรงสูงอยู่ฝั่งถนน ถ้าไม่ตรงให้แก้ในแอปแล้วส่งออกใหม่ (อย่าย้ายเองโดยไม่ถาม)\n` +
+    `4. เปิดงานออกแบบ (Design) ของงานนี้ใน Designer ให้พร้อมแก้ไข\n` +
+    `5. **ลองก่อน 1 ชิ้น:** เลือกเสา 1 ต้นจาก SVY_DFC_Pole → Copy → Paste โดยเลือกชั้นปลายทาง DFC_Pole แล้วเปิด Attributes ดูว่า SUBTYPECODE, HEIGHT, WORKFUNCTION, DESIGNTEXT, ANGLE ตามมาครบ และเสาขึ้นถูกสี ถ้าไม่ครบให้หยุดและแจ้งผู้ใช้\n` +
+    `6. วางทีละชั้นตามลำดับ: Pole → MVConductor → LVConductor → Transformer → Switch → Guy → Streetlight → PointMiscellaneous → PointMiscellaneousEservice → EserviceLine (เปิด snapping ไว้)\n` +
+    `7. ข้อความหัวเสา (DE, R4 ฯลฯ) อยู่ใน LABEL_Struct — แสดงด้วย Label ฟิลด์ TEXT สีตาม COLOR แล้วแปลงเป็นข้อความ\n` +
+    `8. ไล่ตรวจกับตารางด้านล่าง ติ๊ก ☐ → ☑ ทีละต้น · ช่อง SVY_ID บอกว่าเป็นเสาไหนในแอป\n` +
+    `9. ให้คนเติมเอง: เลข PEANO หม้อแปลง (ใส่ 77-777777 ไว้ก่อนแบบที่ใช้กัน), สายป้อน, เส้นหลัก/แยก (ใส่ L = แยก ให้ก่อน), OHGW, เลขงาน/WBS\n\n` +
+    `## สัญลักษณ์และรหัส\n\n- WORKFUNCTION: 1 = ติดตั้ง, 2 = รื้อถอน, -10 = เปลี่ยน (ข้อความ 2 บรรทัด)\n- แรงสูงห่างเสา 4 ม. ฝั่งถนน · แรงต่ำ 6 ม. อีกฝั่ง · ความยาวจริงอยู่ที่ MEASURELENGTH (วัดเสาถึงเสา)\n- ANGLE หมุนทวนเข็มนาฬิกา\n\n` +
     `## รายการเสา\n\n| ✓ | เสา | X47 | Y47 | Lat, Lng | ข้อความสีแดง (รื้อ) | ข้อความสีน้ำเงิน (ติดตั้ง) | โยง (ทิศ) |\n|---|---|---|---|---|---|---|---|\n`;
   fd.poleRows.forEach(({ p, u }) => { const t = poleTexts(p);
     m += `| ☐ | ${p.label} | ${f2(u.x)} | ${f2(u.y)} | ${p.lat.toFixed(6)}, ${p.lng.toFixed(6)} | ${t.rem.join('<br>')} | ${t.cons.join('<br>')} | ${(p.guys || []).map(g => (g.st === 'cons' ? 'ใหม่ ' : g.st === 'rem' ? 'รื้อ ' : 'เดิม ') + g.brg + '° ' + dirName(g.brg)).join('<br>')} |\n` });
@@ -1385,8 +1408,8 @@ async function exportPack() {
     const fd = featureData(); if (!fd.poleRows.length) return toast('ยังไม่มีเสาที่มีพิกัด');
     toast('กำลังสร้างแพ็ก…'); const phd = await jobPhotoData(job);
     const H = ['แผนก', 'รหัส', 'รายการ', 'หน่วย', 'ติดตั้ง', 'รื้อถอน', 'นำกลับใช้'];
-    const files = [...gisFiles(fd, 'utm47'), ...gisFiles(fd, 'wgs84'),
-      { name: 'drawing_plan.md', data: drawingPlan(fd) },
+    const D = DFC.build(), files = [...DFC.files(D), ...gisFiles(fd, 'utm47'),
+      { name: 'drawing_plan.md', data: drawingPlan(fd, D) },
       { name: 'drawing_plan.json', data: JSON.stringify({ job: { id: job.id, name: job.name, type: job.type, office: job.office }, crs: 'WGS84 / UTM zone 47N (EPSG:32647)',
         poles: fd.poleRows.map(r => r.attrs), spans: fd.spanRows.map(r => r.attrs), guys: fd.guyRows.map(r => Object.assign({ LAT: r.p.lat, LON: r.p.lng }, r.attrs)),
         labels: fd.labelRows.map(r => Object.assign({ AT_LAT: r.at.lat, AT_LON: r.at.lng }, r.attrs)), marks: fd.markRows.map(r => Object.assign({ LAT: r.p.lat, LON: r.p.lng }, r.attrs)) }, null, 1) },
