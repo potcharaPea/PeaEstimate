@@ -182,7 +182,16 @@ const CLOUD = (() => {
   /* ---------- ผู้ดูแล: จัดการสมาชิก (สิทธิ์ตรวจที่ฐานข้อมูล: RLS + trigger guard_profile) ---------- */
   const listProfiles = () => api('/rest/v1/profiles?select=id,name,email,office,approved,is_admin,created_at&order=approved.asc,created_at.desc');
   const updateProfile = (id, patch) => api('/rest/v1/profiles?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
-  return { enabled, init, signUp, signIn, signOut, recover, refreshProfile, profile: () => (enabled && sess ? prof : null), queue, syncAll, status: () => st, getPhoto,
+  /* ---------- แผนที่ กฟภ. (bucket gismap) — ใช้โดย gispack.js ---------- */
+  async function getFile(path) { /* ไม่มีไฟล์ → null */
+    const r = await fetch(BASE + '/storage/v1/object/authenticated/gismap/' + path, { headers: { apikey: KEY, Authorization: 'Bearer ' + await token() } });
+    if (r.status === 400 || r.status === 404) return null; if (!r.ok) throw new Error('โหลดแผนที่ไม่ได้ ' + r.status); return r.arrayBuffer();
+  }
+  async function putFile(path, bytes) {
+    const r = await fetch(BASE + '/storage/v1/object/gismap/' + path, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/octet-stream', 'x-upsert': 'true' }, body: bytes });
+    if (!r.ok) throw new Error('อัปโหลดไม่ได้ ' + r.status + ' ' + (await r.text()).slice(0, 120));
+  }
+  return { getFile, putFile, enabled, init, signUp, signIn, signOut, recover, refreshProfile, profile: () => (enabled && sess ? prof : null), queue, syncAll, status: () => st, getPhoto,
     state: () => (ready() ? state : 'off'),
     offices: () => offs, loadOffices, addOffice, delOffice, listProfiles, updateProfile, myId: () => sess && sess.user && sess.user.id };
 })();

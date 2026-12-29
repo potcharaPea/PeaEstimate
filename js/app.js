@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.30 · 18 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.31 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -53,6 +53,8 @@ const DEF_COUNTERS = [
 ];
 const MARKS = { tree: { n: 'ตัดต้นไม้', i: 'tree' }, meter: { n: 'มิเตอร์ / บ้าน', i: 'home' }, note: { n: 'หมายเหตุ', i: 'note' } };
 const COLOR = { cons: '#1f6feb', rem: '#d92d45', both: '#9333ea', exist: '#26232e' };
+/* สีบนแผนที่ = ชั้นงานออกแบบใน GIS (PEA_PRJ_EXP_DESIGN / DFC_*): ติดตั้งน้ำเงิน รื้อแดง เปลี่ยน (รื้อ+ติดตั้ง) เขียว เดิมดำ */
+const GCOL = { cons: '#0070ff', rem: '#ff0000', both: '#38c400', exist: '#111' };
 const PREFIX = { pole: 'P-', tree: 'T-', meter: 'M-', note: 'N-' };
 // อุปกรณ์บนเสา — สัญลักษณ์ตามตาราง "สัญลักษณ์" ในผัง กฟภ. (Esrith PEA Generate)
 const EQUIP = {
@@ -67,7 +69,47 @@ const EQUIP = {
   rec: { n: 'Recloser', ab: 'REC', svg: '<rect x="4" y="4" width="16" height="16"/><text x="12" y="17" text-anchor="middle" font-size="13" font-weight="900" fill="currentColor" stroke="none" font-family="serif">R</text>' },
   light: { n: 'โคมไฟถนน', ab: 'SL', svg: '<rect x="8" y="8" width="8" height="8"/><path d="M3 3l5 5M21 3l-5 5M3 21l5-5M21 21l-5-5"/>' }
 };
-const eqSvg = (k, col, size) => `<svg width="${size || 22}" height="${size || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:${col || 'currentColor'}">${(EQUIP[k] || EQUIP.tr).svg}</svg>`;
+/* สัญลักษณ์อุปกรณ์ ลอกสัดส่วนจากภาพสัญลักษณ์จริงในชั้น PEA_PRJ_EXP_DESIGN (หน่วย = พิกเซลที่ 400 dpi, เสา = 30)
+   จุด 0,0 = จุดที่ต่อกับสาย · สวิตช์นอนบนแนวสาย (แกน x) · ติดตั้ง/รื้อ = เส้นหนา, ของเดิม = เส้นบางสีดำ */
+const ONLINE = ['dof', 'ds', 'lb', 'lbs', 'rec']; /* วางทับแนวสายและหมุนตามสาย */
+function gisSym(k, st) {
+  const c = GCOL[st] || GCOL.exist, ex = st !== 'cons' && st !== 'rem', bd = st === 'cons' ? '#000' : c, bg = st === 'cons' ? c : '#fff', L = (d, w) => `<path d="${d}" stroke="${c}" stroke-width="${ex ? Math.max(1.8, w * .4) : w}" fill="none"/>`;
+  if (k === 'tr') return `<path d="M0 -20L17.3 10H-17.3Z" fill="${bg}" stroke="${bd}" stroke-width="${ex ? 2 : 8}"/>`;
+  if (k === 'la') return `<path d="M-17 -17H17V17H-17Z" fill="${bg}" stroke="${bd}" stroke-width="${ex ? 2 : 9}"/><path d="M0 -28V-12" stroke="${bd}" stroke-width="${ex ? 2 : 4}"/><path d="M-5 -13H5L0 12Z" fill="${bd}"/>`;
+  if (k === 'gr') return L('M0 -21V3', 6) + L('M-15 3.5H15', 5) + L('M-10 12H10', 5) + L('M-5 20.5H5', 5);
+  if (k === 'dof') return L('M-27 0H-7', 8) + L('M9 0H28', 8) + L('M-12 0L13 -29M8 -33L17 -26M-8 1C7 1 6 -11 0 -19C-6 -28 -1 -35 7 -32', 3.4);
+  if (k === 'ds') return L('M-27 0H-8L16 -30', 6) + L('M9 0H28', 6);
+  if (k === 'lb') return L('M-23 0H-7L6 -22', 5.5) + L('M7 0H23', 5.5) + L('M0 -31L14 -23', 8) + L('M-3.5 -22.5L10 -15', 2.8);
+  if (k === 'lbs') return `<path d="M-18 -28H18V7H-18Z" fill="#fff" stroke="${c}" stroke-width="${ex ? 2 : 5}"/>` + L('M-30 0H-8L4 -17', 3) + L('M6 0H30', 3) + L('M-2 -22L10 -15M-4 -18L8 -11M-6 -14L6 -7', 2.2);
+  if (k === 'cap') return L('M0 -21V-5', 5) + L('M-13 -5H13', 5) + L('M-13 5H13', 5) + L('M0 5V21', 5);
+  if (k === 'rec') return `<path d="M-21 -21H21V21H-21Z" fill="#fff" stroke="${c}" stroke-width="${ex ? 2 : 9}"/><text y="10" text-anchor="middle" font-size="29" font-weight="700" fill="${c}" font-family="'Times New Roman',serif">R</text>`;
+  return L('M-31 -31L-14 -14M31 -31L14 -14M-31 31L-14 14M31 31L14 14', 6); /* light = ขีดเฉียง 4 มุมรอบเสา */
+}
+const gisSvg = (k, st, size) => `<svg width="${size || 32}" height="${size || 32}" viewBox="-36 -40 72 72" style="background:#fff;border-radius:6px;flex:0 0 auto">${k === 'light' ? '<path d="M-10 -10H10V10H-10Z" fill="none" stroke="#111" stroke-width="2"/>' : ''}${gisSym(k, st)}</svg>`;
+/* จัดวางอุปกรณ์รอบเสาแบบ GIS + เส้น E-service line (Link to MV = เส้นทึบ, Link to LV = เส้นประ)
+   หม้อแปลงหันยอดเข้าแนวสาย, ล่อฟ้า/กราวด์ตั้งตรงถัดออกไป, สวิตช์อยู่บนสาย (มีหม้อแปลง → DOF อยู่บนเส้นที่ลงหม้อแปลง) · คืน { svg, side } side = ทิศที่วาง */
+function equipDraw(p, ss) {
+  const all = p.equip || [], eq = all.filter(e => e.k !== 'light'), rad = Math.PI / 180, Z = .55, off = concItem(p) ? 8 : 0;
+  if (!all.length) return null;
+  const sp = ss.filter(s => s.a === p.id || s.b === p.id).map(s => P(s.a === p.id ? s.b : s.a)).filter(o => o && o.lat != null).sort((a, b) => b.no - a.no).map(o => GEO.bearing(p, o));
+  const br = [...sp, ...(p.guys || []).map(g => g.brg)].map(b => ((b % 360) + 360) % 360).sort((a, b) => a - b);
+  let F = 180, best = -1; br.forEach((b, i) => { const gap = br.length === 1 ? 360 : (br[(i + 1) % br.length] - b + 360) % 360, m = b + gap / 2, q = gap - 12 * Math.sin(m * rad) - 6 * Math.cos(m * rad); if (q > best) { best = q; F = m } });
+  const at = (b, r) => [r * Math.sin(b * rad), -r * Math.cos(b * rad)], n1 = v => v.toFixed(1), links = [], syms = [];
+  const put = (e, [x, y], r) => syms.push(`<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(r || 0)}) scale(${Z})">${gisSym(e.k, e.st)}</g>`);
+  const link = (e, a, b, lv) => links.push(`<path d="M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}" stroke="${GCOL[e.st] || GCOL.exist}" ${lv ? 'stroke-dasharray="5 3"' : ''}/>`);
+  const flat = b => { let r = (((b - 90) % 180) + 180) % 180; return r > 90 ? r - 180 : r }; /* หมุนตามสายแต่ไม่กลับหัว */
+  const trs = eq.filter(e => e.k === 'tr'), sw = eq.filter(e => ONLINE.includes(e.k)), sh = eq.filter(e => e.k !== 'tr' && !ONLINE.includes(e.k));
+  const drop = trs.length ? sw.filter(e => e.k === 'dof') : [], line = sw.filter(e => !drop.includes(e)), dir = sp.length ? sp[0] : F + 90;
+  line.forEach((e, i) => put(e, at(dir, 30 + off + i * 34), flat(dir)));
+  drop.forEach((e, i) => put(e, at(F, 28 + off + i * 32), flat(F)));
+  const rt = 30 + off + drop.length * 32; let hub = [0, 0];
+  trs.forEach((e, i) => { const b = F + (i - (trs.length - 1) / 2) * 60, c = at(b, rt); link(e, [0, 0], c, false); put(e, c, b + 180); if (!i) hub = c;
+    const t = at(b, rt + 24); syms.push(`<text class="eqt" x="${n1(t[0])}" y="${n1(t[1] + 4)}" text-anchor="${Math.abs(t[0]) < 14 ? 'middle' : t[0] < 0 ? 'end' : 'start'}" fill="${GCOL[e.st] || GCOL.exist}">${+e.kva || 30} kVA</text>`) });
+  sh.forEach((e, i) => { const b = F + (i - (sh.length - 1) / 2 + (trs.length && sh.length % 2 ? .8 : 0)) * 46 + (trs.length && sh.length === 2 ? (i ? 12 : -12) : 0), c = at(b, trs.length ? rt + 30 : 46 + off); link(e, e.lv ? hub : [0, 0], c, e.lv); put(e, c, 0) });
+  const lt = all.find(e => e.k === 'light'); /* โคมไฟ = ขีด 4 มุมรอบเสา หมุนตามเสา */
+  if (lt) syms.push(`<g transform="rotate(${poleRot(p, ss)}) scale(${off ? Z * 1.45 : Z})">${gisSym('light', lt.st)}</g>`);
+  return { side: line.length && Math.abs(Math.sin(dir * rad)) > .5 ? Math.sin(dir * rad) : eq.length > line.length ? Math.sin(F * rad) : 0, svg: `<svg width="2" height="2" viewBox="-1 -1 2 2" style="overflow:visible;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)"><g fill="none" stroke-width="1.6">${links.join('')}</g>${syms.join('')}</svg>` };
+}
 function eqText(e) { // ข้อความแบบผัง: 1-P,30 kVA(IN) · LV LA(IN) · DOF(RM)
   const E = EQUIP[e.k], tag = e.st === 'cons' ? '(IN)' : e.st === 'rem' ? '(RM)' : '';
   if (e.k === 'tr') return `${e.ph || 1}-P,${e.kva || 30} kVA${tag}`;
@@ -421,9 +463,7 @@ function drawHomeMap(list, pr) {
   if (!window.L) { $('#hmap').innerHTML = '<div class="empty">โหลดแผนที่ไม่ได้</div>'; return }
   hmap = L.map('hmap', { zoomControl: false, maxZoom: 21 }).setView([16.6, 104.45], 11);
   L.control.zoom({ position: 'bottomright' }).addTo(hmap);
-  const sat = (localStorage.getItem('pea2-base') || 'sat') === 'sat';
-  (sat ? L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 18, maxZoom: 21, attribution: 'Esri' })
-    : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 21, attribution: '© OpenStreetMap' })).addTo(hmap);
+  baseLayer(baseKey()).addTo(hmap);
   const all = [];
   list.forEach(j => { const x = pr[j.id], g = x.pts.filter(p => p.lat != null); if (!g.length) return;
     g.forEach(p => { all.push([p.lat, p.lng]); if (p.cat === 'pole') L.circleMarker([p.lat, p.lng], { radius: 4, weight: 1.5, color: '#fff', fillColor: p.done ? '#15803d' : '#3b1260', fillOpacity: 1, interactive: false }).addTo(hmap) });
@@ -439,6 +479,7 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showGuide()">${ic('help-circle', 's')} คู่มือ</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.31', '29 ธ.ค. 2569', ['ดูระบบไฟฟ้าเดิมจาก GIS ซ้อนบนแผนที่ได้ (เสา สาย หม้อแปลง ยึดโยง) — กดปุ่มชั้นแผนที่ทางขวา แล้วเปิด "ระบบไฟฟ้าเดิม (GIS)"', 'สัญลักษณ์บนแผนที่เหมือนงานออกแบบใน GIS: เสา สาย หม้อแปลง ล่อฟ้า ยึดโยง — ติดตั้งน้ำเงิน รื้อแดง เปลี่ยนสายเขียว พร้อมขนาดสายตามแนวสาย', 'สัญลักษณ์อุปกรณ์วาดใหม่ตามแบบใน GIS — หม้อแปลง ล่อฟ้า กราวด์ โคมไฟ ดรอปเอาต์ และเส้น E-service line (เส้นทึบ = ต่อแรงสูง, เส้นประ = ต่อแรงต่ำ)', 'เสาที่เทโคนมีกรอบสี่เหลี่ยมสีม่วงรอบเสา — กดปุ่ม "เทโคนเสา" ในหน้าเสา เลือกดินปกติ / ดินแข็ง / หิน แอปใส่ชุดพัสดุให้ตามขนาดเสา', 'แผนที่เริ่มต้นเปลี่ยนเป็นภาพถ่าย กฟภ. ตัวเดียวกับใน GIS — อยากได้ภาพใหม่กว่า เลือก "ดาวเทียม Esri" ที่ปุ่มชั้นแผนที่', 'ใช้นอกสำนักงานได้ในเขต อ.คำชะอี หนองสูง ดงหลวง (ต้องเข้าสู่ระบบ) และกดเก็บพื้นที่งานไว้ใช้ตอนไม่มีเน็ตได้']],
   ['2.30', '18 ธ.ค. 2569', ['ปักด่วน: ตั้งระยะห่างเสาได้ (ปุ่ม "ระยะอิสระ" ที่แถบล่าง) เช่น 40 ม. แล้วแตะแผนที่ไปทางที่จะเดินสาย แอปปักเสาทุก 40 ม. ให้เอง — ทางตรงยาวๆ แตะไกลทีเดียวได้หลายต้น กดย้อนกลับทีเดียวยกเลิกทั้งชุด']],
   ['2.29', '17 ธ.ค. 2569', ['กดค้างที่เสาแล้วเห็นชัดขึ้น: เสาลอยขึ้นจากพื้น มีเงาใต้เสา เด้งขึ้นลงเบาๆ และมือถือสั่นตอนยก', 'ปุ่ม ลบเสา / ยกเลิก ตอนยกเสา (และยกเลิกตอนลากสาย / ตั้งทิศโยง) เป็นปุ่มใหญ่ กดง่ายขึ้น', 'แถบเลือกขนาดเสาเลื่อนลงมาชิดปุ่ม เสาตรงที่ยืน กดด้วยนิ้วโป้งง่ายขึ้น']],
   ['2.28', '17 ธ.ค. 2569', ['เอาปุ่มกล้องบนแผนที่ (ข้าง "ต่อจาก P-xx") ออก — ถ้าจะแนบรูป ยังทำได้ที่หน้าเสา หัวข้อ "รูปหน้างาน"']],
@@ -524,15 +565,14 @@ let map = null, baseLayers = {}, featLayer = null, meLayer = null, gpsWatch = nu
 function initMap() {
   if (map || !window.L) return;
   map = L.map('map', { zoomControl: false, maxZoom: 21, attributionControl: true }).setView([16.6, 104.45], 13);
-  baseLayers.sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 18, maxZoom: 21, attribution: 'Esri' });
-  baseLayers.street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 21, attribution: '© OpenStreetMap' });
-  (baseLayers[localStorage.getItem('pea2-base') || 'sat'] || baseLayers.sat).addTo(map);
+  Object.keys(BASES).forEach(k => baseLayers[k] = baseLayer(k)); /* แผนที่ฐาน + ชั้น GIS อยู่ใน gismap.js */
+  baseLayers[baseKey()].addTo(map); gisInit(map);
   featLayer = L.layerGroup().addTo(map); meLayer = L.layerGroup().addTo(map);
   map.on('click', e => onMapTap(e.latlng));
-  const lz = () => $('#map').classList.toggle('lowzoom', map.getZoom() < 19); /* ซูมออก: ป้ายเหลือแค่เลขเสา กันทับกัน */
+  const lz = () => { $('#map').classList.toggle('lowzoom', map.getZoom() < 19); $('#map').dataset.far = map.getZoom() < 16 ? 2 : map.getZoom() < 18 ? 1 : 0 }; /* ซูมออก: ป้ายเหลือแค่เลขเสา กันทับกัน */
   map.on('zoomend', lz); lz();
 }
-function setBase(k) { Object.values(baseLayers).forEach(l => map.removeLayer(l)); baseLayers[k].addTo(map); localStorage.setItem('pea2-base', k); renderMapUI() }
+function setBase(k) { Object.values(baseLayers).forEach(l => map.removeLayer(l)); baseLayers[k].addTo(map); localStorage.setItem(BASE_KEY, k); renderMapUI() }
 function renderMap() {
   if (!window.L) { $('#map-ui').innerHTML = `<div class="empty" style="position:absolute;inset:0;background:var(--bg);padding-top:120px">${ic('cloud-off')}<div>โหลดแผนที่ไม่ได้ (ต้องเปิดแอปตอนมีเน็ตอย่างน้อย 1 ครั้ง)<br>ใช้แท็บ "รายการเสา" เพิ่มเสาด้วย GPS ได้</div></div>`; return }
   initMap(); setTimeout(() => map.invalidateSize(), 60);
@@ -545,16 +585,41 @@ function workOf(p) {
   const its = p.items || [], g = [...(p.guys || []), ...(p.equip || [])];
   return { c: its.some(i => i.st === 'cons' && i.qty) || g.some(x => x.st === 'cons') || !!p.struct, r: its.some(i => i.st !== 'cons' && i.qty) || g.some(x => x.st === 'rem') || !!p.structRm };
 }
+/* เทโคนเสา: ดูจากชุด SET ในรายการติดตั้ง (ไม่มีช่องข้อมูลแยก — BOM/ซิงก์/ย้อนกลับจึงตรงกันเสมอ)
+   CONC = คอนกรีตหุ้มโคนเสา Assembly 8201 [ดินปกติ, ดินแข็ง, หิน] ตามขนาดเสา · 14211-14213 = POLE FOUNDATION (CONCRETE) ก็นับว่าเทโคน */
+const CONC = { '8': ['14214', '14215', '14216'], '9': ['14217', '14218', '14219'], '12': ['14230', '14231', '14232'], '12.2': ['14236', '14237', '14238'], '14': ['14233', '14234', '14235'], '14.3': ['14239', '14240', '14241'] };
+const SOIL = ['ดินปกติ', 'ดินแข็ง', 'หิน'], CONC_ALL = new Set([...Object.values(CONC).flat(), '14211', '14212', '14213']);
+const concItem = p => (p.items || []).find(i => i.t === 's' && i.st === 'cons' && i.qty > 0 && CONC_ALL.has(i.code));
+const concSoil = p => { const i = concItem(p); return i ? Object.values(CONC).map(a => a.indexOf(i.code)).find(x => x >= 0) ?? -1 : -1 }; /* -1 = ไม่ได้เท หรือเป็นชุดที่ไม่แยกชนิดดิน */
+function putConc(p, soil) { /* soil null = เอาออก · คืน false ถ้าไม่มีชุดของเสาขนาดนี้ */
+  const a = CONC[p.height || '12.2']; if (soil != null && !a) { toast('ไม่มีชุดเทโคนของเสา ' + p.height + ' ม. — ถ้าต้องเท ให้เพิ่มเองที่ "ติดตั้ง"'); return false }
+  p.items = (p.items || []).filter(i => !(i.t === 's' && i.st === 'cons' && CONC_ALL.has(i.code))); if (soil != null) p.items.push(mkItem('s', a[soil], 'cons', 1)); return true;
+}
+function setConc(soil) { const p = cur(); if (!putConc(p, soil)) return; SFX.pick(); save(p); renderPole(); drawFeatures(); if (soil != null && !p.height) toast('ยังไม่ได้ระบุขนาดเสา — ใช้ชุดของเสา 12.2 ม. ไว้ก่อน') }
+function concHTML(p) { const it = concItem(p), s = concSoil(p); if (p.kind === 'remove' && !it) return '';
+  return `<div class="chips" style="margin-bottom:12px"><button class="chip conc ${it ? 'on' : ''}" aria-pressed="${!!it}" onclick="setConc(${it ? 'null' : 0})">${ic(it ? 'square-check' : 'square', 's')} เทโคนเสา</button>
+    ${it ? SOIL.map((n, i) => `<button class="chip ${s === i ? 'on' : ''}" onclick="setConc(${i})">${n}</button>`).join('') : ''}</div>` }
 function poleStyle(p) { // แบบผัง กฟภ.: เสาใหม่ = สี่เหลี่ยมทึบน้ำเงิน, รื้อ = สี่เหลี่ยมขอบแดง, เดิม = สี่เหลี่ยมขาว
-  if (p.kind === 'new') return { bg: COLOR.cons, bd: '#111', w: 2 };
-  if (p.kind === 'remove') return { bg: '#fff', bd: COLOR.rem, w: 3 };
+  if (p.kind === 'new') return { bg: GCOL.cons, bd: '#000', w: 2 };
+  if (p.kind === 'remove') return { bg: '#fff', bd: GCOL.rem, w: 2.5 };
+  if (!isIns()) return { bg: '#fff', bd: '#111', w: 1.5 }; /* เสาเดิมแบบ GIS — ขอบสีบอกงานใช้เฉพาะงานลูกถ้วย */
   const w = workOf(p); return { bg: '#fff', bd: w.c && w.r ? COLOR.both : w.c ? COLOR.cons : w.r ? COLOR.rem : '#26232e', w: w.c || w.r ? 3 : 2 };
 }
+/* มุมหมุนสัญลักษณ์เสาให้ขนานแนวสายแบบ GIS (−45..45°) */
+function poleRot(p, ss) {
+  const s = ss.find(x => x.a === p.id || x.b === p.id); if (!s) return 0; const o = P(s.a === p.id ? s.b : s.a); if (!o || o.lat == null) return 0;
+  const r = ((GEO.bearing(p, o) % 90) + 90) % 90; return Math.round(r > 45 ? r - 90 : r);
+}
 function drawFeatures() {
-  if (!map) return; featLayer.clearLayers();
+  if (!map) return; featLayer.clearLayers(); const ss = spans();
   spans().forEach(s => {
     const a = P(s.a), b = P(s.b); if (a.lat == null || b.lat == null) return;
-    const ln = L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: COLOR[s.st] || COLOR.exist, weight: s === _hlSpan ? 8 : 4.5, dashArray: s.volt === 'LV' ? '10 7' : '16 5 3 5', opacity: s.st === 'exist' ? .7 : 1 }).addTo(featLayer);
+    const ends = [[a.lat, a.lng], [b.lat, b.lng]], ex = !GCOL[s.st] || s.st === 'exist', wt = s === _hlSpan ? 8 : ex ? 2.5 : 4;
+    L.polyline(ends, { color: '#fff', weight: wt + 2.5, opacity: .6, interactive: false, lineCap: 'butt' }).addTo(featLayer);
+    const ln = L.polyline(ends, { color: GCOL[s.st] || GCOL.exist, weight: wt, dashArray: s.volt === 'LV' ? '12 5' : '24 5 5 5', lineCap: 'butt' }).addTo(featLayer); /* แรงสูง = ขีด-จุด, แรงต่ำ = ขีด */
+    L.polyline(ends, { weight: 18, opacity: 0 }).on('click', e => { L.DomEvent.stopPropagation(e); onSpanTap(s.id) }).addTo(featLayer); /* เส้นบาง — เผื่อที่แตะด้วยนิ้ว */
+    let rot = GEO.bearing(a, b) - 90; rot = ((rot % 180) + 180) % 180; if (rot > 90) rot -= 180; /* ขนาดสายวางตามแนวสาย อ่านจากซ้ายไปขวาเสมอ */
+    L.marker([(a.lat + b.lat) / 2, (a.lng + b.lng) / 2], { interactive: false, keyboard: false, zIndexOffset: -600, icon: L.divIcon({ className: 'wlab', iconSize: [0, 0], html: `<span style="transform:translate(-50%,-50%) rotate(${rot}deg) translateY(${-Math.round(16 + 14 * Math.abs(Math.sin(rot * Math.PI / 180)))}px);color:${s.st === 'both' ? '#1f7a00' : GCOL[s.st] || GCOL.exist}">${esc(spanLabel(s))}</span>` }) }).addTo(featLayer);
     if (mode === 'quick') ln.bindTooltip(spanLen(s) + ' ม.', { permanent: true, direction: 'center', className: 'plab' }); /* ปักด่วน: ระยะช่วงโชว์ตลอด */
     else ln.bindTooltip(esc(spanLabel(s)) + ' · ' + spanLen(s) + ' ม.', { sticky: true });
     ln.on('click', e => { L.DomEvent.stopPropagation(e); onSpanTap(s.id) });
@@ -562,31 +627,31 @@ function drawFeatures() {
   if (isIns()) { const rt = poles().filter(p => p.lat != null).sort((a, b) => a.no - b.no).map(p => [p.lat, p.lng]); /* เส้นประเรียงตามลำดับเสา แบบแอปลูกถ้วย */
     if (rt.length > 1) L.polyline(rt, { color: '#f59e0b', weight: 2.5, dashArray: '6 6', interactive: false }).addTo(featLayer) }
   poles().forEach(p => { if (p.lat == null) return;
-    (p.guys || []).forEach(g => { // สัญลักษณ์โยงแบบผัง กฟภ.: ขีดจากเสาไปทางที่ดึง ปลายเป็นขีดขวาง — ขนาดคงที่ทุกระดับซูม
-      const col = g.st === 'cons' ? COLOR.cons : g.st === 'rem' ? COLOR.rem : '#26232e';
+    const gs = []; (p.guys || []).forEach(g => { const m = gs.find(x => x.st === g.st && (x.kind === 'lv') === (g.kind === 'lv') && Math.abs(((x.brg - g.brg + 540) % 360) - 180) < 12); m ? m.n++ : gs.push({ st: g.st, kind: g.kind, brg: g.brg, n: 1 }) });
+    gs.forEach(g => { /* สัญลักษณ์โยงแบบ GIS: ขีดจากเสาไปทางที่ดึง ปลายโค้ง = แรงสูง, ขีดขวาง = แรงต่ำ · จำนวนขีดซ้อน = จำนวนเส้นที่ดึงทางเดียวกัน (GIS มีถึง 3) */
+      const col = GCOL[g.st] || GCOL.exist, k = Math.min(g.n, 3), gd = `<path d="M32 32V4${Array.from({ length: k }, (_, i) => g.kind === 'lv' ? `M24 ${4 + i * 4}H40` : `M22 ${8.5 + i * 4}Q32 ${-.5 + i * 4} 42 ${8.5 + i * 4}`).join('')}"/>`;
       L.marker([p.lat, p.lng], { interactive: false, zIndexOffset: -500, icon: L.divIcon({ className: '', iconSize: [64, 64], iconAnchor: [32, 32],
-        html: `<svg width="64" height="64" viewBox="0 0 64 64" style="transform:rotate(${g.brg}deg);overflow:visible"><g stroke="#fff" stroke-width="7" stroke-linecap="round"><line x1="32" y1="32" x2="32" y2="5"/><line x1="23" y1="5" x2="41" y2="5"/></g><g stroke="${col}" stroke-width="3.5" stroke-linecap="round"><line x1="32" y1="32" x2="32" y2="5"/><line x1="23" y1="5" x2="41" y2="5"/></g></svg>` }) }).addTo(featLayer);
+        html: `<svg width="64" height="64" viewBox="0 0 64 64" style="transform:rotate(${g.brg}deg);overflow:visible"><g fill="none" stroke="#fff" stroke-width="5" opacity=".85">${gd}</g><g fill="none" stroke="${col}" stroke-width="2">${gd}</g></svg>` }) }).addTo(featLayer);
     });
-    const eq = (p.equip || []).filter(e => e.k !== 'light');
-    if (eq.length) L.marker([p.lat, p.lng], { interactive: false, zIndexOffset: -400, icon: L.divIcon({ className: '', iconSize: [eq.length * 24 + 8, 28], iconAnchor: [(eq.length * 24 + 8) / 2, -12],
-      html: `<div style="display:flex;gap:2px;background:rgba(255,255,255,.92);border-radius:8px;padding:2px 4px;box-shadow:0 1px 3px rgba(0,0,0,.3)">${eq.map(e => eqSvg(e.k, e.st === 'cons' ? COLOR.cons : e.st === 'rem' ? COLOR.rem : '#26232e')).join('')}</div>` }) }).addTo(featLayer);
+    const ed = equipDraw(p, ss); if (ed) L.marker([p.lat, p.lng], { interactive: false, keyboard: false, zIndexOffset: -400, icon: L.divIcon({ className: 'eqm', iconSize: [2, 2], iconAnchor: [1, 1], html: ed.svg }) }).addTo(featLayer);
   });
   job.points.filter(p => !p.del && p.lat != null).forEach(p => {
     let icon;
     if (p.cat === 'pole') { const s = poleStyle(p), act = job.activeId === p.id || linkFrom === p.id;
       const dr = p.id === _dropId && Date.now() - _dropAt < 1200; if (dr) _dropId = null; /* เล่นครั้งเดียว ไม่เล่นซ้ำตอนวาดใหม่ */
-      const lt = (p.equip || []).find(e => e.k === 'light'), ltc = lt ? (lt.st === 'cons' ? COLOR.cons : lt.st === 'rem' ? COLOR.rem : '#26232e') : '';
+      const rt = poleRot(p, ss);
       icon = L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9],
-        html: `${lt ? `<svg width="34" height="34" viewBox="0 0 34 34" style="position:absolute;left:-8px;top:-8px;overflow:visible"><path d="M1 1l7 7M33 1l-7 7M1 33l7-7M33 33l-7-7" stroke="${ltc}" stroke-width="3.5" stroke-linecap="round"/></svg>` : ''}${dr ? '<div class="pm-ripple"></div>' : ''}<div class="pm-icon ${act ? 'active' : ''} ${p.done ? 'done' : ''} ${dr ? 'drop' : ''}" style="width:18px;height:18px;background:${s.bg};border-color:${s.bd};border-width:${s.w}px"></div>` });
+        html: `${dr ? '<div class="pm-ripple"></div>' : ''}<div class="pm-icon ${concItem(p) ? 'conc' : ''} ${act ? 'active' : ''} ${p.done ? 'done' : ''} ${dr ? 'drop' : ''}" style="--r:${rt}deg;rotate:${rt}deg;width:16px;height:16px;margin:1px;background:${s.bg};border-color:${s.bd};border-width:${s.w}px"></div>` });
     } else icon = L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: `<div class="mk-icon">${ic((MARKS[p.cat] || MARKS.note).i, 's')}</div>` });
     const m = L.marker([p.lat, p.lng], { icon, draggable: p.id === moveId }).addTo(featLayer);
     if (p.id === moveId) m.getElement().classList.add('held');
     m.on('contextmenu', e => { L.DomEvent.stop(e); holdPoint(p.id) }); /* กดค้าง (Leaflet จำลองให้บน iPhone) */
     m.on('dragend', () => movePoint(P(p.id), m.getLatLng()));
-    if (p.cat === 'pole') { const east = (p.guys || []).some(g => g.brg > 20 && g.brg < 160); // ป้ายหลบไปฝั่งที่ไม่มีโยง
+    if (p.cat === 'pole') { const ed = equipDraw(p, ss), east = ed && Math.abs(ed.side) > .5 ? ed.side > 0 : (p.guys || []).some(g => g.brg > 20 && g.brg < 160); // ป้ายหลบไปฝั่งที่ไม่มีโยง
       const ct = isIns() && job.counters ? job.counters.map(c => { const q = ctrQty(p, c); return q ? ` <b style="color:${COLOR[c.st]}">${c.st === 'cons' ? '+' : '−'}${q}</b>` : '' }).join('') : '';
       const qh = mode === 'quick' && p.height; /* ปักด่วน: ขนาดเสาโชว์ทุกระดับซูม */
-      m.bindTooltip(esc(p.label) + (qh ? '·' + esc(p.height) : '') + `<span class="px">${(p.height && !qh ? ' · ' + esc(p.height) : '') + (p.struct ? ' · ' + esc(p.struct) : '')}</span>` + ct, { permanent: true, direction: east ? 'left' : 'right', offset: [east ? -10 : 10, 0], className: 'plab' }) }
+      const tag = p.kind === 'new' ? '(IN)' : p.kind === 'remove' ? '(RM)' : '', hh = p.height ? ` <b style="color:${p.kind === 'new' ? '#0058d0' : p.kind === 'remove' ? '#d00000' : '#111'}">${esc(p.height)}${tag}</b>` : ''; /* ข้อความแบบผัง: 12(IN) */
+      m.bindTooltip(esc(p.label) + (qh ? hh : '') + `<span class="px">${(!qh ? hh : '') + (p.struct ? ' · ' + esc(p.struct) : '')}</span>` + ct, { permanent: true, direction: east ? 'left' : 'right', offset: [(east ? -1 : 1) * (concItem(p) ? 16 : 10), 0], className: 'plab' }) }
     m.on('click', e => { L.DomEvent.stopPropagation(e); onPointTap(p.id) });
   });
 }
@@ -623,7 +688,7 @@ function wireAll() { const d = job.defWire; spans().forEach(s => { Object.assign
 const HINT = { quick: 'เลือกขนาดเสา แล้วแตะแผนที่ปักไปเรื่อยๆ · กดค้างที่เสาเพื่อย้าย', select: 'แตะเสาหรือเส้นสายเพื่อแก้ไข · กดค้างที่เสาเพื่อย้าย', place: 'แตะแผนที่เพื่อวางเสา — ต่อสายจากเสาที่ไฮไลต์ให้เอง', link: 'แตะเสาต้นแรก แล้วแตะเสาต้นที่สอง', mark: 'แตะแผนที่เพื่อปักหมุด ต้นไม้ / มิเตอร์ / หมายเหตุ' };
 function renderMapUI() {
   if (!map || !job) return;
-  const act = job.activeId && P(job.activeId), base = localStorage.getItem('pea2-base') || 'sat';
+  const act = job.activeId && P(job.activeId);
   const ins = isIns(), modes = ins ? MODES.filter(m => m[0] === 'select' || m[0] === 'place') : job.type === 'expand' ? MODES : MODES.filter(m => m[0] !== 'quick');
   let hint = moveId ? 'ลาก ' + esc(P(moveId)?.label || '') + ' ไปวาง หรือแตะตำแหน่งใหม่' : guyPick ? 'แตะบนแผนที่ไปทางที่สายยึดโยงดึง'
     : ins ? (mode === 'place' ? 'แตะแผนที่เพื่อปักเสา แล้วใส่จำนวนรื้อ / ติดตั้ง' : 'แตะเสาเพื่อแก้จำนวนลูกถ้วย') : HINT[mode];
@@ -635,7 +700,7 @@ function renderMapUI() {
       ${(moveId || guyPick || (mode === 'link' && linkFrom)) ? `<div class="mapact">${moveId ? `<button class="del" onclick="delHeld()">${ic('trash', 's')} ลบเสา</button>` : ''}<button onclick="setMode(mode)">${ic('x', 's')} ยกเลิก</button></div>` : ''}
     </div>
     <div class="mapright">
-      <button class="fab-s" onclick="setBase('${base === 'sat' ? 'street' : 'sat'}')" title="สลับแผนที่">${ic(base === 'sat' ? 'road' : 'satellite')}</button>
+      <button class="fab-s" onclick="layerSheet()" title="ชั้นแผนที่">${ic('layers-subtract')}</button>
       ${desk() ? `<button class="fab-s" onclick="toggleMapFull()" title="${document.body.classList.contains('mapfull') ? 'แสดงแผงข้อมูล' : 'แผนที่เต็มจอ'}">${ic('layout-sidebar-right')}</button>` : ''}
       <button class="fab-s" onclick="fitAll()" title="ดูทั้งงาน">${ic('arrows-maximize')}</button>
       <button class="fab-s" onclick="zoomToMe()" title="ตำแหน่งฉัน">${ic('current-location')}</button>
@@ -773,6 +838,7 @@ function renderPole() {
     ${isP ? `<div class="seg" style="margin-bottom:10px">${[['new', 'ปักเสาใหม่'], ['exist', 'เสาเดิม'], ['remove', 'รื้อเสาออก']].map(([k, n]) => `<button class="${p.kind === k ? 'on' : ''}" onclick="setPole('kind','${k}')">${n}</button>`).join('')}</div>
       ${p.kind !== 'exist' ? `<div class="chips scroll" style="margin-bottom:12px">${Object.keys(POLE_CODES).map(h => `<button class="chip ${p.kind === 'remove' ? 'red' : 'blue'} ${p.height === h ? 'on' : ''}" onclick="setPole('height','${h}')">${h} ม.</button>`).join('')}</div>` : ''}`
     : `<div class="chips" style="margin-bottom:12px">${Object.entries(MARKS).map(([k, m]) => `<button class="chip ${p.cat === k ? 'on' : ''}" onclick="setMarkCat('${k}')">${ic(m.i, 's')} ${m.n}</button>`).join('')}</div>`}
+    ${isP ? concHTML(p) : ''}
     ${cnt ? `<div class="counters">${cnt}</div>` : ''}
     ${isP ? `<div class="chips scroll" style="margin-bottom:12px">
       ${prev ? `<button class="chip" onclick="copyFrom('${prev.id}')">${ic('history', 's')} เหมือน ${esc(prev.label)}</button>` : ''}
@@ -842,9 +908,9 @@ function guysHTML(p) {
 function equipHTML(p) {
   const col = st => st === 'cons' ? 'var(--blue)' : st === 'rem' ? 'var(--red)' : 'var(--ink)';
   return `<div class="card"><div class="t2">แตะสัญลักษณ์เพื่อเพิ่ม — วาดลงผังตามสัญลักษณ์ กฟภ. (ใส่ชุด SET ใน BOM แยกได้ที่ "เพิ่ม")</div>
-    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px">${Object.entries(EQUIP).map(([k, E]) => `<button class="chip" style="flex-direction:column;gap:2px;padding:8px 2px;font-size:11px;min-height:58px;justify-content:center" onclick="addEquip('${k}')">${eqSvg(k)}<span style="white-space:normal;line-height:1.15;text-align:center">${E.n}</span></button>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px">${Object.entries(EQUIP).map(([k, E]) => `<button class="chip" style="flex-direction:column;gap:2px;padding:8px 2px;font-size:11px;min-height:58px;justify-content:center" onclick="addEquip('${k}')">${gisSvg(k, 'cons', 34)}<span style="white-space:normal;line-height:1.15;text-align:center">${E.n}</span></button>`).join('')}</div>
     ${(p.equip || []).map(e => `<div class="item" style="flex-wrap:wrap">
-      <div class="compass" style="color:${col(e.st)}">${eqSvg(e.k)}</div>
+      <div class="compass" style="color:${col(e.st)}">${gisSvg(e.k, e.st, 38)}</div>
       <div class="grow"><div class="nm">${EQUIP[e.k].n}</div><div class="cd" style="color:${col(e.st)};font-weight:700">${esc(eqText(e))}</div></div>
       <button class="x" onclick="delEquip('${e.id}')" aria-label="ลบ">${ic('trash', 's')}</button>
       <div class="seg" style="width:100%;margin-top:8px">${[['cons', 'ติดตั้งใหม่'], ['rem', 'รื้อถอน'], ['exist', 'มีอยู่เดิม']].map(([k, n]) => `<button class="${e.st === k ? 'on' : ''}" style="${e.st === k && k !== 'exist' ? `background:var(--${k === 'cons' ? 'blue' : 'red'});color:#fff` : ''}" onclick="setEquip('${e.id}','st','${k}')">${n}</button>`).join('')}</div>
@@ -858,7 +924,7 @@ function setEquip(id, k, v) { const p = cur(), e = p.equip.find(x => x.id === id
 function delEquip(id) { const p = cur(), i = p.equip.findIndex(x => x.id === id), e = p.equip[i]; p.equip.splice(i, 1); save(p); renderPole(); toast('ลบอุปกรณ์แล้ว', undoLast) }
 function dirName(b) { return ['เหนือ', 'ตะวันออกเฉียงเหนือ', 'ตะวันออก', 'ตะวันออกเฉียงใต้', 'ใต้', 'ตะวันตกเฉียงใต้', 'ตะวันตก', 'ตะวันตกเฉียงเหนือ'][Math.round(b / 45) % 8] }
 function prevPole(p) { const ps = poles().filter(x => x.id !== p.id && (x.items.length || x.struct)).sort((a, b) => b.no - a.no); return ps.find(x => x.no < p.no) || ps[0] || null }
-function setPole(k, v) { const p = cur(); p[k] = v; if (k === 'done' && v) SFX.done(); save(p); renderPole() }
+function setPole(k, v) { const p = cur(); p[k] = v; if (k === 'height' && concSoil(p) >= 0 && !putConc(p, concSoil(p))) putConc(p, null); /* เปลี่ยนขนาดเสา → เปลี่ยนชุดเทโคนตาม */ if (k === 'done' && v) SFX.done(); save(p); renderPole() }
 function addStruct(s) { // DE + DE → DE/DE (ชุดเดียวกัน), R1 + DE → R1,DE (คนละระบบ)
   const p = cur(), fam = x => /^R\d/.test(x) ? 'LV' : 'MV';
   if (!p.struct) p.struct = s; else { const last = p.struct.split(/[,/]/).pop(); p.struct += (fam(last) === fam(s) ? '/' : ',') + s }
@@ -1017,9 +1083,9 @@ function renderList() {
   if (!f.length) h += `<div class="empty">${ic('map-pin')}<div>ยังไม่มีเสา — ไปแท็บแผนที่ แล้วกด "เสาตรงที่ยืน"</div></div>`;
   f.forEach(p => { const t = poleTexts(p), s = poleStyle(p);
     h += `<div class="card tap" onclick="openPole('${p.id}')"><div class="row" style="align-items:flex-start">
-      <div style="width:16px;height:16px;margin-top:4px;border:${s.w}px solid ${s.bd};background:${s.bg};flex:0 0 auto"></div>
+      <div style="width:16px;height:16px;margin-top:4px;border:${s.w}px solid ${s.bd};background:${s.bg};flex:0 0 auto${concItem(p) ? ';box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--conc)' : ''}"></div>
       <div class="grow"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="t1">${esc(p.label)}</span>${p.height ? `<span class="badge">${esc(p.height)} ม.</span>` : ''}
-        ${p.kind === 'new' ? '<span class="badge blue">ปักใหม่</span>' : p.kind === 'remove' ? '<span class="badge red">รื้อเสา</span>' : ''}${(p.guys || []).length ? `<span class="badge">โยง ${p.guys.length}</span>` : ''}${adv() && ADV.analyze(p).length ? `<span class="badge" style="background:#fff1d6;color:#a15c00">${ic('info-circle', 's')} แนะนำ ${ADV.analyze(p).length}</span>` : ''}${p.lat == null ? '<span class="badge red">ไม่มีพิกัด</span>' : ''}</div>
+        ${p.kind === 'new' ? '<span class="badge blue">ปักใหม่</span>' : p.kind === 'remove' ? '<span class="badge red">รื้อเสา</span>' : ''}${(p.guys || []).length ? `<span class="badge">โยง ${p.guys.length}</span>` : ''}${concItem(p) ? '<span class="badge" style="background:#f1e3ff;color:#7a00cc">เทโคน</span>' : ''}${adv() && ADV.analyze(p).length ? `<span class="badge" style="background:#fff1d6;color:#a15c00">${ic('info-circle', 's')} แนะนำ ${ADV.analyze(p).length}</span>` : ''}${p.lat == null ? '<span class="badge red">ไม่มีพิกัด</span>' : ''}</div>
         ${t.rem.map(x => `<div style="color:var(--red);font-size:14px;font-weight:600">${esc(x)}</div>`).join('')}
         ${t.cons.map(x => `<div style="color:var(--blue);font-size:14px;font-weight:600">${esc(x)}</div>`).join('')}
         ${!t.rem.length && !t.cons.length ? '<div class="t2">ยังไม่มีรายการ</div>' : ''}${p.note ? `<div class="t2">${esc(p.note)}</div>` : ''}</div>

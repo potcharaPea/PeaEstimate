@@ -292,3 +292,18 @@ begin
   return new;
 end $$;
 update public.profiles set approved = true where not approved;   -- คนที่ค้างรออนุมัติอยู่
+
+-- =====================================================================
+-- 005: แผนที่ กฟภ. (js/gispack.js) — bucket ส่วนตัว · สมาชิกที่ใช้งานได้อ่านได้ · ผู้ดูแลเขียนได้
+-- =====================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('gismap', 'gismap', false, 6291456, array['application/octet-stream'])
+on conflict (id) do nothing;
+
+create policy "gismap: member read" on storage.objects for select to authenticated
+  using (bucket_id = 'gismap' and (select private.my_office()) is not null);
+create policy "gismap: admin insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'gismap' and (select private.is_admin()));
+create policy "gismap: admin update" on storage.objects for update to authenticated
+  using (bucket_id = 'gismap' and (select private.is_admin()))
+  with check (bucket_id = 'gismap' and (select private.is_admin()));

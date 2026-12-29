@@ -14,8 +14,7 @@ const ADV = (() => {
   const has = (t, c) => !!CATIDX[t + ':' + c];
   const SETC = { // ชุด SET ที่แนะนำ (ตรวจแล้วว่ามีในแคตตาล็อก)
     xarm: { 3: { SP: '20201', DP: '20202', DDE: '20203', DE: '20206' }, 1: { SP: '20101', DP: '20102', DDE: '20103', DE: '20106' } },
-    guy: { de: { '12.2': '23005', '14.3': '23006' }, side: { '12.2': '23005', '14.3': '23006' }, storm: { '12.2': '23066', '14.3': '23067' }, line: { '12.2': '23068', '14.3': '23069' }, lv: { '12.2': '13033', '14.3': '13033' } },
-    cover: { '12': '14230', '12.2': '14236', '14': '14233', '14.3': '14239' }
+    guy: { de: { '12.2': '23005', '14.3': '23006' }, side: { '12.2': '23005', '14.3': '23006' }, storm: { '12.2': '23066', '14.3': '23067' }, line: { '12.2': '23068', '14.3': '23069' }, lv: { '12.2': '13033', '14.3': '13033' } }
   };
   const GUYN = { de: 'โยงเสาต้นปลาย (Deadend Guy)', side: 'โยงด้านข้าง (Side Guy)', storm: 'โยงกันพายุ (Storm Guy)', line: 'โยงตามแนวสาย (Line Guy)', lv: 'โยงแรงต่ำ' };
 
@@ -38,7 +37,7 @@ const ADV = (() => {
     const xarm = k => SETC.xarm[ph][k], h = H(p);
     const struct = (k, why) => ({ label: `ตั้งหัวเสา ${k}`, run: () => setStructSet(p, k, xarm(k)) });
     const guyAct = (kind, brg) => ({ label: `เพิ่ม${GUYN[kind]}`, run: () => addGuyKind(p, mv ? kind : 'lv', brg) });
-    const cover = { label: 'ลงสมอไม่ได้ → เทคอนกรีตหุ้มโคนเสา', run: () => addSet(p, SETC.cover[p.height] || SETC.cover[h], 'cons') };
+    const cover = { label: 'ลงสมอไม่ได้ → เทคอนกรีตหุ้มโคนเสา', run: () => { if (putConc(p, 0)) { save(p); toast('เพิ่มเทโคนเสา (ดินปกติ) แล้ว') } } };
 
     if (A.length === 1) { // เสาต้นปลาย
       const brg = Math.round(GEO.bearing(A[0].o, p));
@@ -106,7 +105,6 @@ const ADV = (() => {
     p.guys.push({ id: uid(), kind, brg: Math.round((brg + 360) % 360), auto: true, st: p.kind === 'exist' ? 'cons' : 'cons', t: 's', code: has('s', code) ? code : job.defGuy.code });
     if (!noSave) save(p);
   }
-  function addSet(p, code, st) { if (code && has('s', code)) { p.items.push(mkItem('s', code, st || 'cons', 1)); save(p); toast('เพิ่ม ' + catName('s', code).slice(0, 40)) } }
   function splitSpan(s, parts) {
     const a = P(s.a), b = P(s.b); let prev = a; const keep = Object.assign({}, s);
     s.del = true; touch(s);
