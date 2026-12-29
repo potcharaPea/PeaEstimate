@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.32 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.33 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -63,6 +63,7 @@ const EQUIP = {
   gr: { n: 'สายต่อลงดิน', ab: 'GR', lv: true, svg: '<path d="M12 3v10M5 13h14M8 17h8M10.5 21h3"/>' },
   dof: { n: 'Dropout Fuse', ab: 'DOF', svg: '<path d="M3 17h5M8 17c3-3 5-9 1-11c-3 2 1 8 4 11h8"/>' },
   ds: { n: 'Disconnecting Switch', ab: 'DS', svg: '<path d="M3 17h6l7-9M15 17h6"/>' },
+  ab: { n: 'Air Break Switch', ab: 'AB' },
   lb: { n: 'Load Break', ab: 'LB', svg: '<path d="M3 17h6l6-8M15 17h6M13 7l4 3M14 5l3 2"/>' },
   lbs: { n: 'Load Break SF6', ab: 'LBS(SF6)', svg: '<rect x="4" y="5" width="16" height="13"/><path d="M2 16h6l6-7M14 16h8M13 8l3 2M14 6l3 2"/>' },
   cap: { n: 'Capacitor', ab: 'CAP', svg: '<path d="M12 2v8M5 10h14M5 14h14M12 14v8"/>' },
@@ -71,7 +72,7 @@ const EQUIP = {
 };
 /* สัญลักษณ์อุปกรณ์ ลอกสัดส่วนจากภาพสัญลักษณ์จริงในชั้น PEA_PRJ_EXP_DESIGN (หน่วย = พิกเซลที่ 400 dpi, เสา = 30)
    จุด 0,0 = จุดที่ต่อกับสาย · สวิตช์นอนบนแนวสาย (แกน x) · ติดตั้ง/รื้อ = เส้นหนา, ของเดิม = เส้นบางสีดำ */
-const ONLINE = ['dof', 'ds', 'lb', 'lbs', 'rec']; /* วางทับแนวสายและหมุนตามสาย */
+const ONLINE = ['dof', 'ds', 'ab', 'lb', 'lbs', 'rec']; /* วางทับแนวสายและหมุนตามสาย */
 function gisSym(k, st) {
   const c = GCOL[st] || GCOL.exist, ex = st !== 'cons' && st !== 'rem', bd = st === 'cons' ? '#000' : c, bg = st === 'cons' ? c : '#fff', L = (d, w) => `<path d="${d}" stroke="${c}" stroke-width="${ex ? Math.max(1.8, w * .4) : w}" fill="none"/>`;
   if (k === 'tr') return `<path d="M0 -20L17.3 10H-17.3Z" fill="${bg}" stroke="${bd}" stroke-width="${ex ? 2 : 8}"/>`;
@@ -79,6 +80,7 @@ function gisSym(k, st) {
   if (k === 'gr') return L('M0 -21V3', 6) + L('M-15 3.5H15', 5) + L('M-10 12H10', 5) + L('M-5 20.5H5', 5);
   if (k === 'dof') return L('M-27 0H-7', 8) + L('M9 0H28', 8) + L('M-12 0L13 -29M8 -33L17 -26M-8 1C7 1 6 -11 0 -19C-6 -28 -1 -35 7 -32', 3.4);
   if (k === 'ds') return L('M-27 0H-8L16 -30', 6) + L('M9 0H28', 6);
+  if (k === 'ab') return L('M-27 0H-8L9 -28M9 1H28M6 -7V8', 5) + L('M0 -36L17 -26M-3 -31L14 -21M-6 -26L11 -16', 3);
   if (k === 'lb') return L('M-23 0H-7L6 -22', 5.5) + L('M7 0H23', 5.5) + L('M0 -31L14 -23', 8) + L('M-3.5 -22.5L10 -15', 2.8);
   if (k === 'lbs') return `<path d="M-18 -28H18V7H-18Z" fill="#fff" stroke="${c}" stroke-width="${ex ? 2 : 5}"/>` + L('M-30 0H-8L4 -17', 3) + L('M6 0H30', 3) + L('M-2 -22L10 -15M-4 -18L8 -11M-6 -14L6 -7', 2.2);
   if (k === 'cap') return L('M0 -21V-5', 5) + L('M-13 -5H13', 5) + L('M-13 5H13', 5) + L('M0 5V21', 5);
@@ -88,8 +90,23 @@ function gisSym(k, st) {
 const gisSvg = (k, st, size) => `<svg width="${size || 32}" height="${size || 32}" viewBox="-36 -40 72 72" style="background:#fff;border-radius:6px;flex:0 0 auto">${k === 'light' ? '<path d="M-10 -10H10V10H-10Z" fill="none" stroke="#111" stroke-width="2"/>' : ''}${gisSym(k, st)}</svg>`;
 /* จัดวางอุปกรณ์รอบเสาแบบ GIS + เส้น E-service line (Link to MV = เส้นทึบ, Link to LV = เส้นประ)
    หม้อแปลงหันยอดเข้าแนวสาย, ล่อฟ้า/กราวด์ตั้งตรงถัดออกไป, สวิตช์อยู่บนสาย (มีหม้อแปลง → DOF อยู่บนเส้นที่ลงหม้อแปลง) · คืน { svg, side } side = ทิศที่วาง */
+/* รายการพัสดุ → สัญลักษณ์: ใส่โคมไฟ/หม้อแปลง/ล่อฟ้า ฯลฯ ที่ "ติดตั้ง" หรือ "รื้อถอน" แล้วขึ้นบนแผนที่เอง ไม่ต้องกดที่ "อุปกรณ์บนเสา" ซ้ำ
+   ดูจากชื่อในฐานข้อมูลพัสดุ — ตัด อะไหล่ ตู้ควบคุม ที่จับ ออก */
+const EQ_NOT = /HANGER|CONTROL (UNIT|CABINET)|CONTACTOR|FUSE (LINK|HOLDER)|CLAMP|METER INS|LOW VOLTAGE FOR|PHOTO.?ELECTRIC (SWITCH|CONTROL)$/;
+const EQ_RULE = [['tr', /^(CSP-)?TR\. ?,?INST|^TRANSFORMER.*K(VA|AV)|^TR\.,/], ['la', /IGH?TI?N?ING ARRESTER/], ['gr', /GROUNDING CONNECTION|^GROUNDING TYPE|^ROD,GROUND/], ['ab', /AIR BREAK SWITCH|^SWITCH,AIR BREAK/], ['dof', /^CUT-?OUT,FUSE/], ['ds', /^SWITCH,DISCONNECTING/],
+  ['rec', /RECLOSER/], ['lbs', /S[FP]\.? ?6.*LOAD BREAK|SF LODE BREAK/], ['lb', /LOAD BREAK/], ['cap', /CAPACITOR/], ['light', /STREET ?LIGHT|LUMINAIRE/]];
+function itemEquip(it) {
+  if (!(it.qty > 0) || it.t === 'c') return null; const n = itemName(it).toUpperCase(); if (EQ_NOT.test(n)) return null;
+  const r = EQ_RULE.find(x => x[1].test(n)); if (!r) return null; const kva = n.match(/([\d,]+) ?K(?:VA|AV)/);
+  return { k: r[0], st: it.st === 'cons' ? 'cons' : 'rem', lv: /\bLT\.|250-500 V|\b(230|400) V\b/.test(n), ph: /3-P|3 ?PHASE/.test(n) ? 3 : 1, kva: kva ? +kva[1].replace(/,/g, '') : 0, auto: true };
+}
+function allEquip(p) { /* ที่กดเพิ่มเอง + ที่ได้จากรายการพัสดุ (ชนิดและสถานะเดียวกันไม่วาดซ้ำ) */
+  const out = [...(p.equip || [])];
+  (p.items || []).forEach(it => { const e = itemEquip(it); if (!e) return; const m = out.find(x => x.k === e.k && x.st === e.st); if (!m) out.push(e); else if (m.auto && !m.kva && e.kva) { m.kva = e.kva; m.ph = e.ph } });
+  return out;
+}
 function equipDraw(p, ss) {
-  const all = p.equip || [], eq = all.filter(e => e.k !== 'light'), rad = Math.PI / 180, Z = .55, off = concItem(p) ? 8 : 0;
+  const all = allEquip(p), eq = all.filter(e => e.k !== 'light'), rad = Math.PI / 180, Z = .55, off = concItem(p) ? 8 : 0;
   if (!all.length) return null;
   const sp = ss.filter(s => s.a === p.id || s.b === p.id).map(s => P(s.a === p.id ? s.b : s.a)).filter(o => o && o.lat != null).sort((a, b) => b.no - a.no).map(o => GEO.bearing(p, o));
   const br = [...sp, ...(p.guys || []).map(g => g.brg)].map(b => ((b % 360) + 360) % 360).sort((a, b) => a - b);
@@ -104,14 +121,14 @@ function equipDraw(p, ss) {
   drop.forEach((e, i) => put(e, at(F, 28 + off + i * 32), flat(F)));
   const rt = 30 + off + drop.length * 32; let hub = [0, 0];
   trs.forEach((e, i) => { const b = F + (i - (trs.length - 1) / 2) * 60, c = at(b, rt); link(e, [0, 0], c, false); put(e, c, b + 180); if (!i) hub = c;
-    const t = at(b, rt + 24); syms.push(`<text class="eqt" x="${n1(t[0])}" y="${n1(t[1] + 4)}" text-anchor="${Math.abs(t[0]) < 14 ? 'middle' : t[0] < 0 ? 'end' : 'start'}" fill="${GCOL[e.st] || GCOL.exist}">${+e.kva || 30} kVA</text>`) });
+    if (e.auto && !e.kva) return; const t = at(b, rt + 24); syms.push(`<text class="eqt" x="${n1(t[0])}" y="${n1(t[1] + 4)}" text-anchor="${Math.abs(t[0]) < 14 ? 'middle' : t[0] < 0 ? 'end' : 'start'}" fill="${GCOL[e.st] || GCOL.exist}">${+e.kva || 30} kVA</text>`) });
   sh.forEach((e, i) => { const b = F + (i - (sh.length - 1) / 2 + (trs.length && sh.length % 2 ? .8 : 0)) * 46 + (trs.length && sh.length === 2 ? (i ? 12 : -12) : 0), c = at(b, trs.length ? rt + 30 : 46 + off); link(e, e.lv ? hub : [0, 0], c, e.lv); put(e, c, 0) });
   const lt = all.find(e => e.k === 'light'); /* โคมไฟ = ขีด 4 มุมรอบเสา หมุนตามเสา */
   if (lt) syms.push(`<g transform="rotate(${poleRot(p, ss)}) scale(${off ? Z * 1.45 : Z})">${gisSym('light', lt.st)}</g>`);
   return { side: line.length && Math.abs(Math.sin(dir * rad)) > .5 ? Math.sin(dir * rad) : eq.length > line.length ? Math.sin(F * rad) : 0, svg: `<svg width="2" height="2" viewBox="-1 -1 2 2" style="overflow:visible;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)"><g fill="none" stroke-width="1.6">${links.join('')}</g>${syms.join('')}</svg>` };
 }
 function eqText(e) { // ข้อความแบบผัง: 1-P,30 kVA(IN) · LV LA(IN) · DOF(RM)
-  const E = EQUIP[e.k], tag = e.st === 'cons' ? '(IN)' : e.st === 'rem' ? '(RM)' : '';
+  const E = EQUIP[e.k], tag = e.st === 'cons' ? '(IN)' : e.st === 'rem' ? '(RM)' : ''; if (e.k === 'tr' && e.auto && !e.kva) return 'TR' + tag;
   if (e.k === 'tr') return `${e.ph || 1}-P,${e.kva || 30} kVA${tag}`;
   return `${E.lv && e.lv ? 'LV ' : ''}${E.ab}${tag}`;
 }
@@ -238,8 +255,11 @@ async function addOffice(sel) {
 }
 let _saveT = null;
 function touch(o) { if (o) { o.ts = Date.now(); o.by = userName() } }
+let _redrawT = 0;
+/* แก้ในหน้าเสา/ช่วงสายที่เปิดค้างอยู่ (คอม = แผงขวา) → แผนที่ตามทันที ไม่ต้องรอปิด */
+function redrawSoon() { clearTimeout(_redrawT); if (_sheetStack.length) _redrawT = setTimeout(() => { if (job && map && !moveId && mapVis()) drawFeatures() }, 120) }
 function save(o) {
-  if (!job) return; touch(o); job.updatedAt = Date.now(); job.by = userName(); undoTrack();
+  if (!job) return; touch(o); job.updatedAt = Date.now(); job.by = userName(); undoTrack(); redrawSoon();
   const j = job; clearTimeout(_saveT);
   _saveT = setTimeout(() => { dbPut(j).catch(() => toast('บันทึกในเครื่องไม่สำเร็จ!')); if (window.CLOUD) CLOUD.queue(j) }, 250);
 }
@@ -382,8 +402,8 @@ async function renderHome() {
   else h += '<div class="lbl">งานล่าสุด</div>';
   list.forEach(j => h += jobCard(j));
   h += `<div class="lbl">ตัวอย่าง / นำเข้า</div>
-    <div class="card tap" onclick="showGuide()"><div class="row">${ic('school')}<div class="grow"><div class="t1">คู่มือ + สอนพาทำ</div><div class="t2">อธิบายทุกปุ่มในแอป และโหมดพาทำทีละขั้นในงานฝึก</div></div></div></div>
-    <div class="card tap" onclick="openDemo()"><div class="row">${ic('map')}<div class="grow"><div class="t1">ดูงานตัวอย่าง</div><div class="t2">ขยายเขต 22kV 10 ต้น เลี้ยว 90° ตั้งหม้อแปลง พาดแรงต่ำ — ลองกด แก้ ส่งออกได้ ไม่กระทบงานจริง</div></div>
+    <div class="card tap" onclick="showLearn()"><div class="row">${ic('school')}<div class="grow"><div class="t1">สอนพาทำ</div><div class="t2">${LESSONS.length} บทสั้นๆ ครบทุกฟีเจอร์ แอปชี้ปุ่มให้ทำตามในงานฝึก</div></div></div></div>
+    <div class="card tap" onclick="openDemo()"><div class="row">${ic('map')}<div class="grow"><div class="t1">ดูงานตัวอย่าง</div><div class="t2">แรงสูง หม้อแปลง แรงต่ำ ไฟสาธารณะ 14 ต้น — ลองกด แก้ ส่งออกได้ ไม่กระทบงานจริง</div></div>
       ${all.some(x => x.demo && !x.tutor) ? `<button class="btn sm ghost" onclick="event.stopPropagation();openDemo(true)">${ic('refresh', 's')} เริ่มใหม่</button>` : ''}</div></div>
     <div class="card tap" onclick="$('#imp-json').click()"><div class="row">${ic('device-floppy')}<div class="grow"><div class="t1">ไฟล์สำรองงาน (.json)</div><div class="t2">ไฟล์ที่ส่งออกจากแอปนี้</div></div></div></div>
     <div class="t2" style="text-align:center;margin-top:18px">PEA Survey เวอร์ชัน ${APP_VER}</div>
@@ -446,6 +466,7 @@ function renderHomeDesk(all, offs) {
   if (hmap) { hmap.remove(); hmap = null }
   h += `<div class="dh-body"><aside class="dh-side"><div class="dh-sh">ตัวกรองงาน</div>${filters}
       <div class="dh-lbl">อื่น ๆ</div>
+      <button class="dh-opt" onclick="showLearn()"><span>${ic('school', 's')} สอนพาทำ</span></button>
       <button class="dh-opt" onclick="openDemo()"><span>${ic('map', 's')} ดูงานตัวอย่าง</span></button>
       <button class="dh-opt" onclick="$('#imp-json').click()"><span>${ic('device-floppy', 's')} นำเข้าไฟล์สำรอง (.json)</span></button>
       <div class="t2" style="margin:16px 4px 0">PEA Survey เวอร์ชัน ${APP_VER}</div>${creditBtn()}
@@ -479,6 +500,10 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showGuide()">${ic('help-circle', 's')} คู่มือ</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.33', '29 ธ.ค. 2569', ['เพิ่มโคมไฟ หม้อแปลง ล่อฟ้า กราวด์ ดรอปเอาต์ สวิตช์ ฯลฯ ในรายการติดตั้ง / รื้อถอนแล้ว สัญลักษณ์ขึ้นบนแผนที่ให้เอง ไม่ต้องกดเพิ่มที่ "อุปกรณ์บนเสา" ซ้ำ — งานเก่าก็ขึ้นด้วย', 'แก้ข้อมูลในหน้าเสาแล้ว แผนที่เปลี่ยนตามทันที ไม่ต้องรอปิดหน้าเสา'], [
+    ['bolt', 'สัญลักษณ์ขึ้นเอง', 'เพิ่มโคมไฟ หม้อแปลง ล่อฟ้า ในรายการติดตั้ง / รื้อถอน แล้วเห็นบนแผนที่ทันที งานเก่าก็ขึ้นด้วย'],
+    ['map', 'งานตัวอย่างใหม่', 'มีครบทั้งแรงสูง หม้อแปลง แรงต่ำ ไฟสาธารณะ เปลี่ยนสาย และรื้อถอน', 'เปิดดู', 'openDemo()'],
+    ['school', 'สอนพาทำแบบใหม่', 'แบ่งเป็นบทสั้นๆ ครบทุกฟีเจอร์ เลือกเรียนเฉพาะเรื่องที่อยากรู้ได้', 'เริ่มเรียน', 'showLearn()']]],
   ['2.32', '29 ธ.ค. 2569', ['ใช้บนคอม: กดเมาส์ค้างที่เสาแล้วลากไปวางที่ใหม่ได้เลย เหมือนในมือถือ (คลิกขวายังใช้ได้เหมือนเดิม)']],
   ['2.31', '29 ธ.ค. 2569', ['ดูระบบไฟฟ้าเดิมจาก GIS ซ้อนบนแผนที่ได้ (เสา สาย หม้อแปลง ยึดโยง) — กดปุ่มชั้นแผนที่ทางขวา แล้วเปิด "ระบบไฟฟ้าเดิม (GIS)"', 'สัญลักษณ์บนแผนที่เหมือนงานออกแบบใน GIS: เสา สาย หม้อแปลง ล่อฟ้า ยึดโยง — ติดตั้งน้ำเงิน รื้อแดง เปลี่ยนสายเขียว พร้อมขนาดสายตามแนวสาย', 'สัญลักษณ์อุปกรณ์วาดใหม่ตามแบบใน GIS — หม้อแปลง ล่อฟ้า กราวด์ โคมไฟ ดรอปเอาต์ และเส้น E-service line (เส้นทึบ = ต่อแรงสูง, เส้นประ = ต่อแรงต่ำ)', 'เสาที่เทโคนมีกรอบสี่เหลี่ยมสีม่วงรอบเสา — กดปุ่ม "เทโคนเสา" ในหน้าเสา เลือกดินปกติ / ดินแข็ง / หิน แอปใส่ชุดพัสดุให้ตามขนาดเสา', 'แผนที่เริ่มต้นเปลี่ยนเป็นภาพถ่าย กฟภ. ตัวเดียวกับใน GIS — อยากได้ภาพใหม่กว่า เลือก "ดาวเทียม Esri" ที่ปุ่มชั้นแผนที่', 'ใช้นอกสำนักงานได้ในเขต อ.คำชะอี หนองสูง ดงหลวง (ต้องเข้าสู่ระบบ) และกดเก็บพื้นที่งานไว้ใช้ตอนไม่มีเน็ตได้']],
   ['2.30', '18 ธ.ค. 2569', ['ปักด่วน: ตั้งระยะห่างเสาได้ (ปุ่ม "ระยะอิสระ" ที่แถบล่าง) เช่น 40 ม. แล้วแตะแผนที่ไปทางที่จะเดินสาย แอปปักเสาทุก 40 ม. ให้เอง — ทางตรงยาวๆ แตะไกลทีเดียวได้หลายต้น กดย้อนกลับทีเดียวยกเลิกทั้งชุด']],
@@ -501,9 +526,13 @@ const CHANGES = [
 const verGt = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); return (x[0] - y[0] || x[1] - y[1]) > 0 };
 function showChanges(since) {
   const list = since ? CHANGES.filter(c => verGt(c[0], since)) : CHANGES;
-  sheet(head(since ? 'อัปเดตใหม่' : 'มีอะไรใหม่') + list.map(([v, d, its], i) => `<div class="card ${i ? 'outline' : ''}"><div class="t1">เวอร์ชัน ${v} <span class="t2">· ${d}</span></div>
-    <ul style="margin:6px 0 0;padding-left:20px;line-height:1.55">${its.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')
-    + (since ? `<button class="btn tonal" onclick="closeSheet();showChanges()">${ic('history', 's')} ดูอัปเดตทั้งหมด</button>` : '') + `<button class="btn accent" onclick="closeSheet()">${ic('check')} รับทราบ</button>`);
+  const ul = its => `<ul class="nw-ul">${its.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`, [v0, d0, its0, hi] = CHANGES[0], old = list.slice(1);
+  /* ล่าสุด = แถบหัว + จุดเด่น (ตัวที่ 4 ของแถว CHANGES: ไอคอน, หัวข้อ, คำอธิบาย, ปุ่ม, คำสั่ง) · เวอร์ชันก่อนหน้าพับไว้ */
+  sheet(head(since ? 'อัปเดตใหม่' : 'มีอะไรใหม่') + `<div class="nw-hero"><b>${v0}</b><span>เวอร์ชันล่าสุด<br>${d0}</span></div>`
+    + (hi ? hi.map(([i, t, s, b, go]) => `<div class="nw-row"><span class="li">${ic(i)}</span><div class="grow"><div class="t1">${esc(t)}</div><div class="t2">${esc(s)}</div></div>${b ? `<button class="btn sm tonal" onclick="closeAllSheets();${go}">${b}</button>` : ''}</div>`).join('') : ul(its0))
+    + (hi ? `<details class="fold" style="margin-top:12px"><summary>รายละเอียด${ic('chevron-down', 's chev')}</summary>${ul(its0)}</details>` : '')
+    + (old.length ? `<div class="lbl">${since ? 'ที่ยังไม่ได้อ่านก่อนหน้านี้' : 'เวอร์ชันก่อนหน้า'}</div>` : '') + old.map(([v, d, its]) => `<details class="fold"><summary>${v} <span class="t2">${d}</span>${ic('chevron-down', 's chev')}</summary>${ul(its)}</details>`).join('')
+    + `<div class="stickbar"><button class="btn accent" onclick="closeSheet()">${ic('check')} รับทราบ</button></div>`);
   localStorage.setItem('pea2-seen', CHANGES[0][0]);
 }
 function checkChanges() { /* คนใช้อยู่แล้วแต่ยังไม่มีค่าจำ (ก่อนมีระบบนี้) → นับว่าเห็นถึง 2.21 · ติดตั้งใหม่ → ไม่ต้องเด้ง */
@@ -870,7 +899,7 @@ function renderPole() {
     ${isP && adv() ? advFold(p) : ''}
     <div class="work rem"><div class="wh">${ic('trash', 's')} รื้อถอน<span class="grow"></span><button class="btn sm red" onclick="openSearch({to:'item',st:'rem'})">${ic('plus', 's')} เพิ่ม</button></div>${rows(true) || '<div class="t2" style="padding:6px 0">แตะ "เพิ่ม" เพื่อค้นชุด SET / พัสดุ</div>'}</div>
     <div class="work cons"><div class="wh">${ic('tool', 's')} ติดตั้ง<span class="grow"></span><button class="btn sm blue" onclick="openSearch({to:'item',st:'cons'})">${ic('plus', 's')} เพิ่ม</button></div>${rows(false) || '<div class="t2" style="padding:6px 0">แตะ "เพิ่ม" เพื่อค้นชุด SET / พัสดุ</div>'}</div>
-    ${isP ? fold('equip', 'อุปกรณ์บนเสา', (p.equip || []).length, equipHTML(p)) : ''}
+    ${isP ? fold('equip', 'อุปกรณ์บนเสา', allEquip(p).length, equipHTML(p)) : ''}
     ${isP ? fold('guys', 'สายยึดโยง', (p.guys || []).length, guysHTML(p)) : ''}
     ${T && (T.rem.length || T.cons.length) ? `<div class="card outline"><div class="t2" style="margin-bottom:4px">ข้อความที่จะลงผัง</div>${T.rem.map(x => `<div style="color:var(--red);font-weight:700">${esc(x)}</div>`).join('')}${T.cons.map(x => `<div style="color:var(--blue);font-weight:700">${esc(x)}</div>`).join('')}</div>` : ''}
     <div class="lbl">หมายเหตุ</div><textarea placeholder="รายละเอียดเพิ่มเติม…" onchange="setPole('note',this.value)">${esc(p.note || '')}</textarea>
@@ -887,7 +916,7 @@ const foldSt = {};
 function fold(k, title, n, html) {
   const open = foldSt[k] != null ? foldSt[k] : n > 0;
   /* จำเฉพาะตอนผู้ใช้แตะเอง (ontoggle ยิงตอนวาดด้วย ทำให้หัวข้อเปิดค้างทุกต้น) */
-  return `<details class="fold" ${open ? 'open' : ''}><summary onclick="foldSt['${k}']=!this.parentNode.open">${title}${n ? ` <span class="badge">${n}</span>` : ''}${ic('chevron-down', 's chev')}</summary>${html}</details>`;
+  return `<details class="fold" data-k="${k}" ${open ? 'open' : ''}><summary onclick="foldSt['${k}']=!this.parentNode.open">${title}${n ? ` <span class="badge">${n}</span>` : ''}${ic('chevron-down', 's chev')}</summary>${html}</details>`;
 }
 function photosHTML(p) {
   return `<div class="photos">${(p.photos || []).map((id, i) => `<div class="ph"><img data-ph="${esc(id)}" onclick="viewPhoto(${i})" alt=""><button onclick="delPhoto(${i})" aria-label="ลบรูป">${ic('x', 's')}</button></div>`).join('')}
@@ -927,6 +956,7 @@ function equipHTML(p) {
   const col = st => st === 'cons' ? 'var(--blue)' : st === 'rem' ? 'var(--red)' : 'var(--ink)';
   return `<div class="card"><div class="t2">แตะสัญลักษณ์เพื่อเพิ่ม — วาดลงผังตามสัญลักษณ์ กฟภ. (ใส่ชุด SET ใน BOM แยกได้ที่ "เพิ่ม")</div>
     <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px">${Object.entries(EQUIP).map(([k, E]) => `<button class="chip" style="flex-direction:column;gap:2px;padding:8px 2px;font-size:11px;min-height:58px;justify-content:center" onclick="addEquip('${k}')">${gisSvg(k, 'cons', 34)}<span style="white-space:normal;line-height:1.15;text-align:center">${E.n}</span></button>`).join('')}</div>
+    ${allEquip(p).filter(e => e.auto).map(e => `<div class="item"><div class="compass">${gisSvg(e.k, e.st, 38)}</div><div class="grow"><div class="nm">${EQUIP[e.k].n}</div><div class="cd">วาดให้เองจากรายการ${e.st === 'cons' ? 'ติดตั้ง' : 'รื้อถอน'}</div></div></div>`).join('')}
     ${(p.equip || []).map(e => `<div class="item" style="flex-wrap:wrap">
       <div class="compass" style="color:${col(e.st)}">${gisSvg(e.k, e.st, 38)}</div>
       <div class="grow"><div class="nm">${EQUIP[e.k].n}</div><div class="cd" style="color:${col(e.st)};font-weight:700">${esc(eqText(e))}</div></div>
@@ -1060,8 +1090,8 @@ const SYN = {
   'สายยึดโยง': ['guy'], 'ยึดโยง': ['guy'], 'สมอ': ['anchor'], 'คอน': ['x-arm', 'crossarm'], 'คอนสาย': ['x-arm', 'crossarm'], 'แร็ค': ['rack'],
   'ล่อฟ้า': ['arrester'], 'กับดักฟ้า': ['arrester'], 'ฟิวส์': ['fuse'], 'ดรอปเอาท์': ['dropout', 'cut-out', 'cutout'], 'คัทเอาท์': ['cut-out', 'cutout'],
   'มิเตอร์': ['meter'], 'สาย': ['conductor', 'cable', 'wire'], 'สายไฟ': ['conductor', 'cable', 'wire'], 'เคเบิล': ['cable'], 'อลูมิเนียม': ['aluminium'],
-  'แคลมป์': ['clamp'], 'น็อต': ['bolt', 'nut'], 'สลักเกลียว': ['bolt'], 'แหวน': ['washer'], 'คอนกรีต': ['concrete'], 'โคม': ['lamp', 'luminaire'],
-  'ไฟถนน': ['lamp', 'luminaire', 'street'], 'สวิตช์': ['switch'], 'รีโคลสเซอร์': ['recloser'], 'คาปาซิเตอร์': ['capacitor'],
+  'แคลมป์': ['clamp'], 'น็อต': ['bolt', 'nut'], 'สลักเกลียว': ['bolt'], 'แหวน': ['washer'], 'คอนกรีต': ['concrete'], 'โคม': ['lamp', 'luminaire'], 'ไฟสาธารณะ': ['street light'], 'โคมไฟ': ['lamp', 'luminaire', 'street light'],
+  'ไฟถนน': ['street light', 'lamp', 'luminaire'], 'สวิตช์': ['switch'], 'รีโคลสเซอร์': ['recloser'], 'คาปาซิเตอร์': ['capacitor'],
   'ต่อลงดิน': ['ground'], 'สายดิน': ['ground'], 'หลักดิน': ['ground rod'], 'ข้อต่อ': ['connector', 'splice'], 'เด็ดเอนด์': ['deadend', 'dead end'],
   'ขายึด': ['bracket'], 'ท่อ': ['pipe', 'conduit'], 'เทป': ['tape'], 'บูชชิ่ง': ['bushing'], 'ฝาครอบ': ['cover'], 'แผ่น': ['plate'], 'เบรกเกอร์': ['breaker']
 };
@@ -1220,7 +1250,7 @@ function featureData() {
   const ps = poles().filter(p => p.lat != null).sort((a, b) => a.no - b.no);
   const poleRows = ps.map(p => { const t = poleTexts(p), u = GEO.utm(p.lat, p.lng, Z);
     return { p, u, attrs: { PID: p.label, NO: p.no, KIND: p.kind, HEIGHT: p.height || '', STRUCT_IN: p.struct || '', STRUCT_RM: p.structRm || '',
-      EQUIP: (p.equip || []).map(eqText).join(', '), TXT_IN: t.cons.join(' / '), TXT_RM: t.rem.join(' / '), GUYS: (p.guys || []).length, DONE: p.done ? 1 : 0, NOTE: p.note || '',
+      EQUIP: allEquip(p).map(eqText).join(', '), TXT_IN: t.cons.join(' / '), TXT_RM: t.rem.join(' / '), GUYS: (p.guys || []).length, DONE: p.done ? 1 : 0, NOTE: p.note || '',
       LAT: p.lat, LON: p.lng, X47: u.x, Y47: u.y } } });
   const spanRows = spans().filter(s => P(s.a).lat != null && P(s.b).lat != null).map(s => { const a = P(s.a), b = P(s.b);
     return { s, a, b, attrs: { FROM_P: a.label, TO_P: b.label, VOLT: s.volt, WIRE: s.wire, PHASES: s.phases, STATUS: s.st, LEN_M: spanLen(s), TOTAL_M: spanLen(s) * s.phases,
