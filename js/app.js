@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.31 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.32 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -479,6 +479,7 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showGuide()">${ic('help-circle', 's')} คู่มือ</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.32', '29 ธ.ค. 2569', ['ใช้บนคอม: กดเมาส์ค้างที่เสาแล้วลากไปวางที่ใหม่ได้เลย เหมือนในมือถือ (คลิกขวายังใช้ได้เหมือนเดิม)']],
   ['2.31', '29 ธ.ค. 2569', ['ดูระบบไฟฟ้าเดิมจาก GIS ซ้อนบนแผนที่ได้ (เสา สาย หม้อแปลง ยึดโยง) — กดปุ่มชั้นแผนที่ทางขวา แล้วเปิด "ระบบไฟฟ้าเดิม (GIS)"', 'สัญลักษณ์บนแผนที่เหมือนงานออกแบบใน GIS: เสา สาย หม้อแปลง ล่อฟ้า ยึดโยง — ติดตั้งน้ำเงิน รื้อแดง เปลี่ยนสายเขียว พร้อมขนาดสายตามแนวสาย', 'สัญลักษณ์อุปกรณ์วาดใหม่ตามแบบใน GIS — หม้อแปลง ล่อฟ้า กราวด์ โคมไฟ ดรอปเอาต์ และเส้น E-service line (เส้นทึบ = ต่อแรงสูง, เส้นประ = ต่อแรงต่ำ)', 'เสาที่เทโคนมีกรอบสี่เหลี่ยมสีม่วงรอบเสา — กดปุ่ม "เทโคนเสา" ในหน้าเสา เลือกดินปกติ / ดินแข็ง / หิน แอปใส่ชุดพัสดุให้ตามขนาดเสา', 'แผนที่เริ่มต้นเปลี่ยนเป็นภาพถ่าย กฟภ. ตัวเดียวกับใน GIS — อยากได้ภาพใหม่กว่า เลือก "ดาวเทียม Esri" ที่ปุ่มชั้นแผนที่', 'ใช้นอกสำนักงานได้ในเขต อ.คำชะอี หนองสูง ดงหลวง (ต้องเข้าสู่ระบบ) และกดเก็บพื้นที่งานไว้ใช้ตอนไม่มีเน็ตได้']],
   ['2.30', '18 ธ.ค. 2569', ['ปักด่วน: ตั้งระยะห่างเสาได้ (ปุ่ม "ระยะอิสระ" ที่แถบล่าง) เช่น 40 ม. แล้วแตะแผนที่ไปทางที่จะเดินสาย แอปปักเสาทุก 40 ม. ให้เอง — ทางตรงยาวๆ แตะไกลทีเดียวได้หลายต้น กดย้อนกลับทีเดียวยกเลิกทั้งชุด']],
   ['2.29', '17 ธ.ค. 2569', ['กดค้างที่เสาแล้วเห็นชัดขึ้น: เสาลอยขึ้นจากพื้น มีเงาใต้เสา เด้งขึ้นลงเบาๆ และมือถือสั่นตอนยก', 'ปุ่ม ลบเสา / ยกเลิก ตอนยกเสา (และยกเลิกตอนลากสาย / ตั้งทิศโยง) เป็นปุ่มใหญ่ กดง่ายขึ้น', 'แถบเลือกขนาดเสาเลื่อนลงมาชิดปุ่ม เสาตรงที่ยืน กดด้วยนิ้วโป้งง่ายขึ้น']],
@@ -644,7 +645,8 @@ function drawFeatures() {
         html: `${dr ? '<div class="pm-ripple"></div>' : ''}<div class="pm-icon ${concItem(p) ? 'conc' : ''} ${act ? 'active' : ''} ${p.done ? 'done' : ''} ${dr ? 'drop' : ''}" style="--r:${rt}deg;rotate:${rt}deg;width:16px;height:16px;margin:1px;background:${s.bg};border-color:${s.bd};border-width:${s.w}px"></div>` });
     } else icon = L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: `<div class="mk-icon">${ic((MARKS[p.cat] || MARKS.note).i, 's')}</div>` });
     const m = L.marker([p.lat, p.lng], { icon, draggable: p.id === moveId }).addTo(featLayer);
-    if (p.id === moveId) m.getElement().classList.add('held');
+    if (p.id === moveId) { m.getElement().classList.add('held'); _heldM = m }
+    m.getElement().addEventListener('pointerdown', e => mouseHold(e, p.id));
     m.on('contextmenu', e => { L.DomEvent.stop(e); holdPoint(p.id) }); /* กดค้าง (Leaflet จำลองให้บน iPhone) */
     m.on('dragend', () => movePoint(P(p.id), m.getLatLng()));
     if (p.cat === 'pole') { const ed = equipDraw(p, ss), east = ed && Math.abs(ed.side) > .5 ? ed.side > 0 : (p.guys || []).some(g => g.brg > 20 && g.brg < 160); // ป้ายหลบไปฝั่งที่ไม่มีโยง
@@ -800,6 +802,22 @@ function movePoint(p, ll) { p.lat = +ll.lat.toFixed(7); p.lng = +ll.lng.toFixed(
 /* กดค้างที่หมุด (หรือคลิกขวาบนคอม) → ยกหมุดขึ้น: ลากไปวาง หรือแตะตำแหน่งใหม่ · ไม่เปิดหน้าเสา */
 function delHeld() { const id = moveId; setMode(mode); delPoint(id) }
 function holdPoint(id) { if (mode === 'link' || guyPick) return; closeAllSheets(); moveId = id; SFX.pick(); if (SFX.on()) navigator.vibrate?.(40); drawFeatures(); renderMapUI() }
+/* คอม: กดเมาส์ค้างที่หมุด → ยกขึ้น แล้วลากไปวางได้ในจังหวะเดียว (ขยับก่อนครบเวลา = เลื่อนแผนที่ตามปกติ) · มือถือใช้ contextmenu เหมือนเดิม */
+let _heldM = null;
+function mouseHold(e, id) {
+  if (e.pointerType !== 'mouse' || e.button !== 0 || moveId) return;
+  const x0 = e.clientX, y0 = e.clientY; let up = false, moved = false;
+  const t = setTimeout(() => { holdPoint(id); if (moveId !== id) return end(); up = true; map.dragging.disable() }, 350);
+  const mv = v => { const far = Math.hypot(v.clientX - x0, v.clientY - y0) > 5;
+    if (!up) { if (far) end(); return }
+    if (moveId !== id) return end();
+    if (far || moved) { moved = true; const a = map.latLngToContainerPoint([P(id).lat, P(id).lng]); _heldM.setLatLng(map.containerPointToLatLng([a.x + v.clientX - x0, a.y + v.clientY - y0])) } };
+  const end = () => { clearTimeout(t); document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', fin); document.removeEventListener('pointercancel', end); map.dragging.enable() };
+  const fin = () => { const go = up && moved && moveId === id, ll = go && _heldM.getLatLng(); end();
+    if (up) { const eat = c => { c.stopPropagation(); c.preventDefault() }; window.addEventListener('click', eat, true); setTimeout(() => window.removeEventListener('click', eat, true), 60) } /* คลิกที่ตามมาไม่นับเป็นแตะแผนที่ */
+    if (go) movePoint(P(id), ll) };
+  document.addEventListener('pointermove', mv); document.addEventListener('pointerup', fin); document.addEventListener('pointercancel', end);
+}
 function onPointTap(id) {
   const p = P(id);
   if (moveId || guyPick) return onMapTap(L.latLng(p.lat, p.lng));
