@@ -106,11 +106,11 @@ function allEquip(p) { /* ที่กดเพิ่มเอง + ที่ไ
   return out;
 }
 function equipDraw(p, ss, W) {
-  const all = allEquip(p), eq = all.filter(e => e.k !== 'light'), rad = Math.PI / 180, Z = .55, off = concItem(p) ? 8 : 0;
+  const all = allEquip(p), eq = all.filter(e => e.k !== 'light'), rad = Math.PI / 180, Z = .42, off = concItem(p) ? 6 : 0;
   if (!all.length) return null;
   const n1 = v => v.toFixed(1), links = [], syms = [], obs = []; /* obs = พื้นที่ที่ป้ายเสาต้องหลบ */
   const ad = (a, d, r) => [a[0] + d[0] * r, a[1] + d[1] * r], brg = d => Math.atan2(d[0], -d[1]) / rad, unit = v => { const n = Math.hypot(v[0], v[1]) || 1; return [v[0] / n, v[1] / n] };
-  const put = (e, [x, y], r) => obs.push([x, y, 28, 28]) && syms.push(`<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(r || 0)}) scale(${Z})">${gisSym(e.k, e.st)}</g>`);
+  const put = (e, [x, y], r) => obs.push([x, y, 22, 22]) && syms.push(`<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(r || 0)}) scale(${Z})">${gisSym(e.k, e.st)}</g>`);
   const link = (a, b) => obs.push([a[0], a[1], b[0], b[1], true]) && links.push(`<path d="M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}"/>`);
   const flat = b => { let r = (((b - 90) % 180) + 180) % 180; return r > 90 ? r - 180 : r }; /* หมุนตามสายแต่ไม่กลับหัว */
   const trs = eq.filter(e => e.k === 'tr'), sw = eq.filter(e => ONLINE.includes(e.k)), sh = eq.filter(e => e.k !== 'tr' && !ONLINE.includes(e.k));
@@ -118,16 +118,16 @@ function equipDraw(p, ss, W) {
   const px = f => f && [f.x * W.ppm, -f.y * W.ppm], F = (W.feet || {})[p.id] || {}, mv = px(F.MV), lv = px(F.LV), main = F.MV || F.LV, ln = main ? [main.o[0][0], -main.o[0][1]] : [1, 0];
   const bk = main && main.o[1] ? [main.o[1][0], -main.o[1][1]] : [-ln[0], -ln[1]], perp = [ln[1], -ln[0]];
   const mh = mv ? unit(mv) : lv ? unit([-lv[0], -lv[1]]) : perp, lh = lv ? unit(lv) : [-mh[0], -mh[1]], O = [0, 0];
-  sw.forEach((e, i) => put(e, ad(mv || lv || O, ln, (mv || lv ? 24 : 30) + off + i * 32), flat(brg(ln)))); /* สวิตช์อยู่บนเส้น */
-  trs.forEach((e, i) => { const c = ad(O, bk, 34 + off + i * 60), t = ad(c, bk, Math.abs(bk[0]) > .6 ? 16 : 24); /* หม้อแปลงข้างเสา ในแนวเสา ระหว่างแรงสูงกับแรงต่ำ */
-    link(mv || O, c); if (lv) link(c, lv); put(e, c, brg(mh)); if (e.auto && !e.kva || [F.MV, F.LV].some(f => f && f.o.some((o, k) => o[0] * bk[0] - o[1] * bk[1] > .7 && f.d[k] * W.ppm < 125 + off))) return; /* เสาถัดไปชิด → ไม่เขียน kVA ทับเสา (ซูมเข้าแล้วขึ้น) */
-    const an = Math.abs(bk[0]) <= .6 ? 'middle' : bk[0] < 0 ? 'end' : 'start'; obs.push([t[0] + (an === 'end' ? -26 : an === 'start' ? 26 : 0), t[1], 54, 16]);
+  sw.forEach((e, i) => put(e, ad(mv || lv || O, ln, (mv || lv ? 18 : 24) + off + i * 25), flat(brg(ln)))); /* สวิตช์อยู่บนเส้น */
+  trs.forEach((e, i) => { const c = ad(O, bk, 26 + off + i * 48), t = ad(c, bk, Math.abs(bk[0]) > .6 ? 12 : 18); /* หม้อแปลงข้างเสา ในแนวเสา ระหว่างแรงสูงกับแรงต่ำ */
+    link(mv || O, c); if (lv) link(c, lv); put(e, c, brg(mh)); if (e.auto && !e.kva || [F.MV, F.LV].some(f => f && f.o.some((o, k) => o[0] * bk[0] - o[1] * bk[1] > .7 && f.d[k] * W.ppm < 100 + off))) return; /* เสาถัดไปชิด → ไม่เขียน kVA ทับเสา (ซูมเข้าแล้วขึ้น) */
+    const an = Math.abs(bk[0]) <= .6 ? 'middle' : bk[0] < 0 ? 'end' : 'start'; obs.push([t[0] + (an === 'end' ? -20 : an === 'start' ? 20 : 0), t[1], 42, 13]);
     syms.push(`<text class="eqt" x="${n1(t[0])}" y="${n1(t[1] + 4)}" text-anchor="${an}" fill="${GCOL[e.st] || GCOL.exist}">${+e.kva || 30} kVA</text>`) });
   [[sh.filter(e => !e.lv), mv, mh], [sh.filter(e => e.lv), lv, lh]].forEach(([l, ft, h]) => l.forEach((e, i) => { /* ล่อฟ้า กราวด์ ฯลฯ อยู่ถัดจากเส้นที่ต่อ ออกไปด้านนอก */
-    const c = ad(ad(ft || O, h, ft ? 30 : 38 + off), ln, (i - (l.length - 1) / 2) * 32); link(ft || O, c); put(e, c, 0) }));
+    const c = ad(ad(ft || O, h, ft ? 23 : 30 + off), ln, (i - (l.length - 1) / 2) * 25); link(ft || O, c); put(e, c, 0) }));
   const lt = all.find(e => e.k === 'light'); /* โคมไฟ = ขีด 4 มุมรอบเสา หมุนตามเสา */
-  if (lt) obs.push([0, 0, 38, 38]) && syms.push(`<g transform="rotate(${poleRot(p, ss)}) scale(${off ? Z * 1.45 : Z})">${gisSym('light', lt.st)}</g>`);
-  return { obs, svg: `<svg width="2" height="2" viewBox="-1 -1 2 2" style="overflow:visible;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)"><g fill="none" stroke="${GCOL.svc}" stroke-width="1.8" stroke-dasharray="5 3.5">${links.join('')}</g>${syms.join('')}</svg>` };
+  if (lt) obs.push([0, 0, 28, 28]) && syms.push(`<g transform="rotate(${poleRot(p, ss)}) scale(${off ? Z * 1.45 : Z})">${gisSym('light', lt.st)}</g>`);
+  return { obs, svg: `<svg width="2" height="2" viewBox="-1 -1 2 2" style="overflow:visible;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)"><g fill="none" stroke="${GCOL.svc}" stroke-width="1.6" stroke-dasharray="4 2.5.5">${links.join('')}</g>${syms.join('')}</svg>` };
 }
 function eqText(e) { // ข้อความแบบผัง: 1-P,30 kVA(IN) · LV LA(IN) · DOF(RM)
   const E = EQUIP[e.k], tag = e.st === 'cons' ? '(IN)' : e.st === 'rem' ? '(RM)' : ''; if (e.k === 'tr' && e.auto && !e.kva) return 'TR' + tag;
@@ -504,7 +504,7 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showGuide()">${ic('help-circle', 's')} คู่มือ</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
-  ['2.36', '29 ธ.ค. 2569', ['แนวสายวางแบบผัง กฟภ.: เส้นขนานไปข้างแนวเสา ไม่ลากผ่านกลางเสา — แรงสูงห่างเสา 4 ม. แรงต่ำห่างเสา 6 ม. คนละฝั่ง (วัดจากระบบจำหน่ายเดิม) ระยะห่างแต่ละเสายังโชว์เหมือนเดิม', 'เสาต้นเดียวพาดได้ทั้งแรงสูงและแรงต่ำ — เปิดที่ปุ่มชนิดสายในปักด่วน หรือแตะเส้นสายแล้วกด "พาดแรงต่ำบนเสาเดียวกัน"', 'สายขึ้นผิดฝั่งถนน กด "สลับฝั่ง" ที่แถบปักด่วน หรือในหน้าสาย (ทั้งแนว / ตั้งแต่ช่วงนี้ไป)', 'สวิตช์อยู่บนเส้นสาย หม้อแปลงอยู่ข้างเสา และไฟล์ที่ส่งออกวางแนวสายแบบเดียวกัน'], [
+  ['2.36', '29 ธ.ค. 2569', ['แนวสายวางแบบผัง กฟภ.: เส้นขนานไปข้างแนวเสา ไม่ลากผ่านกลางเสา — แรงสูงห่างเสา 4 ม. แรงต่ำห่างเสา 6 ม. คนละฝั่ง (วัดจากระบบจำหน่ายเดิม) ระยะห่างแต่ละเสายังโชว์เหมือนเดิม', 'เสาต้นเดียวพาดได้ทั้งแรงสูงและแรงต่ำ — เปิดที่ปุ่มชนิดสายในปักด่วน หรือแตะเส้นสายแล้วกด "พาดแรงต่ำบนเสาเดียวกัน"', 'สายขึ้นผิดฝั่งถนน กด "สลับฝั่ง" ที่แถบปักด่วน หรือในหน้าสาย (ทั้งแนว / ตั้งแต่ช่วงนี้ไป)', 'แผนที่โล่งขึ้น: ตัวหนังสือ เสา และสัญลักษณ์เล็กลง ขนาดสายเขียนครั้งเดียวต่อแนว ซูมเข้าใกล้แล้วขนาดเสา/หัวเสาขึ้นให้', 'สวิตช์อยู่บนเส้นสาย หม้อแปลงอยู่ข้างเสา และไฟล์ที่ส่งออกวางแนวสายแบบเดียวกัน'], [
     ['route', 'แนวสายแบบผัง กฟภ.', 'เส้นขนานข้างแนวเสา แรงสูงฝั่งถนน แรงต่ำอีกฝั่ง ระยะเสาโชว์เหมือนเดิม', 'ดูตัวอย่าง', 'openDemo()'],
     ['bolt', 'แรงสูง + แรงต่ำบนเสาเดียวกัน', 'เปิดที่ปุ่มชนิดสายในปักด่วน หรือในหน้าสาย'],
     ['arrows-exchange', 'ปุ่มสลับฝั่ง', 'สายขึ้นผิดฝั่งถนน กดทีเดียวย้ายไปอีกฝั่งทั้งแนว']]],
@@ -656,9 +656,9 @@ function drawFeatures() {
   const mpp = 156543.034 * Math.cos((ss.length && P(ss[0].a).lat || 16.5) * Math.PI / 180) / 2 ** map.getZoom(), W = WR.solve(mpp, map.getZoom()), seen = new Set(); W.ppm = 1 / mpp / (map.getZoom() < 18 ? .6 : 1); /* .6 = ย่ออุปกรณ์ตอนซูมออก (CSS data-far=1) */
   ss.forEach(s => {
     const a = P(s.a), b = P(s.b), w = W.line[s.id]; if (!w) return;
-    const ends = w.map(q => [q.lat, q.lng]), mid = [(ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2], axis = [(a.lat + b.lat) / 2, (a.lng + b.lng) / 2], ex = !GCOL[s.st] || s.st === 'exist', wt = s === _hlSpan ? 7 : ex ? 2 : 3;
-    L.polyline(ends, { color: '#fff', weight: wt + 2.5, opacity: .6, interactive: false, lineCap: 'butt' }).addTo(featLayer);
-    const ln = L.polyline(ends, { color: GCOL[s.st] || GCOL.exist, weight: wt, dashArray: s.volt === 'LV' ? '12 5' : '24 5 5 5', lineCap: 'butt' }).addTo(featLayer); /* แรงสูง = ขีด-จุด, แรงต่ำ = ขีด */
+    const ends = w.map(q => [q.lat, q.lng]), mid = [(ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2], axis = [(a.lat + b.lat) / 2, (a.lng + b.lng) / 2], ex = !GCOL[s.st] || s.st === 'exist', wt = s === _hlSpan ? 6 : ex ? 1.6 : 2.2;
+    L.polyline(ends, { color: '#fff', weight: wt + 1.8, opacity: .5, interactive: false, lineCap: 'butt' }).addTo(featLayer);
+    const ln = L.polyline(ends, { color: GCOL[s.st] || GCOL.exist, weight: wt, dashArray: s.volt === 'LV' ? '9 4' : '18 4 3 4', lineCap: 'butt' }).addTo(featLayer); /* แรงสูง = ขีด-จุด, แรงต่ำ = ขีด */
     L.polyline(ends, { weight: 18, opacity: 0 }).on('click', e => { L.DomEvent.stopPropagation(e); onSpanTap(s.id) }).addTo(featLayer); /* เส้นบาง — เผื่อที่แตะด้วยนิ้ว */
     LAB.seg(ends[0], ends[1]);
     const tx = (at, cls, html) => L.marker(at, { interactive: false, keyboard: false, zIndexOffset: -600, icon: L.divIcon({ className: 'wlab ' + cls, iconSize: [0, 0], html }) }).addTo(featLayer);
@@ -672,12 +672,12 @@ function drawFeatures() {
     if (rt.length > 1) L.polyline(rt, { color: '#f59e0b', weight: 2.5, dashArray: '6 6', interactive: false }).addTo(featLayer); rt.forEach((x, i) => { if (i) LAB.seg(rt[i - 1], x) }) }
   poles().forEach(p => { if (p.lat == null) return;
     const gs = []; (p.guys || []).forEach(g => { const m = gs.find(x => x.st === g.st && (x.kind === 'lv') === (g.kind === 'lv') && Math.abs(((x.brg - g.brg + 540) % 360) - 180) < 12); m ? m.n++ : gs.push({ st: g.st, kind: g.kind, brg: g.brg, n: 1 }) });
-    gs.forEach(g => { LAB.ray(p, 0, 0, 32 * Math.sin(g.brg * Math.PI / 180), -32 * Math.cos(g.brg * Math.PI / 180)); /* สัญลักษณ์โยงแบบ GIS: ขีดจากเสาไปทางที่ดึง ปลายโค้ง = แรงสูง, ขีดขวาง = แรงต่ำ · จำนวนขีดซ้อน = จำนวนเส้นที่ดึงทางเดียวกัน (GIS มีถึง 3) */
+    gs.forEach(g => { LAB.ray(p, 0, 0, 23 * Math.sin(g.brg * Math.PI / 180), -23 * Math.cos(g.brg * Math.PI / 180)); /* สัญลักษณ์โยงแบบ GIS: ขีดจากเสาไปทางที่ดึง ปลายโค้ง = แรงสูง, ขีดขวาง = แรงต่ำ · จำนวนขีดซ้อน = จำนวนเส้นที่ดึงทางเดียวกัน (GIS มีถึง 3) */
       const col = GCOL[g.st] || GCOL.exist, k = Math.min(g.n, 3), gd = `<path d="M32 32V4${Array.from({ length: k }, (_, i) => g.kind === 'lv' ? `M24 ${4 + i * 4}H40` : `M22 ${8.5 + i * 4}Q32 ${-.5 + i * 4} 42 ${8.5 + i * 4}`).join('')}"/>`;
-      L.marker([p.lat, p.lng], { interactive: false, zIndexOffset: -500, icon: L.divIcon({ className: '', iconSize: [64, 64], iconAnchor: [32, 32],
-        html: `<svg width="64" height="64" viewBox="0 0 64 64" style="transform:rotate(${g.brg}deg);overflow:visible"><g fill="none" stroke="#fff" stroke-width="5" opacity=".85">${gd}</g><g fill="none" stroke="${col}" stroke-width="2">${gd}</g></svg>` }) }).addTo(featLayer);
+      L.marker([p.lat, p.lng], { interactive: false, zIndexOffset: -500, icon: L.divIcon({ className: '', iconSize: [46, 46], iconAnchor: [23, 23],
+        html: `<svg width="46" height="46" viewBox="0 0 64 64" style="transform:rotate(${g.brg}deg);overflow:visible"><g fill="none" stroke="#fff" stroke-width="5" opacity=".85">${gd}</g><g fill="none" stroke="${col}" stroke-width="2">${gd}</g></svg>` }) }).addTo(featLayer);
     });
-    LAB.box(p, 0, 0, concItem(p) ? 34 : 24, concItem(p) ? 34 : 24);
+    LAB.box(p, 0, 0, concItem(p) ? 26 : 17, concItem(p) ? 26 : 17);
     const ed = equipDraw(p, ss, W); if (ed) ed.obs.forEach(o => o.length > 4 ? LAB.ray(p, ...o) : LAB.box(p, ...o, true));
     if (ed) L.marker([p.lat, p.lng], { interactive: false, keyboard: false, zIndexOffset: -400, icon: L.divIcon({ className: 'eqm', iconSize: [2, 2], iconAnchor: [1, 1], html: ed.svg }) }).addTo(featLayer);
   });
@@ -686,8 +686,8 @@ function drawFeatures() {
     if (p.cat === 'pole') { const s = poleStyle(p), act = job.activeId === p.id || linkFrom === p.id;
       const dr = p.id === _dropId && Date.now() - _dropAt < 1200; if (dr) _dropId = null; /* เล่นครั้งเดียว ไม่เล่นซ้ำตอนวาดใหม่ */
       const rt = poleRot(p, ss);
-      icon = L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9],
-        html: `${dr ? '<div class="pm-ripple"></div>' : ''}<div class="pm-icon ${concItem(p) ? 'conc' : ''} ${act ? 'active' : ''} ${p.done ? 'done' : ''} ${dr ? 'drop' : ''}" style="--r:${rt}deg;rotate:${rt}deg;width:16px;height:16px;margin:1px;background:${s.bg};border-color:${s.bd};border-width:${s.w}px"></div>` });
+      icon = L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14], /* ตัวเสาเล็กแต่พื้นที่แตะกว้าง */
+        html: `${dr ? '<div class="pm-ripple"></div>' : ''}<div class="pm-icon ${concItem(p) ? 'conc' : ''} ${act ? 'active' : ''} ${p.done ? 'done' : ''} ${dr ? 'drop' : ''}" style="--r:${rt}deg;rotate:${rt}deg;width:12px;height:12px;margin:8px;background:${s.bg};border-color:${s.bd};border-width:${s.w}px"></div>` });
     } else icon = L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15], html: `<div class="mk-icon">${ic((MARKS[p.cat] || MARKS.note).i, 's')}</div>` });
     const m = L.marker([p.lat, p.lng], { icon, draggable: p.id === moveId }).addTo(featLayer);
     if (p.id === moveId) { m.getElement().classList.add('held'); _heldM = m }
@@ -696,7 +696,7 @@ function drawFeatures() {
     m.on('dragend', () => movePoint(P(p.id), m.getLatLng()));
     if (p.cat === 'pole') { const lb = LAB.pole(p, job.activeId === p.id || linkFrom === p.id || moveId === p.id); m.on('move', () => lb.setLatLng(m.getLatLng())) }
     m.on('click', e => { L.DomEvent.stopPropagation(e); onPointTap(p.id) });
-    if (p.cat !== 'pole') LAB.box(p, 0, 0, 32, 32);
+    if (p.cat !== 'pole') LAB.box(p, 0, 0, 24, 24);
   });
   LAB.layout();
 }

@@ -27,7 +27,7 @@ const WR = (() => {
   }
   /* mpp = เมตรต่อพิกเซล (0 = ระยะจริง ใช้ตอนส่งออก) · ซูมออกแล้วเส้นยังต้องพ้นตัวเสา → มีระยะขั้นต่ำเป็นพิกเซล */
   function solve(mpp, z) {
-    const R = live(), at = sides(R), m = z >= 18 ? [15, 18] : z === 17 ? [11, 13] : z === 16 ? [8, 9] : [5, 6], off = { MV: Math.max(OFF.MV, (mpp || 0) * m[0]), LV: Math.max(OFF.LV, (mpp || 0) * m[1]) };
+    const R = live(), at = sides(R), m = z >= 18 ? [10, 12] : z === 17 ? [8, 10] : z === 16 ? [6, 8] : [5, 6], off = { MV: Math.max(OFF.MV, (mpp || 0) * m[0]), LV: Math.max(OFF.LV, (mpp || 0) * m[1]) };
     R.forEach(r => { const n = right(r.u), k = vk(r.s), d = off[k] * r.g * (k === 'MV' ? 1 : -1); r.v = [n[0] * d, n[1] * d]; r.end = {} });
     const feet = {};
     for (const pid in at) { const p = xy(P(pid));

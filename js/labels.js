@@ -6,7 +6,7 @@
 'use strict';
 const LAB = (() => {
   let segs = [], boxes = [], labs = [], wires = [], dists = [];
-  const R = [13, 22, 34, 50, 70, 92]; /* ระยะจากเสาถึงขอบป้าย (px) — ลองใกล้สุดก่อน */
+  const R = [9, 16, 26, 40, 58, 80]; /* ระยะจากเสาถึงขอบป้าย (px) — ลองใกล้สุดก่อน */
   const DIRS = Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, c = Math.cos(a), s = Math.sin(a); return { c, s, k: c > .99 ? 0 : c < -.99 ? 1 : Math.abs(c) > .3 ? 2 : 4 } }); /* ชอบขวา ซ้าย เฉียง แล้วค่อยบน/ล่าง */
   const reset = () => { segs = []; boxes = []; labs = []; wires = []; dists = [] };
   const seg = (a, b, t) => segs.push({ a, b, t: t || 4 });
@@ -35,31 +35,34 @@ const LAB = (() => {
   const cross = (c, o) => o.r > c.l && o.l < c.r && o.b > c.t && o.t < c.b;
   function layout() {
     if (!map || !job) return;
-    const z = map.getZoom(), far = z < 16 ? 2 : z < 18 ? 1 : 0, quick = mode === 'quick', pt = ll => map.latLngToLayerPoint(ll), eqS = far === 2 ? 0 : far === 1 ? .6 : 1;
+    const z = map.getZoom(), far = z < 16 ? 2 : z < 18 ? 1 : 0, quick = mode === 'quick', brief = z < 19, pt = ll => map.latLngToLayerPoint(ll), eqS = far === 2 ? 0 : far === 1 ? .6 : 1;
     const S = segs.map(s => { const a = pt(s.a), b = pt(s.b); return { x1: a.x, y1: a.y, x2: b.x, y2: b.y, t: s.t, c: 160 } }), B = [];
     boxes.forEach(o => { const k = o.eq ? eqS : 1; if (!k) return; const c = pt(o.ll);
       if (o.w == null) return S.push({ x1: c.x + o.x1 * k, y1: c.y + o.y1 * k, x2: c.x + o.x2 * k, y2: c.y + o.y2 * k, t: 3, c: 110 });
       const x = c.x + o.x * k, y = c.y + o.y * k, w = o.w * k / 2, h = o.h * k / 2; B.push({ l: x - w, r: x + w, t: y - h, b: y + h, c: o.eq ? 200 : 400 }) });
     /* ระยะช่วงเสา: กลางระหว่างเสาสองต้น · ชนอุปกรณ์ → เลื่อนไปตามแนว */
-    const T = [[.5, 0], [.6, 0], [.4, 0], [.7, 0], [.3, 0], [.5, 32], [.5, -32]]; /* [ตำแหน่งตามแนว, เยื้องข้าง px] */
-    dists.forEach(o => { const e = o.m.getElement(); if (!e) return; const a = pt(o.a), b = pt(o.b), ok = Math.hypot(b.x - a.x, b.y - a.y) > 58 && (quick || !far); e.style.display = ok ? '' : 'none';
-      if (ok) { const D = Math.hypot(b.x - a.x, b.y - a.y), bx = ([t, o]) => { const x = a.x + (b.x - a.x) * t - (b.y - a.y) / D * o, y = a.y + (b.y - a.y) * t + (b.x - a.x) / D * o; return { x, y, l: x - 17, r: x + 17, t: y - 7, b: y + 7 } }, t = T.find(k => !B.some(q => cross(bx(k), q))) || T[0], { x, y } = bx(t);
-        e.firstChild.style.transform = `translate(-50%,-50%) translate(${x - (a.x + b.x) / 2}px,${y - (a.y + b.y) / 2}px)`; B.push({ l: x - 17, r: x + 17, t: y - 7, b: y + 7, c: 150 }) } });
+    const T = [[.5, 0], [.6, 0], [.4, 0], [.7, 0], [.3, 0], [.5, 10], [.5, -10], [.5, 24], [.5, -24]]; /* [ตำแหน่งตามแนว, เยื้องข้าง px] */
+    dists.forEach(o => { const e = o.m.getElement(); if (!e) return; const a = pt(o.a), b = pt(o.b), ok = Math.hypot(b.x - a.x, b.y - a.y) > 46 && (quick || !far); e.style.display = ok ? '' : 'none';
+      if (ok) { const D = Math.hypot(b.x - a.x, b.y - a.y), bx = ([t, o]) => { const x = a.x + (b.x - a.x) * t - (b.y - a.y) / D * o, y = a.y + (b.y - a.y) * t + (b.x - a.x) / D * o; return { x, y, l: x - 14, r: x + 14, t: y - 6, b: y + 6 } }, free = k => !B.some(q => cross(bx(k), q)), t = T.find(k => { const c = bx(k); return free(k) && !S.some(s => s.c === 160 && hit(s.x1, s.y1, s.x2, s.y2, c.l + 1, c.t + 1, c.r - 1, c.b - 1)) }) || T.find(free) || T[0], { x, y } = bx(t);
+        e.firstChild.style.transform = `translate(-50%,-50%) translate(${x - (a.x + b.x) / 2}px,${y - (a.y + b.y) / 2}px)`; B.push({ l: x - 14, r: x + 14, t: y - 6, b: y + 6, c: 150 }) } });
     /* ข้อความขนาดสาย: วางขนานข้างเส้น · สายสั้นกว่าข้อความ = ซ่อน (แตะเส้นดูได้) */
     const wel = wires.map(w => w.m.getElement() && w.m.getElement().firstChild); wel.forEach(e => { if (e) e.style.display = '' });
     const ww = wel.map(e => e ? e.offsetWidth : 0);
+    /* สายขนาดเดียวกันต่อกันหลายช่วง → เขียนห่างๆ ไม่ซ้ำทุกช่วง (ช่วงใกล้กันกว่า 300 px ในแนวเดียวกัน = เขียนครั้งเดียว) */
+    const put = [], same = (t, x, y, r) => put.some(q => q.t === t && Math.hypot(q.x - x, q.y - y) < 300 && Math.abs(Math.sin(q.r - r)) < .3);
     wires.forEach((w, i) => { const e = wel[i]; if (!e) return; const a = pt(w.a), b = pt(w.b), len = Math.hypot(b.x - a.x, b.y - a.y), n = ww[i];
       if (!n || far || len < n + 26) { e.style.display = 'none'; return }
       let rot = Math.atan2(b.y - a.y, b.x - a.x); if (rot > Math.PI / 2) rot -= Math.PI; if (rot <= -Math.PI / 2 + .001) rot += Math.PI;
       const cen = o => [(a.x + b.x) / 2 - Math.sin(rot) * o, (a.y + b.y) / 2 + Math.cos(rot) * o], c0 = Math.cos(rot) * n / 2, s0 = Math.sin(rot) * n / 2;
-      const f = pt(w.from), far1 = o => { const [x, y] = cen(o); return Math.hypot(x - f.x, y - f.y) }, off = (10 + w.row * 13) * (far1(9) > far1(-9) ? 1 : -1);
+      const f = pt(w.from), far1 = o => { const [x, y] = cen(o); return Math.hypot(x - f.x, y - f.y) }, off = (8 + w.row * 11) * (far1(9) > far1(-9) ? 1 : -1);
       /* ทับอุปกรณ์ → เลื่อนไปตามเส้น ยังไม่ได้ = ซ่อน (แตะเส้นดูได้) */
+      if (same(e.textContent, (a.x + b.x) / 2, (a.y + b.y) / 2, rot)) { e.style.display = 'none'; return }
       const m = (len - n) / 2 - 6, c1 = cen(off), sh = [0, .5, -.5, 1, -1].map(k => k * m).find(k => { const x = c1[0] + Math.cos(rot) * k, y = c1[1] + Math.sin(rot) * k; return !B.some(q => q.c !== 400 && hit(x - c0, y - s0, x + c0, y + s0, q.l - 4, q.t - 4, q.r + 4, q.b + 4)) });
       if (sh == null) { e.style.display = 'none'; return }
       e.style.transform = `translate(-50%,-50%) rotate(${rot}rad) translate(${sh}px,${off}px)`; const cx = c1[0] + Math.cos(rot) * sh, cy = c1[1] + Math.sin(rot) * sh;
-      S.push({ x1: cx - c0, y1: cy - s0, x2: cx + c0, y2: cy + s0, t: 8, c: 120 }) });
+      put.push({ t: e.textContent, x: cx, y: cy, r: rot }); S.push({ x1: cx - c0, y1: cy - s0, x2: cx + c0, y2: cy + s0, t: 8, c: 120 }) });
     const P2 = labs.map(o => { const el = o.m.getElement(); el.classList.remove('min', 'off'); el.classList.toggle('sm', far > 0); return { o, el, bx: el.querySelector('.bx'), at: pt(o.m.getLatLng()), box: null } });
-    P2.forEach(q => { q.el.classList.toggle('min', far > 0 && !q.o.always && !(quick && q.o.short)) });
+    P2.forEach(q => { q.el.classList.toggle('min', brief && !q.o.always) });
     P2.forEach(q => { q.w = q.bx.offsetWidth; q.h = q.bx.offsetHeight; q.w0 = q.bx.firstChild.offsetWidth + 2; q.h0 = q.bx.firstChild.offsetHeight + 2 }); /* วัดรวดเดียว ไม่ให้เบราว์เซอร์จัดหน้าใหม่ทุกป้าย */
     const many = P2.length > 60;
     const near = P2.map(q => { const g = (far === 2 ? 60 : far === 1 && many ? 80 : 130) + q.w, a = { l: q.at.x - g, r: q.at.x + g, t: q.at.y - g, b: q.at.y + g };
@@ -72,8 +75,8 @@ const LAB = (() => {
         for (const b of n.B) if (cross(c, b)) k += b.c;
         for (const s of n.S) if (hit(s.x1, s.y1, s.x2, s.y2, c.l - s.t, c.t - s.t, c.r + s.t, c.b + s.t)) k += s.c;
         for (const o of n.L) if (o.box && cross({ l: c.l - 2, r: c.r + 2, t: c.t - 2, b: c.b + 2 }, o.box)) k += 350;
-        if (r > 20 && k < 100) { /* เส้นชี้ไม่พาดเสา / อุปกรณ์ / ป้ายอื่น และเลี่ยงข้ามสาย */
-          const [ex, ey] = tip(c, q.at), D = Math.hypot(ex - q.at.x, ey - q.at.y) || 1, sx = q.at.x + (ex - q.at.x) * 18 / D, sy = q.at.y + (ey - q.at.y) * 18 / D;
+        if (r > 14 && k < 100) { /* เส้นชี้ไม่พาดเสา / อุปกรณ์ / ป้ายอื่น และเลี่ยงข้ามสาย */
+          const [ex, ey] = tip(c, q.at), D = Math.hypot(ex - q.at.x, ey - q.at.y) || 1, sx = q.at.x + (ex - q.at.x) * 13 / D, sy = q.at.y + (ey - q.at.y) * 13 / D;
           for (const b of n.B) if (b.c > 200 && !(Math.abs((b.l + b.r) / 2 - q.at.x) < 2 && Math.abs((b.t + b.b) / 2 - q.at.y) < 2) && hit(sx, sy, ex, ey, b.l, b.t, b.r, b.b)) k += 100;
           for (const o of n.L) if (o.box && hit(sx, sy, ex, ey, o.box.l, o.box.t, o.box.r, o.box.b)) k += 100;
           for (const s of n.S) if (s.c === 160 && ((s.x2 - s.x1) * (sy - s.y1) - (s.y2 - s.y1) * (sx - s.x1)) * ((s.x2 - s.x1) * (ey - s.y1) - (s.y2 - s.y1) * (ex - s.x1)) < 0 && ((ex - sx) * (s.y1 - sy) - (ey - sy) * (s.x1 - sx)) * ((ex - sx) * (s.y2 - sy) - (ey - sy) * (s.x2 - sx)) < 0) k += 45 }
@@ -85,7 +88,7 @@ const LAB = (() => {
       q.box = c.k < 100 || q.o.act ? c : null });
     P2.forEach(q => { const c = q.box; if (!c) return q.el.classList.add('off'); if (q.min) q.el.classList.add('min');
       const l = c.l - q.at.x, t = c.t - q.at.y; q.bx.style.transform = `translate(${l.toFixed(1)}px,${t.toFixed(1)}px)`;
-      const [ex, ey] = tip(c, q.at).map((v, i) => v - (i ? q.at.y : q.at.x)), D = Math.hypot(ex, ey), d = c.far > 20 ? `M${(ex / D * 12).toFixed(1)} ${(ey / D * 12).toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}` : '';
+      const [ex, ey] = tip(c, q.at).map((v, i) => v - (i ? q.at.y : q.at.x)), D = Math.hypot(ex, ey), d = c.far > 14 ? `M${(ex / D * 8).toFixed(1)} ${(ey / D * 8).toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}` : '';
       q.el.querySelectorAll('path').forEach(e => e.setAttribute('d', d)) });
   }
   return { reset, seg, box, ray, wire, dist, pole, layout };
