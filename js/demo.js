@@ -2,9 +2,9 @@
    เปิดด้วยปุ่ม "ดูงานตัวอย่าง" หรือลิงก์ ?demo
    ฉากสมมติ บ้านซ่ง: แยกแรงสูง 22 kV จากแนวเดิมขึ้นเหนือ เลี้ยว 90° ไปตะวันออก ตั้งหม้อแปลง 3 เฟส 50 kVA
    พาดแรงต่ำ 4 เส้นพร้อมไฟสาธารณะไปในหมู่บ้าน เปลี่ยนสายแรงต่ำเดิม และรื้อเสา/สาย/โคมเก่าท้ายแนว
-   เปลี่ยนเนื้องานตัวอย่าง → เพิ่ม DEMO_V (งานตัวอย่างเดิมของผู้ใช้ไม่ถูกลบ แค่สร้างอันใหม่ให้) */
+   เปลี่ยนเนื้องานตัวอย่าง → เพิ่ม DEMO_V (งานตัวอย่างเดิมที่ผู้ใช้ไม่เคยแก้ = แทนด้วยอันใหม่ · เคยแก้ = เก็บไว้) */
 'use strict';
-const DEMO_V = 2, DEMO_AT = { lat: 16.599572, lng: 104.432763 };
+const DEMO_V = 3, DEMO_AT = { lat: 16.599572, lng: 104.432763 };
 /* ตัวช่วยสร้างเสา/สาย — ต้องเรียกตอน job = j (newPoint ใช้ตัวแปร job) */
 function demoKit(j) {
   const it = (t, c, st, q) => mkItem(t, c, st || 'cons', q || 1);
@@ -33,7 +33,7 @@ function fillDemo(j, K) {
   const P5 = pole(B.lat + 3 * dLat + 0.00086, B.lng, { struct: 'DE/DE', note: 'เสาเลี้ยว 90° ไปทางตะวันออก', items: [de(2)], guys: [guy(0, 'de'), guy(270, 'de')] });
   const Y = P5.lat;
   const P6 = pole(Y, B.lng + dLng, { struct: 'SP', items: [sp(), it('m', '1040050000', 'cons', 3)], note: 'ติดสวิตช์ใบมีด (Disconnecting) ไว้ตัดตอน' });
-  const P7 = pole(Y, B.lng + 2 * dLng, { struct: 'SP', items: [sp(), it('s', '20509')] });
+  const P7 = pole(Y, B.lng + 2 * dLng, { struct: 'SP, R4', note: 'เสาร่วม: แรงสูงฝั่งหนึ่ง แรงต่ำอีกฝั่ง', items: [sp(), it('s', '20509'), it('s', '10001')] });
   const P8 = pole(Y, B.lng + 3 * dLng, { struct: 'DE, R4', note: 'ปลายสายแรงสูง ตั้งหม้อแปลง 3 เฟส 50 kVA จ่ายแรงต่ำไปทางตะวันออก',
     items: [de(1), it('s', '40203'), it('m', '1050010005'), it('m', '1040000000', 'cons', 3), it('m', '1040010002', 'cons', 3), it('s', '14005')], guys: [guy(0, 'de')] });
   [P1, P2, P3, P4, P5, P6, P7, P8].reduce((a, b) => { span(a, b); return b });
@@ -44,6 +44,8 @@ function fillDemo(j, K) {
   const P11 = lvp(Y - lv, X + 2 * lv, { struct: 'R4', items: [it('s', '10001'), lamp()] });
   const P12 = lvp(Y - 2 * lv, X + 2 * lv, { struct: 'R4', note: 'ปลายสายแรงต่ำใหม่ — ล่อฟ้าแรงต่ำ + กราวด์ ต่อเข้าแนวเดิม', items: [it('s', '10004'), it('s', '14003'), it('s', '14005'), lamp()] });
   [P8, P9, P10, P11, P12].reduce((a, b) => { span(a, b, LVW); return b });
+  /* แรงต่ำย้อนกลับมาบนเสาแรงสูง (เสาร่วม) */
+  span(P8, P7, LVW); span(P7, P6, LVW);
   /* แนวเดิม: เปลี่ยนสายช่วงแรก แล้วรื้อเสา สาย โคมเก่าช่วงท้าย */
   const P13 = pole(Y - 3 * lv, X + 2 * lv, { kind: 'exist', height: '', struct: 'R4', structRm: 'R2', note: 'เสาเดิม — เปลี่ยนแร็คและสายแรงต่ำ', items: [it('s', '10001'), it('s', '10021', 'rem')] });
   const P14 = pole(Y - 3 * lv, X + 3 * lv, { kind: 'remove', height: '8', structRm: 'R2', note: 'เสาเก่าไม่มีผู้ใช้ไฟแล้ว รื้อออก', items: [it('s', '10024', 'rem'), it('m', LIGHT, 'rem')] });
@@ -59,7 +61,9 @@ function fillDemo(j, K) {
 const buildDemoJob = () => blankJob({ name: 'ตัวอย่าง: แรงสูง + หม้อแปลง + แรงต่ำ + ไฟสาธารณะ บ้านซ่ง', office: 'กฟส.คำชะอี', by: 'งานตัวอย่าง', demoV: DEMO_V }, fillDemo);
 async function openDemo(fresh) {
   closeAllSheets();
-  let j = (await dbAll()).find(x => x.demo && !x.tutor && !x.del && x.demoV === DEMO_V);
+  const old = (await dbAll()).filter(x => x.demo && !x.tutor && !x.del);
+  for (const x of old) if (x.demoV !== DEMO_V && x.updatedAt === x.created) { x.del = true; await dbPut(x) }
+  let j = old.find(x => x.demoV === DEMO_V);
   if (j && fresh) { j.del = true; await dbPut(j); j = null }
   if (!j) { j = buildDemoJob(); await dbPut(j) }
   await openJob(j.id); setMode('select'); toast('งานตัวอย่าง — ลองแตะเสา / เส้นสาย / สรุป BOM / ส่งออกได้เลย');

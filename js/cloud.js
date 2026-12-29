@@ -69,7 +69,7 @@ const CLOUD = (() => {
   /* data (jsonb) รวมค่าตั้งของงาน: เกณฑ์คำแนะนำ (rules), จำนวนลูกถ้วยล่าสุด (insLast), คำแนะนำที่กด "ไม่ใช้" รายเสา (dismiss) — ไม่ต้องแก้ตาราง */
   const jobRow = j => ({ id: j.id, office: j.office || '', name: j.name, type: j.type, del: !!j.del, cts: j.updatedAt || Date.now(), updated_by: j.by || '',
     data: { counters: j.counters || null, presets: j.presets || [], defWire: j.defWire, defGuy: j.defGuy, autoSpan: j.autoSpan, created: j.created,
-      rules: j.rules || null, insLast: j.insLast || null,
+      rules: j.rules || null, insLast: j.insLast || null, flip: j.flip || {},
       dismiss: Object.fromEntries((j.points || []).filter(p => p.dismiss && Object.keys(p.dismiss).length).map(p => [p.id, p.dismiss])) } });
   const ptRow = (j, p) => ({ id: p.id, job_id: j.id, cat: p.cat, no: p.no, label: p.label, lat: p.lat, lng: p.lng, acc: p.acc, src: p.src || '', kind: p.kind || null,
     height: p.height || '', struct: p.struct || '', struct_rm: p.structRm || '', items: p.items || [], guys: p.guys || [], equip: p.equip || [], note: p.note || '', done: !!p.done, del: !!p.del,

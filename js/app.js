@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.35 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.36 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -105,24 +105,26 @@ function allEquip(p) { /* ที่กดเพิ่มเอง + ที่ไ
   (p.items || []).forEach(it => { const e = itemEquip(it); if (!e) return; const m = out.find(x => x.k === e.k && x.st === e.st); if (!m) out.push(e); else if (m.auto && !m.kva && e.kva) { m.kva = e.kva; m.ph = e.ph } });
   return out;
 }
-function equipDraw(p, ss) {
+function equipDraw(p, ss, W) {
   const all = allEquip(p), eq = all.filter(e => e.k !== 'light'), rad = Math.PI / 180, Z = .55, off = concItem(p) ? 8 : 0;
   if (!all.length) return null;
-  const sp = ss.filter(s => s.a === p.id || s.b === p.id).map(s => P(s.a === p.id ? s.b : s.a)).filter(o => o && o.lat != null).sort((a, b) => b.no - a.no).map(o => GEO.bearing(p, o));
-  const br = [...sp, ...(p.guys || []).map(g => g.brg)].map(b => ((b % 360) + 360) % 360).sort((a, b) => a - b);
-  let F = 180, best = -1; br.forEach((b, i) => { const gap = br.length === 1 ? 360 : (br[(i + 1) % br.length] - b + 360) % 360, m = b + gap / 2, q = gap - 12 * Math.sin(m * rad) - 6 * Math.cos(m * rad); if (q > best) { best = q; F = m } });
-  const at = (b, r) => [r * Math.sin(b * rad), -r * Math.cos(b * rad)], n1 = v => v.toFixed(1), links = [], syms = [], obs = []; /* obs = พื้นที่ที่ป้ายเสาต้องหลบ */
+  const n1 = v => v.toFixed(1), links = [], syms = [], obs = []; /* obs = พื้นที่ที่ป้ายเสาต้องหลบ */
+  const ad = (a, d, r) => [a[0] + d[0] * r, a[1] + d[1] * r], brg = d => Math.atan2(d[0], -d[1]) / rad, unit = v => { const n = Math.hypot(v[0], v[1]) || 1; return [v[0] / n, v[1] / n] };
   const put = (e, [x, y], r) => obs.push([x, y, 28, 28]) && syms.push(`<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(r || 0)}) scale(${Z})">${gisSym(e.k, e.st)}</g>`);
-  const link = (a, b) => obs.push([a[0], a[1], b[0], b[1], true]) && links.push(`<path d="M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}" />`);
+  const link = (a, b) => obs.push([a[0], a[1], b[0], b[1], true]) && links.push(`<path d="M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}"/>`);
   const flat = b => { let r = (((b - 90) % 180) + 180) % 180; return r > 90 ? r - 180 : r }; /* หมุนตามสายแต่ไม่กลับหัว */
   const trs = eq.filter(e => e.k === 'tr'), sw = eq.filter(e => ONLINE.includes(e.k)), sh = eq.filter(e => e.k !== 'tr' && !ONLINE.includes(e.k));
-  const drop = trs.length ? sw.filter(e => e.k === 'dof') : [], line = sw.filter(e => !drop.includes(e)), dir = sp.length ? sp[0] : F + 90;
-  line.forEach((e, i) => put(e, at(dir, 30 + off + i * 34), flat(dir)));
-  drop.forEach((e, i) => put(e, at(F, 28 + off + i * 32), flat(F)));
-  const rt = 30 + off + drop.length * 32; let hub = [0, 0];
-  trs.forEach((e, i) => { const b = F + (i - (trs.length - 1) / 2) * 60, c = at(b, rt); link([0, 0], c); put(e, c, b + 180); if (!i) hub = c;
-    if (e.auto && !e.kva) return; const t = at(b, rt + 24); obs.push([t[0], t[1], 52, 15]); syms.push(`<text class="eqt" x="${n1(t[0])}" y="${n1(t[1] + 4)}" text-anchor="${Math.abs(t[0]) < 14 ? 'middle' : t[0] < 0 ? 'end' : 'start'}" fill="${GCOL[e.st] || GCOL.exist}">${+e.kva || 30} kVA</text>`) });
-  sh.forEach((e, i) => { const b = F + (i - (sh.length - 1) / 2 + (trs.length && sh.length % 2 ? .8 : 0)) * 46 + (trs.length && sh.length === 2 ? (i ? 12 : -12) : 0), c = at(b, trs.length ? rt + 30 : 46 + off); link(e.lv ? hub : [0, 0], c); put(e, c, 0) });
+  /* จุดที่สายผ่านข้างเสานี้ (px) — ทิศตามแนวสาย: ln = ไปตามสาย, bk = อีกด้านของเสา */
+  const px = f => f && [f.x * W.ppm, -f.y * W.ppm], F = (W.feet || {})[p.id] || {}, mv = px(F.MV), lv = px(F.LV), main = F.MV || F.LV, ln = main ? [main.o[0][0], -main.o[0][1]] : [1, 0];
+  const bk = main && main.o[1] ? [main.o[1][0], -main.o[1][1]] : [-ln[0], -ln[1]], perp = [ln[1], -ln[0]];
+  const mh = mv ? unit(mv) : lv ? unit([-lv[0], -lv[1]]) : perp, lh = lv ? unit(lv) : [-mh[0], -mh[1]], O = [0, 0];
+  sw.forEach((e, i) => put(e, ad(mv || lv || O, ln, (mv || lv ? 24 : 30) + off + i * 32), flat(brg(ln)))); /* สวิตช์อยู่บนเส้น */
+  trs.forEach((e, i) => { const c = ad(O, bk, 34 + off + i * 60), t = ad(c, bk, Math.abs(bk[0]) > .6 ? 16 : 24); /* หม้อแปลงข้างเสา ในแนวเสา ระหว่างแรงสูงกับแรงต่ำ */
+    link(mv || O, c); if (lv) link(c, lv); put(e, c, brg(mh)); if (e.auto && !e.kva || [F.MV, F.LV].some(f => f && f.o.some((o, k) => o[0] * bk[0] - o[1] * bk[1] > .7 && f.d[k] * W.ppm < 125 + off))) return; /* เสาถัดไปชิด → ไม่เขียน kVA ทับเสา (ซูมเข้าแล้วขึ้น) */
+    const an = Math.abs(bk[0]) <= .6 ? 'middle' : bk[0] < 0 ? 'end' : 'start'; obs.push([t[0] + (an === 'end' ? -26 : an === 'start' ? 26 : 0), t[1], 54, 16]);
+    syms.push(`<text class="eqt" x="${n1(t[0])}" y="${n1(t[1] + 4)}" text-anchor="${an}" fill="${GCOL[e.st] || GCOL.exist}">${+e.kva || 30} kVA</text>`) });
+  [[sh.filter(e => !e.lv), mv, mh], [sh.filter(e => e.lv), lv, lh]].forEach(([l, ft, h]) => l.forEach((e, i) => { /* ล่อฟ้า กราวด์ ฯลฯ อยู่ถัดจากเส้นที่ต่อ ออกไปด้านนอก */
+    const c = ad(ad(ft || O, h, ft ? 30 : 38 + off), ln, (i - (l.length - 1) / 2) * 32); link(ft || O, c); put(e, c, 0) }));
   const lt = all.find(e => e.k === 'light'); /* โคมไฟ = ขีด 4 มุมรอบเสา หมุนตามเสา */
   if (lt) obs.push([0, 0, 38, 38]) && syms.push(`<g transform="rotate(${poleRot(p, ss)}) scale(${off ? Z * 1.45 : Z})">${gisSym('light', lt.st)}</g>`);
   return { obs, svg: `<svg width="2" height="2" viewBox="-1 -1 2 2" style="overflow:visible;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)"><g fill="none" stroke="${GCOL.svc}" stroke-width="1.8" stroke-dasharray="5 3.5">${links.join('')}</g>${syms.join('')}</svg>` };
@@ -267,7 +269,7 @@ function save(o) {
    เก็บเฉพาะเนื้องาน (ไม่รวม ts/by/activeId) · ตอนย้อน: ของที่เปลี่ยน = แทนด้วยของเดิม + touch (ซิงก์ไปเครื่องอื่นด้วย),
    ของที่เพิ่งสร้าง = ทำเครื่องหมายลบ (ไม่ลบทิ้งจริง เพราะอาจซิงก์ไปแล้ว) */
 let undoStack = [], _undoCur = null, _undoBusy = false;
-const UNDO_KEYS = ['name', 'points', 'spans', 'presets', 'insLast', 'rules', 'counters', 'defWire', 'defGuy', 'autoSpan'];
+const UNDO_KEYS = ['name', 'points', 'spans', 'presets', 'insLast', 'rules', 'counters', 'defWire', 'defGuy', 'autoSpan', 'flip'];
 const undoRep = (k, v) => (k === 'ts' || k === 'by') ? undefined : v;
 function jobSnap() { const o = {}; UNDO_KEYS.forEach(k => { if (job[k] !== undefined) o[k] = job[k] }); return JSON.stringify(o, undoRep) }
 function undoReset() { undoStack = []; _undoCur = job ? jobSnap() : null; updUndo() }
@@ -304,7 +306,9 @@ const poles = () => job.points.filter(p => p.cat === 'pole' && !p.del);
 const marks = () => job.points.filter(p => p.cat !== 'pole' && !p.del);
 const spans = () => job.spans.filter(s => !s.del && P(s.a) && P(s.b) && !P(s.a).del && !P(s.b).del);
 function spanLen(s) { if (s.lenManual) return s.lenManual; const a = P(s.a), b = P(s.b); return a && b && a.lat != null && b.lat != null ? Math.round(GEO.dist(a, b)) : 0 }
-function neighbors(p) { return spans().filter(s => s.a === p.id || s.b === p.id).map(s => P(s.a === p.id ? s.b : s.a)).filter(Boolean) }
+/* แรงสูง+แรงต่ำบนเสาคู่เดียวกัน = แนวเดียว (ใช้คิดระยะแนวสาย) */
+const lineSpans = l => { const k = new Set(); return l.filter(s => { const x = [s.a, s.b].sort().join(); return !k.has(x) && k.add(x) }) };
+function neighbors(p) { return [...new Set(spans().filter(s => s.a === p.id || s.b === p.id).map(s => P(s.a === p.id ? s.b : s.a)).filter(Boolean))] }
 /* งานปรับปรุงลูกถ้วย = โหมดง่าย: ปักพิกัด + นับรื้อ/ติดตั้ง อย่างเดียว (แบบแอป Line Post Survey) */
 const isIns = () => !!job && job.type === 'insulator';
 const adv = () => !!window.ADV && !isIns();
@@ -372,7 +376,7 @@ function showTab(t) {
   if (t === 'list') renderList(); if (t === 'bom') renderBom(); if (t === 'export') renderExport();
 }
 function migrateJob(j) {
-  j.points = j.points || []; j.spans = j.spans || []; j.presets = j.presets || [];
+  j.points = j.points || []; j.spans = j.spans || []; j.presets = j.presets || []; j.flip = j.flip || {}; /* ฝั่งสายที่ผู้ใช้สลับเอง (wires.js) */
   if (j.type === 'insulator' && !j.counters) j.counters = JSON.parse(JSON.stringify(DEF_COUNTERS));
   j.defWire = j.defWire || { volt: 'MV', wire: '50AW', code: '', phases: 3, st: j.type === 'expand' ? 'cons' : 'exist' };
   j.defGuy = j.defGuy || DEF_GUY; if (j.autoSpan == null) j.autoSpan = JOB_TYPES[j.type].autoSpan;
@@ -415,7 +419,7 @@ async function renderHome() {
 function jobProg(j) {
   const T = JOB_TYPES[j.type] || JOB_TYPES.expand, pts = (j.points || []).filter(p => !p.del), ps = pts.filter(p => p.cat === 'pole'), nd = ps.filter(p => p.done).length;
   const pct = ps.length ? Math.round(nd * 100 / ps.length) : 0, byId = {}; pts.forEach(p => byId[p.id] = p);
-  const km = (j.spans || []).filter(s => !s.del && byId[s.a] && byId[s.b]).reduce((t, s) => { const a = byId[s.a], b = byId[s.b];
+  const km = lineSpans((j.spans || []).filter(s => !s.del && byId[s.a] && byId[s.b])).reduce((t, s) => { const a = byId[s.a], b = byId[s.b];
     return t + (s.lenManual || (a.lat != null && b.lat != null ? GEO.dist(a, b) : 0)) }, 0) / 1000;
   const [stK, stC, stT] = !ps.length ? ['none', '', 'ยังไม่ปักเสา'] : nd === ps.length ? ['done', 'green', 'เสร็จแล้ว'] : nd ? ['doing', 'blue', 'กำลังสำรวจ'] : ['start', '', 'เริ่มแล้ว'];
   return { T, pts, ps, nd, pct, km, stK, stC, stT };
@@ -500,6 +504,10 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showGuide()">${ic('help-circle', 's')} คู่มือ</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.36', '29 ธ.ค. 2569', ['แนวสายวางแบบผัง กฟภ.: เส้นขนานไปข้างแนวเสา ไม่ลากผ่านกลางเสา — แรงสูงห่างเสา 4 ม. แรงต่ำห่างเสา 6 ม. คนละฝั่ง (วัดจากระบบจำหน่ายเดิม) ระยะห่างแต่ละเสายังโชว์เหมือนเดิม', 'เสาต้นเดียวพาดได้ทั้งแรงสูงและแรงต่ำ — เปิดที่ปุ่มชนิดสายในปักด่วน หรือแตะเส้นสายแล้วกด "พาดแรงต่ำบนเสาเดียวกัน"', 'สายขึ้นผิดฝั่งถนน กด "สลับฝั่ง" ที่แถบปักด่วน หรือในหน้าสาย (ทั้งแนว / ตั้งแต่ช่วงนี้ไป)', 'สวิตช์อยู่บนเส้นสาย หม้อแปลงอยู่ข้างเสา และไฟล์ที่ส่งออกวางแนวสายแบบเดียวกัน'], [
+    ['route', 'แนวสายแบบผัง กฟภ.', 'เส้นขนานข้างแนวเสา แรงสูงฝั่งถนน แรงต่ำอีกฝั่ง ระยะเสาโชว์เหมือนเดิม', 'ดูตัวอย่าง', 'openDemo()'],
+    ['bolt', 'แรงสูง + แรงต่ำบนเสาเดียวกัน', 'เปิดที่ปุ่มชนิดสายในปักด่วน หรือในหน้าสาย'],
+    ['arrows-exchange', 'ปุ่มสลับฝั่ง', 'สายขึ้นผิดฝั่งถนน กดทีเดียวย้ายไปอีกฝั่งทั้งแนว']]],
   ['2.35', '29 ธ.ค. 2569', ['ป้ายกำกับเสาออกแบบใหม่ อ่านชัดขึ้น: เลขเสาอยู่บนแถบสี (น้ำเงิน = ปักใหม่, แดง = รื้อ, ดำ = เสาเดิม) บรรทัดล่างเป็นขนาดเสาและหัวเสา', 'ป้ายหาที่ว่างวางเอง ไม่ทับสาย เสาต้นอื่น หรืออุปกรณ์ — ถ้าต้องวางห่างมีเส้นชี้กลับมาที่เสา ซูมออกจนที่ไม่พอป้ายจะซ่อน ซูมเข้าก็ขึ้น', 'ขนาดสายและระยะช่วงเสาย้ายไปวางข้างเส้น ไม่ทับแนวสาย']],
   ['2.34', '29 ธ.ค. 2569', ['เส้น E-service line (เส้นเชื่อมเสากับหม้อแปลง ล่อฟ้า กราวด์) เปลี่ยนเป็นเส้นประสีม่วง']],
   ['2.33', '29 ธ.ค. 2569', ['เพิ่มโคมไฟ หม้อแปลง ล่อฟ้า กราวด์ ดรอปเอาต์ สวิตช์ ฯลฯ ในรายการติดตั้ง / รื้อถอนแล้ว สัญลักษณ์ขึ้นบนแผนที่ให้เอง ไม่ต้องกดเพิ่มที่ "อุปกรณ์บนเสา" ซ้ำ — งานเก่าก็ขึ้นด้วย', 'แก้ข้อมูลในหน้าเสาแล้ว แผนที่เปลี่ยนตามทันที ไม่ต้องรอปิดหน้าเสา'], [
@@ -583,7 +591,7 @@ async function jobMenu(id) {
   el.querySelector('#jm-ren').onclick = async () => { const n = await askText('ชื่องาน', j.name); if (n) { j.name = n; j.updatedAt = Date.now(); await dbPut(j); if (window.CLOUD) CLOUD.queue(j); closeAllSheets(); renderHome() } };
   el.querySelector('#jm-dup').onclick = async () => { const c = JSON.parse(JSON.stringify(j)), map = {};
     c.id = uid(); c.name += ' (สำเนา)'; c.created = c.updatedAt = Date.now(); delete c._remote; delete c._pushedAt; delete c._pulledAt;
-    c.points.forEach(p => { const n = uid(); map[p.id] = n; p.id = n; p.photoPaths = [] }); c.spans.forEach(s => { s.id = uid(); s.a = map[s.a]; s.b = map[s.b] });
+    c.points.forEach(p => { const n = uid(); map[p.id] = n; p.id = n; p.photoPaths = [] }); c.spans.forEach(s => { const n = uid(); map[s.id] = n; s.id = n; s.a = map[s.a]; s.b = map[s.b] }); WR.reFlip(c, map);
     await dbPut(c); if (window.CLOUD) CLOUD.queue(c); closeAllSheets(); renderHome(); toast('ทำสำเนาแล้ว') };
   el.querySelector('#jm-del').onclick = async () => {
     if (!await ask('ลบงาน "' + j.name + '" ? จุดสำรวจและรูปในงานนี้จะหายไป', 'ลบงาน', true)) return;
@@ -601,7 +609,7 @@ function initMap() {
   baseLayers[baseKey()].addTo(map); gisInit(map);
   featLayer = L.layerGroup().addTo(map); meLayer = L.layerGroup().addTo(map);
   map.on('click', e => onMapTap(e.latlng));
-  const lz = () => { $('#map').classList.toggle('lowzoom', map.getZoom() < 19); $('#map').dataset.far = map.getZoom() < 16 ? 2 : map.getZoom() < 18 ? 1 : 0; LAB.layout() }; /* ซูมออก: ป้ายเหลือแค่เลขเสา · จัดที่วางใหม่ทุกครั้งที่ซูม */
+  const lz = () => { $('#map').classList.toggle('lowzoom', map.getZoom() < 19); $('#map').dataset.far = map.getZoom() < 16 ? 2 : map.getZoom() < 18 ? 1 : 0; if (job && mapVis()) drawFeatures() }; /* ซูมออก: ป้ายเหลือแค่เลขเสา · จัดที่วางใหม่ทุกครั้งที่ซูม */
   map.on('zoomend', lz); lz();
 }
 function setBase(k) { Object.values(baseLayers).forEach(l => map.removeLayer(l)); baseLayers[k].addTo(map); localStorage.setItem(BASE_KEY, k); renderMapUI() }
@@ -644,18 +652,20 @@ function poleRot(p, ss) {
 }
 function drawFeatures() {
   if (!map) return; featLayer.clearLayers(); LAB.reset(); const ss = spans();
-  spans().forEach(s => {
-    const a = P(s.a), b = P(s.b); if (a.lat == null || b.lat == null) return;
-    const ends = [[a.lat, a.lng], [b.lat, b.lng]], ex = !GCOL[s.st] || s.st === 'exist', wt = s === _hlSpan ? 8 : ex ? 2.5 : 4;
+  /* แนวสายแบบ กฟภ. (wires.js): เส้นขนานข้างแนวเสา แรงสูงฝั่งหนึ่ง แรงต่ำอีกฝั่ง · ระยะช่วงเสายังวัดเสาถึงเสา เขียนไว้กลางระหว่างเสา */
+  const mpp = 156543.034 * Math.cos((ss.length && P(ss[0].a).lat || 16.5) * Math.PI / 180) / 2 ** map.getZoom(), W = WR.solve(mpp, map.getZoom()), seen = new Set(); W.ppm = 1 / mpp / (map.getZoom() < 18 ? .6 : 1); /* .6 = ย่ออุปกรณ์ตอนซูมออก (CSS data-far=1) */
+  ss.forEach(s => {
+    const a = P(s.a), b = P(s.b), w = W.line[s.id]; if (!w) return;
+    const ends = w.map(q => [q.lat, q.lng]), mid = [(ends[0][0] + ends[1][0]) / 2, (ends[0][1] + ends[1][1]) / 2], axis = [(a.lat + b.lat) / 2, (a.lng + b.lng) / 2], ex = !GCOL[s.st] || s.st === 'exist', wt = s === _hlSpan ? 7 : ex ? 2 : 3;
     L.polyline(ends, { color: '#fff', weight: wt + 2.5, opacity: .6, interactive: false, lineCap: 'butt' }).addTo(featLayer);
     const ln = L.polyline(ends, { color: GCOL[s.st] || GCOL.exist, weight: wt, dashArray: s.volt === 'LV' ? '12 5' : '24 5 5 5', lineCap: 'butt' }).addTo(featLayer); /* แรงสูง = ขีด-จุด, แรงต่ำ = ขีด */
     L.polyline(ends, { weight: 18, opacity: 0 }).on('click', e => { L.DomEvent.stopPropagation(e); onSpanTap(s.id) }).addTo(featLayer); /* เส้นบาง — เผื่อที่แตะด้วยนิ้ว */
     LAB.seg(ends[0], ends[1]);
-    const wl = (txt, col, side, cls) => LAB.wire(ends[0], ends[1], L.marker([(a.lat + b.lat) / 2, (a.lng + b.lng) / 2], { interactive: false, keyboard: false, zIndexOffset: -600, icon: L.divIcon({ className: 'wlab ' + (cls || ''), iconSize: [0, 0], html: `<span style="color:${col}">${txt}</span>` }) }).addTo(featLayer), side);
-    const dist = mode === 'quick' ? `<em>${spanLen(s)} ม.</em>` : ''; /* ปักด่วน: ระยะช่วงโชว์ทุกระดับซูม วางข้างเส้นไม่ทับสาย */
-    if (s.st === 'both') { wl(`<u>${s.phases}-${esc(s.wire)}(IN)</u> ${dist}`, '#1f7a00', -1, dist && 'keep'); wl(`<u>${s.remPhases || s.phases}-${esc(s.remWire || s.wire)}(RM)</u>`, GCOL.rem, 1) } /* เปลี่ยนสาย: ใหม่ / รื้อ อยู่คนละฝั่งเส้น */
-    else wl(`<u>${esc(spanLabel(s))}</u> ${dist}`, GCOL[s.st] || GCOL.exist, -1, dist && 'keep');
-    if (!dist) ln.bindTooltip(esc(spanLabel(s)) + ' · ' + spanLen(s) + ' ม.', { sticky: true });
+    const tx = (at, cls, html) => L.marker(at, { interactive: false, keyboard: false, zIndexOffset: -600, icon: L.divIcon({ className: 'wlab ' + cls, iconSize: [0, 0], html }) }).addTo(featLayer);
+    const wl = (txt, col, row) => LAB.wire(ends[0], ends[1], tx(mid, '', `<span style="color:${col}">${txt}</span>`), axis, row);
+    if (s.st === 'both') { wl(`${s.phases}-${esc(s.wire)}(IN)`, '#1f7a00', 0); wl(`${s.remPhases || s.phases}-${esc(s.remWire || s.wire)}(RM)`, GCOL.rem, 1) } else wl(esc(spanLabel(s)), GCOL[s.st] || GCOL.exist, 0);
+    const pk = [s.a, s.b].sort().join(); if (!seen.has(pk)) { seen.add(pk); LAB.dist([a.lat, a.lng], [b.lat, b.lng], tx(axis, 'keep', `<span><em>${spanLen(s)} ม.</em></span>`)) } /* แรงสูง+แรงต่ำเสาคู่เดียวกัน = ระยะเดียว */
+    ln.bindTooltip(esc(spanLabel(s)) + ' · ' + spanLen(s) + ' ม.', { sticky: true });
     ln.on('click', e => { L.DomEvent.stopPropagation(e); onSpanTap(s.id) });
   });
   if (isIns()) { const rt = poles().filter(p => p.lat != null).sort((a, b) => a.no - b.no).map(p => [p.lat, p.lng]); /* เส้นประเรียงตามลำดับเสา แบบแอปลูกถ้วย */
@@ -668,7 +678,7 @@ function drawFeatures() {
         html: `<svg width="64" height="64" viewBox="0 0 64 64" style="transform:rotate(${g.brg}deg);overflow:visible"><g fill="none" stroke="#fff" stroke-width="5" opacity=".85">${gd}</g><g fill="none" stroke="${col}" stroke-width="2">${gd}</g></svg>` }) }).addTo(featLayer);
     });
     LAB.box(p, 0, 0, concItem(p) ? 34 : 24, concItem(p) ? 34 : 24);
-    const ed = equipDraw(p, ss); if (ed) ed.obs.forEach(o => o.length > 4 ? LAB.ray(p, ...o) : LAB.box(p, ...o, true));
+    const ed = equipDraw(p, ss, W); if (ed) ed.obs.forEach(o => o.length > 4 ? LAB.ray(p, ...o) : LAB.box(p, ...o, true));
     if (ed) L.marker([p.lat, p.lng], { interactive: false, keyboard: false, zIndexOffset: -400, icon: L.divIcon({ className: 'eqm', iconSize: [2, 2], iconAnchor: [1, 1], html: ed.svg }) }).addTo(featLayer);
   });
   job.points.filter(p => !p.del && p.lat != null).forEach(p => {
@@ -716,10 +726,15 @@ function renderWire() { const d = job.defWire, h = $('#wire-sheet'), n = spans()
   h.innerHTML = head('สายที่จะพาด') + `<div class="seg" style="margin-bottom:12px">${[['MV', 'แรงสูง 22/33kV'], ['LV', 'แรงต่ำ']].map(([k, t]) => `<button class="${d.volt === k ? 'on' : ''}" onclick="setDefWire('volt','${k}')">${t}</button>`).join('')}</div>
     <div class="chips" style="margin-bottom:12px">${WIRES[d.volt].map(w => `<button class="chip ${d.wire === w ? 'on' : ''}" onclick="setDefWire('wire','${w}')">${w}</button>`).join('')}</div>
     <div class="t1">จำนวนเส้น</div><div class="seg" style="margin:6px 0 14px">${[1, 2, 3, 4].map(k => `<button class="${d.phases === k ? 'on' : ''}" onclick="setDefWire('phases',${k})">${k}</button>`).join('')}</div>
+    ${d.volt === 'MV' ? `<div class="card" style="margin-bottom:12px"><div class="row"><div class="grow"><div class="t1">พาดแรงต่ำบนเสาเดียวกันด้วย</div><div class="t2">แรงสูงอยู่ฝั่งหนึ่งของเสา แรงต่ำอีกฝั่ง แบบผัง กฟภ.</div></div>
+      <button class="x" style="color:${d.lv ? 'var(--primary)' : 'var(--muted)'}" onclick="setDefLv()" aria-label="พาดแรงต่ำด้วย">${ic(d.lv ? 'square-check' : 'square', 'l')}</button></div>
+      ${d.lv ? `<div class="chips" style="margin-top:8px">${WIRES.LV.map(w => `<button class="chip ${d.lv.wire === w ? 'on' : ''}" onclick="setDefLv('wire','${w}')">${w}</button>`).join('')}</div><div class="seg" style="margin-top:8px">${[1, 2, 3, 4].map(k => `<button class="${d.lv.phases === k ? 'on' : ''}" onclick="setDefLv('phases',${k})">${k}</button>`).join('')}</div>` : ''}</div>` : ''}
     ${n ? `<button class="btn tonal" onclick="wireAll()">${ic('route', 's')} ใช้กับ ${n} ช่วงที่ปักไปแล้วด้วย</button>` : ''}
     <button class="btn accent" onclick="closeSheet()">${ic('check')} ตกลง</button>` }
 function setDefWire(k, v) { const d = job.defWire; d[k] = v; if (k === 'volt') d.wire = WIRES[v][0]; if (k !== 'phases') d.code = ''; SFX.pick(); save(); renderWire(); renderMapUI() }
-function wireAll() { const d = job.defWire; spans().forEach(s => { Object.assign(s, { volt: d.volt, wire: d.wire, code: d.code, phases: d.phases }); touch(s) }); save(); closeSheet(); drawFeatures(); toast('เปลี่ยนสายทุกช่วงเป็น ' + spanLabel(d) + ' แล้ว', undoLast) }
+function setDefLv(k, v) { const d = job.defWire; if (!k) { if (d.lv) delete d.lv; else d.lv = { wire: '50A', phases: 4 } } else d.lv[k] = v; SFX.pick(); save(); renderWire(); renderMapUI() }
+function wireAll() { const d = job.defWire; if (d.lv && d.volt === 'MV') spans().forEach(s => { if (s.volt === 'MV') { const t = WR.pair(s); if (t) { Object.assign(t, { wire: d.lv.wire, phases: d.lv.phases, code: '' }); touch(t) } else WR.addPair(s, d.lv) } });
+  spans().filter(s => s.volt === d.volt || !WR.pair(s)).forEach(s => { Object.assign(s, { volt: d.volt, wire: d.wire, code: d.code, phases: d.phases }); touch(s) }); save(); closeSheet(); drawFeatures(); toast('เปลี่ยนสายทุกช่วงเป็น ' + spanLabel(d) + ' แล้ว', undoLast) }
 const HINT = { quick: 'เลือกขนาดเสา แล้วแตะแผนที่ปักไปเรื่อยๆ · กดค้างที่เสาเพื่อย้าย', select: 'แตะเสาหรือเส้นสายเพื่อแก้ไข · กดค้างที่เสาเพื่อย้าย', place: 'แตะแผนที่เพื่อวางเสา — ต่อสายจากเสาที่ไฮไลต์ให้เอง', link: 'แตะเสาต้นแรก แล้วแตะเสาต้นที่สอง', mark: 'แตะแผนที่เพื่อปักหมุด ต้นไม้ / มิเตอร์ / หมายเหตุ' };
 function renderMapUI() {
   if (!map || !job) return;
@@ -743,7 +758,7 @@ function renderMapUI() {
     </div>
     <div class="mapbottom">
       ${act && !ins ? `<div style="width:100%;display:flex;justify-content:flex-end"><div class="fromchip">ต่อจาก <b>${esc(act.label)}</b><button class="x" style="padding:4px" onclick="job.activeId=null;save();drawFeatures();renderMapUI()">${ic('x', 's')}</button></div></div>` : ''}
-      ${mode === 'quick' && !moveId ? `<div class="chips scroll qh"><button class="chip" onclick="wireSheet()">${ic('route', 's')} ${esc(spanLabel(job.defWire))}</button><button class="chip ${QS() ? 'on' : ''}" onclick="spacingSheet()">${ic('ruler-measure', 's')} ${QS() ? 'ห่าง ' + QS() + ' ม.' : 'ระยะอิสระ'}</button>${Object.keys(POLE_CODES).map(h => `<button class="chip blue ${QH() === h ? 'on' : ''}" onclick="setQH('${h}')">${h} ม.</button>`).join('')}</div>` : ''}
+      ${mode === 'quick' && !moveId ? `<div class="chips scroll qh"><button class="chip" onclick="wireSheet()">${ic('route', 's')} ${esc(spanLabel(job.defWire))}${job.defWire.lv && job.defWire.volt === 'MV' ? ' + LV' : ''}</button><button class="chip ${QS() ? 'on' : ''}" onclick="spacingSheet()">${ic('ruler-measure', 's')} ${QS() ? 'ห่าง ' + QS() + ' ม.' : 'ระยะอิสระ'}</button><button class="chip" onclick="swapLine()">${ic('arrows-exchange', 's')} สลับฝั่ง</button>${Object.keys(POLE_CODES).map(h => `<button class="chip blue ${QH() === h ? 'on' : ''}" onclick="setQH('${h}')">${h} ม.</button>`).join('')}</div>` : ''}
       <div class="gpschip" id="gpsbox">${gpsText()}</div>
       <div class="grow"></div>
       <button class="fab" id="gps-fab" onclick="addPoleGPS()">${fabText()}</button>
@@ -799,7 +814,7 @@ function newSpan(a, b) { const d = job.defWire, s = { id: uid(), a, b, volt: d.v
 function autoSpan(p) {
   const from = job.activeId && P(job.activeId);
   let linked = null;
-  if (job.autoSpan && from && !from.del && from.id !== p.id && from.lat != null && p.lat != null) { newSpan(from.id, p.id); linked = from.id }
+  if (job.autoSpan && from && !from.del && from.id !== p.id && from.lat != null && p.lat != null) { const s = newSpan(from.id, p.id); if (s.volt === 'MV' && job.defWire.lv) WR.addPair(s, job.defWire.lv); linked = from.id }
   job.activeId = p.id;
   if (adv() && mode !== 'quick') setTimeout(() => ADV.check(linked ? [linked, p.id] : [p.id]), 350); // ต้นก่อนหน้ากลายเป็นเสาเลี้ยว/ต้นใหม่เป็นต้นปลาย
 }
@@ -858,7 +873,7 @@ function onPointTap(id) {
   if (mode === 'link') {
     if (!linkFrom) { linkFrom = id; drawFeatures(); renderMapUI(); return }
     if (linkFrom === id) { linkFrom = null; drawFeatures(); renderMapUI(); return }
-    const ex = spans().find(s => (s.a === linkFrom && s.b === id) || (s.a === id && s.b === linkFrom));
+    const exs = spans().filter(s => (s.a === linkFrom && s.b === id) || (s.a === id && s.b === linkFrom)), ex = exs.find(s => s.volt === job.defWire.volt) || (exs.length > 1 && exs[0]); /* มีแรงสูงอยู่แล้ว พาดแรงต่ำเพิ่มได้ (และกลับกัน) */
     if (ex) { linkFrom = null; renderMapUI(); return openSpan(ex.id) }
     const s = newSpan(linkFrom, id); linkFrom = id; job.activeId = id; save(s); drawFeatures(); renderMapUI(); openSpan(s.id); return;
   }
@@ -1057,6 +1072,8 @@ function renderSpan() {
     <div class="card"><div class="row"><div class="grow"><div class="t1">ระยะช่วงเสา</div><div class="t2">คำนวณจากพิกัด ${auto} ม.</div></div>
       <input type="number" inputmode="decimal" style="width:110px;text-align:center" value="${s.lenManual || ''}" placeholder="${auto}" onchange="setSpan('lenManual',parseFloat(this.value)||0)"></div>
       <div style="margin-top:10px;font-weight:700">ข้อความบนผัง <span style="color:${COLOR[s.st] || '#222'}">${esc(spanLabel(s))}</span></div><div class="t2">ใช้สายรวม ${fmt(L * s.phases)} ม.</div></div>
+    <div class="card" id="sp-side"><div class="t1">ฝั่งที่พาดสาย</div><div class="t2" style="margin:2px 0 8px">แบบผัง กฟภ.: แรงสูงฝั่งถนน แรงต่ำฝั่งบ้าน — ถ้าขึ้นผิดฝั่งกดสลับ</div><div class="row"><button class="btn sm tonal" onclick="swapSide(true)">${ic('arrows-exchange', 's')} สลับทั้งแนว</button><button class="btn sm tonal" onclick="swapSide()">ตั้งแต่ช่วงนี้ไป</button></div>
+      ${WR.pair(s) ? `<button class="btn sm tonal" style="margin-top:8px" onclick="openSpan('${WR.pair(s).id}')">ดูสาย${s.volt === 'MV' ? 'แรงต่ำ' : 'แรงสูง'}บนเสาเดียวกัน</button>` : `<button class="btn sm tonal" style="margin-top:8px" onclick="pairSpan()">${ic('plus', 's')} พาด${s.volt === 'MV' ? 'แรงต่ำ' : 'แรงสูง'}บนเสาเดียวกัน</button>`}</div>
     <div class="row"><button class="btn tonal" onclick="flipSpan()">${ic('arrows-exchange', 's')} สลับต้น/ปลาย</button><button class="btn tonal" onclick="useAsDefault()">${ic('star', 's')} ใช้เป็นค่าเริ่มต้น</button></div>
     <button class="btn accent" onclick="closeSheet()">${ic('check')} เสร็จ</button>
     <button class="btn danger" onclick="delSpan()">${ic('trash', 's')} ลบเส้นนี้</button>`;
@@ -1067,8 +1084,12 @@ function spanLabel(s) {
 }
 function setSpan(k, v) { const s = curSpan(); s[k] = v; if (k === 'volt') { s.wire = WIRES[v][0]; s.code = '' } save(s); renderSpan(); drawFeatures() }
 function setWire(w) { const s = curSpan(); s.wire = w; s.code = ''; save(s); renderSpan(); drawFeatures() }
-function flipSpan() { const s = curSpan(); [s.a, s.b] = [s.b, s.a]; save(s); renderSpan() }
-function useAsDefault() { const s = curSpan(); job.defWire = { volt: s.volt, wire: s.wire, code: s.code, phases: s.phases, st: s.st }; save(); toast('เส้นถัดไปจะเป็น ' + spanLabel(s)) }
+function swapSide(all) { WR.flip(curSid, all); SFX.pick(); save(); renderSpan(); drawFeatures(); toast('สลับฝั่งสายแล้ว', undoLast) }
+function pairSpan() { const s = curSpan(), n = WR.addPair(s, s.volt === 'MV' ? job.defWire.lv : null); save(n); openSpan(n.id); toast('เพิ่ม' + (n.volt === 'LV' ? 'แรงต่ำ' : 'แรงสูง') + 'บนเสาเดียวกันแล้ว', undoLast) }
+/* ปุ่มสลับฝั่งในปักด่วน: ทั้งแนวที่กำลังปักอยู่ */
+function swapLine() { const s = spans().filter(x => x.a === job.activeId || x.b === job.activeId).pop() || spans().pop(); if (!s) return toast('ปักเสาอย่างน้อย 2 ต้นก่อน'); WR.flip(s.id, true); SFX.pick(); save(); drawFeatures(); toast('สลับฝั่งสายทั้งแนวแล้ว', undoLast) }
+function flipSpan() { const s = curSpan(); if ((job.flip || {})[s.id]) job.flip = { ...job.flip, [s.id]: -job.flip[s.id] }; /* กลับทิศแล้วเส้นยังอยู่ฝั่งเดิม */ [s.a, s.b] = [s.b, s.a]; save(s); renderSpan() }
+function useAsDefault() { const s = curSpan(); job.defWire = { volt: s.volt, wire: s.wire, code: s.code, phases: s.phases, st: s.st, ...(s.volt === 'MV' && job.defWire.lv ? { lv: job.defWire.lv } : {}) }; save(); toast('เส้นถัดไปจะเป็น ' + spanLabel(s)) }
 function delSpan() { const s = curSpan(); s.del = true; save(s); closeAllSheets(); refresh(); toast('ลบเส้นแล้ว', undoLast) }
 
 /* ---------- Search (แคตตาล็อก) ---------- */
@@ -1191,7 +1212,7 @@ function aggregate() {
 }
 function renderBom() {
   const { mat, set } = aggregate(), rows = Object.values(bomExpand ? mat : set).filter(r => r.cons || r.rem || r.reu);
-  const ps = poles(), sp = spans(), lenBy = st => sp.filter(s => s.st === st || s.st === 'both').reduce((a, s) => a + spanLen(s), 0);
+  const ps = poles(), sp = spans(), lenBy = st => lineSpans(sp.filter(s => s.st === st || s.st === 'both')).reduce((a, s) => a + spanLen(s), 0);
   const C = job.counters || [], sum = c => ps.reduce((a, p) => a + ctrQty(p, c), 0);
   let h = `<div class="h1">สรุปวัสดุ</div><div class="t2" style="margin:0 4px 12px">${esc(job.name)}</div>
     ${isIns() ? `<div class="stats"><div class="stat"><div class="v">${ps.length}</div><div class="l">เสาทั้งหมด</div></div>
@@ -1256,8 +1277,9 @@ function featureData() {
     return { p, u, attrs: { PID: p.label, NO: p.no, KIND: p.kind, HEIGHT: p.height || '', STRUCT_IN: p.struct || '', STRUCT_RM: p.structRm || '',
       EQUIP: allEquip(p).map(eqText).join(', '), TXT_IN: t.cons.join(' / '), TXT_RM: t.rem.join(' / '), GUYS: (p.guys || []).length, DONE: p.done ? 1 : 0, NOTE: p.note || '',
       LAT: p.lat, LON: p.lng, X47: u.x, Y47: u.y } } });
-  const spanRows = spans().filter(s => P(s.a).lat != null && P(s.b).lat != null).map(s => { const a = P(s.a), b = P(s.b);
-    return { s, a, b, attrs: { FROM_P: a.label, TO_P: b.label, VOLT: s.volt, WIRE: s.wire, PHASES: s.phases, STATUS: s.st, LEN_M: spanLen(s), TOTAL_M: spanLen(s) * s.phases,
+  const wl = WR.solve(0, 99).line; /* แนวเส้นจริงแบบผัง กฟภ. (แรงสูงห่างเสา 4 ม. แรงต่ำ 6 ม.) */
+  const spanRows = spans().filter(s => P(s.a).lat != null && P(s.b).lat != null).map(s => { const a = P(s.a), b = P(s.b), w = wl[s.id] || [a, b];
+    return { s, a, b, w, attrs: { FROM_P: a.label, TO_P: b.label, VOLT: s.volt, WIRE: s.wire, PHASES: s.phases, STATUS: s.st, LEN_M: spanLen(s), TOTAL_M: spanLen(s) * s.phases,
       LABEL: spanLabel(s), COLOR: s.st === 'cons' ? 'blue' : s.st === 'rem' ? 'red' : s.st === 'both' ? 'purple' : 'black', CODE: s.code || '' } } });
   const guyRows = []; ps.forEach(p => (p.guys || []).forEach((g, i) => { const end = GEO.dest(p, g.brg, 9);
     guyRows.push({ p, end, attrs: { PID: p.label, NO: i + 1, STATUS: g.st, BRG: g.brg, DIR_TH: dirName(g.brg), CODE: g.code || '', SET_NAME: catName(g.t || 's', g.code || DEF_GUY.code), COLOR: g.st === 'cons' ? 'blue' : g.st === 'rem' ? 'red' : 'black' } }) }));
@@ -1283,7 +1305,7 @@ function gisFiles(fd, crs) { // crs: 'wgs84' | 'utm47'
   const prj = crs === 'utm47' ? GEO.prjUTM(fd.Z) : GEO.PRJ_WGS84, out = [], dir = 'gis_' + crs + '/';
   const put = (name, sf) => { ['shp', 'shx', 'dbf', 'cpg'].forEach(e => out.push({ name: dir + name + '.' + e, data: sf[e] })); out.push({ name: dir + name + '.prj', data: prj }) };
   put('poles', EXP.shapefile('point', fd.poleRows.map(r => ({ coords: [c(r.p)], attrs: r.attrs })), FLD.poles));
-  put('spans', EXP.shapefile('line', fd.spanRows.map(r => ({ coords: [c(r.a), c(r.b)], attrs: r.attrs })), FLD.spans));
+  put('spans', EXP.shapefile('line', fd.spanRows.map(r => ({ coords: r.w.map(c), attrs: r.attrs })), FLD.spans));
   if (fd.guyRows.length) put('guys', EXP.shapefile('line', fd.guyRows.map(r => ({ coords: [c(r.p), c(r.end)], attrs: r.attrs })), FLD.guys));
   put('labels', EXP.shapefile('point', fd.labelRows.map(r => ({ coords: [c(r.at)], attrs: r.attrs })), FLD.labels));
   if (fd.markRows.length) put('marks', EXP.shapefile('point', fd.markRows.map(r => ({ coords: [c(r.p)], attrs: r.attrs })), FLD.marks));
@@ -1293,7 +1315,7 @@ function geojson(fd) {
   const f = [], pt = (ll, props) => f.push({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: [ll.lng, ll.lat] } }),
     ln = (a, b, props) => f.push({ type: 'Feature', properties: props, geometry: { type: 'LineString', coordinates: [[a.lng, a.lat], [b.lng, b.lat]] } });
   fd.poleRows.forEach(r => pt(r.p, Object.assign({ layer: 'pole' }, r.attrs)));
-  fd.spanRows.forEach(r => ln(r.a, r.b, Object.assign({ layer: 'span' }, r.attrs)));
+  fd.spanRows.forEach(r => ln(r.w[0], r.w[1], Object.assign({ layer: 'span' }, r.attrs)));
   fd.guyRows.forEach(r => ln(r.p, r.end, Object.assign({ layer: 'guy' }, r.attrs)));
   fd.labelRows.forEach(r => pt(r.at, Object.assign({ layer: 'label' }, r.attrs)));
   fd.markRows.forEach(r => pt(r.p, Object.assign({ layer: 'mark' }, r.attrs)));
@@ -1313,7 +1335,7 @@ function drawingPlan(fd) {
     `   - เสาใหม่ = สี่เหลี่ยมทึบน้ำเงิน ข้อความ \`12(IN)\` · เสารื้อ = สี่เหลี่ยมขอบแดง ข้อความ \`12(RM)\` · ชุดหัวเสา เช่น \`DE/DE\` สีน้ำเงิน, \`RM R1,R3\` สีแดง\n` +
     `   - อุปกรณ์บนเสา (ฟิลด์ EQUIP) ใช้สัญลักษณ์ตามตารางสัญลักษณ์ในผัง: หม้อแปลง △ (\`1-P,30 kVA(IN)\`), ล่อฟ้า (\`LV LA(IN)\`), สายต่อลงดิน (\`LV GR(IN)\`), DOF, DS, LB, LBS(SF6), CAP, Recloser (R), โคมไฟถนน (เสามีขา 4 ด้าน) — สีน้ำเงิน (IN) / แดง (RM)\n` +
     `5. สายยึดโยง: วาดขีดสั้นออกจากเสาไปทางทิศ BRG (องศาจากทิศเหนือ ตามเข็มนาฬิกา) ปลายเป็นขีดขวาง — น้ำเงิน = ติดตั้งใหม่, แดง = รื้อถอน · ไม่ต้องหาพิกัดสมอ (เส้นใน guys.shp เป็นแค่สัญลักษณ์บอกทิศ)\n` +
-    `6. สาย: ข้อความแบบ \`3-50AW(IN)\` = 3 เส้น สาย 50AW ติดตั้งใหม่, \`(RM)\` = รื้อถอน · แรงสูงเส้นประจุด, แรงต่ำเส้นประ\n` +
+    `6. สาย: ข้อความแบบ \`3-50AW(IN)\` = 3 เส้น สาย 50AW ติดตั้งใหม่, \`(RM)\` = รื้อถอน · แรงสูงเส้นประจุด, แรงต่ำเส้นประ · เส้นใน spans.shp วางแบบผัง กฟภ. แล้ว: ขนานแนวเสา แรงสูงห่างเสา 4 ม. (ฝั่งถนน) แรงต่ำห่างเสา 6 ม. (อีกฝั่ง) — ระยะช่วงใช้ LEN_M (วัดเสาถึงเสา)\n` +
     `7. ทำเสร็จแต่ละต้นให้ติ๊ก ☐ → ☑ และแจ้งผู้ใช้ถ้าตำแหน่งไม่ตรงกับแนวเสาเดิมใน GIS (อย่าย้ายเองโดยไม่ถาม)\n\n` +
     `## รายการเสา\n\n| ✓ | เสา | X47 | Y47 | Lat, Lng | ข้อความสีแดง (รื้อ) | ข้อความสีน้ำเงิน (ติดตั้ง) | โยง (ทิศ) |\n|---|---|---|---|---|---|---|---|\n`;
   fd.poleRows.forEach(({ p, u }) => { const t = poleTexts(p);
@@ -1350,7 +1372,7 @@ function exportXls() { EXP.download(new Blob([xlsText()], { type: 'application/v
 function exportPolesCsv() { EXP.download(new Blob([EXP.csv(poleCsvRows())], { type: 'text/csv' }), 'รายเสา_' + safeName(job.name) + '_' + today() + '.csv') }
 function kmlText(fd) {
   const pm = [];
-  fd.spanRows.forEach(r => pm.push({ name: r.attrs.LABEL, desc: r.attrs.LEN_M + ' ม.', color: r.s.st === 'cons' ? 'ffeb6f1f' : r.s.st === 'rem' ? 'ff452dd9' : r.s.st === 'both' ? 'ffea3393' : 'ff2e2326', line: [[r.a.lng, r.a.lat], [r.b.lng, r.b.lat]] }));
+  fd.spanRows.forEach(r => pm.push({ name: r.attrs.LABEL, desc: r.attrs.LEN_M + ' ม.', color: r.s.st === 'cons' ? 'ffeb6f1f' : r.s.st === 'rem' ? 'ff452dd9' : r.s.st === 'both' ? 'ffea3393' : 'ff2e2326', line: r.w.map(q => [q.lng, q.lat]) }));
   fd.guyRows.forEach(r => pm.push({ name: 'โยง ' + r.attrs.PID, desc: r.attrs.SET_NAME, color: r.attrs.COLOR === 'blue' ? 'ffeb6f1f' : r.attrs.COLOR === 'red' ? 'ff452dd9' : 'ff2e2326', line: [[r.p.lng, r.p.lat], [r.end.lng, r.end.lat]] }));
   fd.poleRows.forEach(r => { const t = poleTexts(r.p); pm.push({ name: r.p.label, desc: [...t.rem, ...t.cons].join('\n'), color: r.p.kind === 'new' ? 'ffeb6f1f' : r.p.kind === 'remove' ? 'ff452dd9' : 'ffffffff', point: [r.p.lng, r.p.lat] }) });
   fd.markRows.forEach(r => pm.push({ name: r.p.label + ' ' + r.attrs.CAT_TH, desc: r.p.note || '', color: 'ff3da316', point: [r.p.lng, r.p.lat] }));
@@ -1504,7 +1526,7 @@ async function importJSON(inp) {
     const j = JSON.parse(await f.text());
     if (!(j.spans && j.points && j.type)) throw new Error('ไม่ใช่ไฟล์สำรองของแอปนี้');
     j.id = uid(); j.name += ' (นำเข้า)'; j.updatedAt = Date.now(); delete j._remote; delete j._pushedAt; delete j._pulledAt;
-    const map = {}; j.points.forEach(p => { const n = uid(); map[p.id] = n; p.id = n; p.photoPaths = [] }); j.spans.forEach(s => { s.id = uid(); s.a = map[s.a]; s.b = map[s.b] });
+    const map = {}; j.points.forEach(p => { const n = uid(); map[p.id] = n; p.id = n; p.photoPaths = [] }); j.spans.forEach(s => { const n = uid(); map[s.id] = n; s.id = n; s.a = map[s.a]; s.b = map[s.b] }); WR.reFlip(j, map);
     for (const [id, u] of Object.entries(j.photoData || {})) if (u) await phPut(id, u); delete j.photoData;
     await migratePhotos(j); /* ไฟล์สำรองรุ่นเก่า: รูปอยู่ในตัวงาน */
     await dbPut(j); if (window.CLOUD) CLOUD.queue(j); renderHome(); toast('นำเข้า "' + j.name + '" แล้ว');

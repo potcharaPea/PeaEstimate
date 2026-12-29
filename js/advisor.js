@@ -18,7 +18,10 @@ const ADV = (() => {
   };
   const GUYN = { de: 'โยงเสาต้นปลาย (Deadend Guy)', side: 'โยงด้านข้าง (Side Guy)', storm: 'โยงกันพายุ (Storm Guy)', line: 'โยงตามแนวสาย (Line Guy)', lv: 'โยงแรงต่ำ' };
 
-  function adj(p) { // ช่วงสายที่ต่อกับเสานี้ + เสาอีกฝั่ง
+  function adj(p) { /* ช่วงสายที่ต่อกับเสานี้ + เสาอีกฝั่ง · แรงสูง+แรงต่ำไปเสาต้นเดียวกันนับเป็นทางเดียว (ใช้แรงสูง) */
+    const l = adjAll(p); return l.filter(x => !l.some(y => y !== x && y.o === x.o && (y.s.volt === 'MV' && x.s.volt !== 'MV' || y.s.volt === x.s.volt && y.s.id < x.s.id)));
+  }
+  function adjAll(p) {
     return spans().filter(s => (s.a === p.id || s.b === p.id)).map(s => ({ s, o: P(s.a === p.id ? s.b : s.a) })).filter(x => x.o && x.o.lat != null);
   }
   function deflection(p, A) { // มุมเลี้ยว (องศา) ของเสาที่มีสาย 2 ด้าน
@@ -64,7 +67,7 @@ const ADV = (() => {
       out.push({ key: 'tap', level: 'info', title: `จุดแยกสาย (${A.length} ทาง)`, detail: 'ด้านสายแยกใช้ชุดเด็ดเอนด์ + โยงต้นปลายดึงตรงข้ามกับสายแยก — แตะทิศโยงบนแผนที่เอง', acts: [] });
     }
     // ช่วงเสายาว
-    A.forEach(({ s, o }) => { const L = spanLen(s), max = s.volt === 'LV' ? R.lvMax : R.mvMax;
+    adjAll(p).forEach(({ s, o }) => { const L = spanLen(s), max = s.volt === 'LV' ? R.lvMax : R.mvMax;
       if (s.st !== 'exist' && L > max && (o.no || 0) < (p.no || 0)) /* แสดงที่เสาต้นหลังของช่วงเท่านั้น ไม่ซ้ำ 2 ต้น */ out.push({ key: 'long:' + s.id, level: 'warn', title: `ช่วงเสา ${p.label}–${o.label} ยาว ${L} ม.`, detail: `เกินระยะที่ตั้งไว้ ${max} ม. (${s.volt === 'LV' ? 'แรงต่ำ' : 'แรงสูง'}) — แจ้งเตือนเท่านั้น ไม่บังคับ`,
         acts: [] }) }); /* ผู้ใช้กำหนด: ช่วงเสาเกินระยะ = แจ้งเตือนอย่างเดียว */
     const dis = p.dismiss || {};
