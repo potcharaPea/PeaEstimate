@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.33 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.34 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -54,7 +54,7 @@ const DEF_COUNTERS = [
 const MARKS = { tree: { n: 'ตัดต้นไม้', i: 'tree' }, meter: { n: 'มิเตอร์ / บ้าน', i: 'home' }, note: { n: 'หมายเหตุ', i: 'note' } };
 const COLOR = { cons: '#1f6feb', rem: '#d92d45', both: '#9333ea', exist: '#26232e' };
 /* สีบนแผนที่ = ชั้นงานออกแบบใน GIS (PEA_PRJ_EXP_DESIGN / DFC_*): ติดตั้งน้ำเงิน รื้อแดง เปลี่ยน (รื้อ+ติดตั้ง) เขียว เดิมดำ */
-const GCOL = { cons: '#0070ff', rem: '#ff0000', both: '#38c400', exist: '#111' };
+const GCOL = { cons: '#0070ff', rem: '#ff0000', both: '#38c400', exist: '#111', svc: '#a000ff' }; /* svc = E-service line */
 const PREFIX = { pole: 'P-', tree: 'T-', meter: 'M-', note: 'N-' };
 // อุปกรณ์บนเสา — สัญลักษณ์ตามตาราง "สัญลักษณ์" ในผัง กฟภ. (Esrith PEA Generate)
 const EQUIP = {
@@ -88,7 +88,7 @@ function gisSym(k, st) {
   return L('M-31 -31L-14 -14M31 -31L14 -14M-31 31L-14 14M31 31L14 14', 6); /* light = ขีดเฉียง 4 มุมรอบเสา */
 }
 const gisSvg = (k, st, size) => `<svg width="${size || 32}" height="${size || 32}" viewBox="-36 -40 72 72" style="background:#fff;border-radius:6px;flex:0 0 auto">${k === 'light' ? '<path d="M-10 -10H10V10H-10Z" fill="none" stroke="#111" stroke-width="2"/>' : ''}${gisSym(k, st)}</svg>`;
-/* จัดวางอุปกรณ์รอบเสาแบบ GIS + เส้น E-service line (Link to MV = เส้นทึบ, Link to LV = เส้นประ)
+/* จัดวางอุปกรณ์รอบเสาแบบ GIS + เส้น E-service line (เส้นประสีม่วงทุกเส้น — ผู้ใช้กำหนด)
    หม้อแปลงหันยอดเข้าแนวสาย, ล่อฟ้า/กราวด์ตั้งตรงถัดออกไป, สวิตช์อยู่บนสาย (มีหม้อแปลง → DOF อยู่บนเส้นที่ลงหม้อแปลง) · คืน { svg, side } side = ทิศที่วาง */
 /* รายการพัสดุ → สัญลักษณ์: ใส่โคมไฟ/หม้อแปลง/ล่อฟ้า ฯลฯ ที่ "ติดตั้ง" หรือ "รื้อถอน" แล้วขึ้นบนแผนที่เอง ไม่ต้องกดที่ "อุปกรณ์บนเสา" ซ้ำ
    ดูจากชื่อในฐานข้อมูลพัสดุ — ตัด อะไหล่ ตู้ควบคุม ที่จับ ออก */
@@ -113,19 +113,19 @@ function equipDraw(p, ss) {
   let F = 180, best = -1; br.forEach((b, i) => { const gap = br.length === 1 ? 360 : (br[(i + 1) % br.length] - b + 360) % 360, m = b + gap / 2, q = gap - 12 * Math.sin(m * rad) - 6 * Math.cos(m * rad); if (q > best) { best = q; F = m } });
   const at = (b, r) => [r * Math.sin(b * rad), -r * Math.cos(b * rad)], n1 = v => v.toFixed(1), links = [], syms = [];
   const put = (e, [x, y], r) => syms.push(`<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(r || 0)}) scale(${Z})">${gisSym(e.k, e.st)}</g>`);
-  const link = (e, a, b, lv) => links.push(`<path d="M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}" stroke="${GCOL[e.st] || GCOL.exist}" ${lv ? 'stroke-dasharray="5 3"' : ''}/>`);
+  const link = (a, b) => links.push(`<path d="M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}" />`);
   const flat = b => { let r = (((b - 90) % 180) + 180) % 180; return r > 90 ? r - 180 : r }; /* หมุนตามสายแต่ไม่กลับหัว */
   const trs = eq.filter(e => e.k === 'tr'), sw = eq.filter(e => ONLINE.includes(e.k)), sh = eq.filter(e => e.k !== 'tr' && !ONLINE.includes(e.k));
   const drop = trs.length ? sw.filter(e => e.k === 'dof') : [], line = sw.filter(e => !drop.includes(e)), dir = sp.length ? sp[0] : F + 90;
   line.forEach((e, i) => put(e, at(dir, 30 + off + i * 34), flat(dir)));
   drop.forEach((e, i) => put(e, at(F, 28 + off + i * 32), flat(F)));
   const rt = 30 + off + drop.length * 32; let hub = [0, 0];
-  trs.forEach((e, i) => { const b = F + (i - (trs.length - 1) / 2) * 60, c = at(b, rt); link(e, [0, 0], c, false); put(e, c, b + 180); if (!i) hub = c;
+  trs.forEach((e, i) => { const b = F + (i - (trs.length - 1) / 2) * 60, c = at(b, rt); link([0, 0], c); put(e, c, b + 180); if (!i) hub = c;
     if (e.auto && !e.kva) return; const t = at(b, rt + 24); syms.push(`<text class="eqt" x="${n1(t[0])}" y="${n1(t[1] + 4)}" text-anchor="${Math.abs(t[0]) < 14 ? 'middle' : t[0] < 0 ? 'end' : 'start'}" fill="${GCOL[e.st] || GCOL.exist}">${+e.kva || 30} kVA</text>`) });
-  sh.forEach((e, i) => { const b = F + (i - (sh.length - 1) / 2 + (trs.length && sh.length % 2 ? .8 : 0)) * 46 + (trs.length && sh.length === 2 ? (i ? 12 : -12) : 0), c = at(b, trs.length ? rt + 30 : 46 + off); link(e, e.lv ? hub : [0, 0], c, e.lv); put(e, c, 0) });
+  sh.forEach((e, i) => { const b = F + (i - (sh.length - 1) / 2 + (trs.length && sh.length % 2 ? .8 : 0)) * 46 + (trs.length && sh.length === 2 ? (i ? 12 : -12) : 0), c = at(b, trs.length ? rt + 30 : 46 + off); link(e.lv ? hub : [0, 0], c); put(e, c, 0) });
   const lt = all.find(e => e.k === 'light'); /* โคมไฟ = ขีด 4 มุมรอบเสา หมุนตามเสา */
   if (lt) syms.push(`<g transform="rotate(${poleRot(p, ss)}) scale(${off ? Z * 1.45 : Z})">${gisSym('light', lt.st)}</g>`);
-  return { side: line.length && Math.abs(Math.sin(dir * rad)) > .5 ? Math.sin(dir * rad) : eq.length > line.length ? Math.sin(F * rad) : 0, svg: `<svg width="2" height="2" viewBox="-1 -1 2 2" style="overflow:visible;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)"><g fill="none" stroke-width="1.6">${links.join('')}</g>${syms.join('')}</svg>` };
+  return { side: line.length && Math.abs(Math.sin(dir * rad)) > .5 ? Math.sin(dir * rad) : eq.length > line.length ? Math.sin(F * rad) : 0, svg: `<svg width="2" height="2" viewBox="-1 -1 2 2" style="overflow:visible;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)"><g fill="none" stroke="${GCOL.svc}" stroke-width="1.8" stroke-dasharray="5 3.5">${links.join('')}</g>${syms.join('')}</svg>` };
 }
 function eqText(e) { // ข้อความแบบผัง: 1-P,30 kVA(IN) · LV LA(IN) · DOF(RM)
   const E = EQUIP[e.k], tag = e.st === 'cons' ? '(IN)' : e.st === 'rem' ? '(RM)' : ''; if (e.k === 'tr' && e.auto && !e.kva) return 'TR' + tag;
@@ -500,6 +500,7 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showGuide()">${ic('help-circle', 's')} คู่มือ</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.34', '29 ธ.ค. 2569', ['เส้น E-service line (เส้นเชื่อมเสากับหม้อแปลง ล่อฟ้า กราวด์) เปลี่ยนเป็นเส้นประสีม่วง']],
   ['2.33', '29 ธ.ค. 2569', ['เพิ่มโคมไฟ หม้อแปลง ล่อฟ้า กราวด์ ดรอปเอาต์ สวิตช์ ฯลฯ ในรายการติดตั้ง / รื้อถอนแล้ว สัญลักษณ์ขึ้นบนแผนที่ให้เอง ไม่ต้องกดเพิ่มที่ "อุปกรณ์บนเสา" ซ้ำ — งานเก่าก็ขึ้นด้วย', 'แก้ข้อมูลในหน้าเสาแล้ว แผนที่เปลี่ยนตามทันที ไม่ต้องรอปิดหน้าเสา'], [
     ['bolt', 'สัญลักษณ์ขึ้นเอง', 'เพิ่มโคมไฟ หม้อแปลง ล่อฟ้า ในรายการติดตั้ง / รื้อถอน แล้วเห็นบนแผนที่ทันที งานเก่าก็ขึ้นด้วย'],
     ['map', 'งานตัวอย่างใหม่', 'มีครบทั้งแรงสูง หม้อแปลง แรงต่ำ ไฟสาธารณะ เปลี่ยนสาย และรื้อถอน', 'เปิดดู', 'openDemo()'],
