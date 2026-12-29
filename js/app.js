@@ -40,7 +40,7 @@ const JOB_TYPES = {
   improve: { name: 'ปรับปรุงระบบ', icon: 'tool', desc: 'รื้อ / เปลี่ยนอุปกรณ์บนแนวเสาเดิม', kind: 'exist', autoSpan: true },
   insulator: { name: 'ปรับปรุงลูกถ้วย', icon: 'building-broadcast-tower', desc: 'ปักพิกัดเสา แล้วใส่จำนวนลูกถ้วยรื้อถอน / ติดตั้งใหม่', kind: 'exist', autoSpan: false }
 };
-const APP_VER = '2.34 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
+const APP_VER = '2.35 · 29 ธ.ค. 2569'; // เพิ่มทุกครั้งที่ขึ้นเว็บ — ใช้เช็กว่ามือถือเปิดเวอร์ชันไหนอยู่
 const DEPTS = ['แรงสูง', 'แรงต่ำ', 'หม้อแปลง', 'มิเตอร์', 'ไฟสาธารณะ', 'คาปาซิเตอร์'];
 const POLE_CODES = { '8': '1000010001', '9': '1000010002', '12': '1000010004', '12.2': '1000010012', '14': '1000010006', '14.3': '1000010013', '22': '1000010011' };
 const STRUCTS_MV = ['SP', 'DP', 'DE', 'DDE', 'DE.AL', 'SP.AL', 'DP.AL', 'BA', 'CSC', 'CTB', 'CCB'];
@@ -111,9 +111,9 @@ function equipDraw(p, ss) {
   const sp = ss.filter(s => s.a === p.id || s.b === p.id).map(s => P(s.a === p.id ? s.b : s.a)).filter(o => o && o.lat != null).sort((a, b) => b.no - a.no).map(o => GEO.bearing(p, o));
   const br = [...sp, ...(p.guys || []).map(g => g.brg)].map(b => ((b % 360) + 360) % 360).sort((a, b) => a - b);
   let F = 180, best = -1; br.forEach((b, i) => { const gap = br.length === 1 ? 360 : (br[(i + 1) % br.length] - b + 360) % 360, m = b + gap / 2, q = gap - 12 * Math.sin(m * rad) - 6 * Math.cos(m * rad); if (q > best) { best = q; F = m } });
-  const at = (b, r) => [r * Math.sin(b * rad), -r * Math.cos(b * rad)], n1 = v => v.toFixed(1), links = [], syms = [];
-  const put = (e, [x, y], r) => syms.push(`<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(r || 0)}) scale(${Z})">${gisSym(e.k, e.st)}</g>`);
-  const link = (a, b) => links.push(`<path d="M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}" />`);
+  const at = (b, r) => [r * Math.sin(b * rad), -r * Math.cos(b * rad)], n1 = v => v.toFixed(1), links = [], syms = [], obs = []; /* obs = พื้นที่ที่ป้ายเสาต้องหลบ */
+  const put = (e, [x, y], r) => obs.push([x, y, 28, 28]) && syms.push(`<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(r || 0)}) scale(${Z})">${gisSym(e.k, e.st)}</g>`);
+  const link = (a, b) => obs.push([a[0], a[1], b[0], b[1], true]) && links.push(`<path d="M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}" />`);
   const flat = b => { let r = (((b - 90) % 180) + 180) % 180; return r > 90 ? r - 180 : r }; /* หมุนตามสายแต่ไม่กลับหัว */
   const trs = eq.filter(e => e.k === 'tr'), sw = eq.filter(e => ONLINE.includes(e.k)), sh = eq.filter(e => e.k !== 'tr' && !ONLINE.includes(e.k));
   const drop = trs.length ? sw.filter(e => e.k === 'dof') : [], line = sw.filter(e => !drop.includes(e)), dir = sp.length ? sp[0] : F + 90;
@@ -121,11 +121,11 @@ function equipDraw(p, ss) {
   drop.forEach((e, i) => put(e, at(F, 28 + off + i * 32), flat(F)));
   const rt = 30 + off + drop.length * 32; let hub = [0, 0];
   trs.forEach((e, i) => { const b = F + (i - (trs.length - 1) / 2) * 60, c = at(b, rt); link([0, 0], c); put(e, c, b + 180); if (!i) hub = c;
-    if (e.auto && !e.kva) return; const t = at(b, rt + 24); syms.push(`<text class="eqt" x="${n1(t[0])}" y="${n1(t[1] + 4)}" text-anchor="${Math.abs(t[0]) < 14 ? 'middle' : t[0] < 0 ? 'end' : 'start'}" fill="${GCOL[e.st] || GCOL.exist}">${+e.kva || 30} kVA</text>`) });
+    if (e.auto && !e.kva) return; const t = at(b, rt + 24); obs.push([t[0], t[1], 52, 15]); syms.push(`<text class="eqt" x="${n1(t[0])}" y="${n1(t[1] + 4)}" text-anchor="${Math.abs(t[0]) < 14 ? 'middle' : t[0] < 0 ? 'end' : 'start'}" fill="${GCOL[e.st] || GCOL.exist}">${+e.kva || 30} kVA</text>`) });
   sh.forEach((e, i) => { const b = F + (i - (sh.length - 1) / 2 + (trs.length && sh.length % 2 ? .8 : 0)) * 46 + (trs.length && sh.length === 2 ? (i ? 12 : -12) : 0), c = at(b, trs.length ? rt + 30 : 46 + off); link(e.lv ? hub : [0, 0], c); put(e, c, 0) });
   const lt = all.find(e => e.k === 'light'); /* โคมไฟ = ขีด 4 มุมรอบเสา หมุนตามเสา */
-  if (lt) syms.push(`<g transform="rotate(${poleRot(p, ss)}) scale(${off ? Z * 1.45 : Z})">${gisSym('light', lt.st)}</g>`);
-  return { side: line.length && Math.abs(Math.sin(dir * rad)) > .5 ? Math.sin(dir * rad) : eq.length > line.length ? Math.sin(F * rad) : 0, svg: `<svg width="2" height="2" viewBox="-1 -1 2 2" style="overflow:visible;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)"><g fill="none" stroke="${GCOL.svc}" stroke-width="1.8" stroke-dasharray="5 3.5">${links.join('')}</g>${syms.join('')}</svg>` };
+  if (lt) obs.push([0, 0, 38, 38]) && syms.push(`<g transform="rotate(${poleRot(p, ss)}) scale(${off ? Z * 1.45 : Z})">${gisSym('light', lt.st)}</g>`);
+  return { obs, svg: `<svg width="2" height="2" viewBox="-1 -1 2 2" style="overflow:visible;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff)"><g fill="none" stroke="${GCOL.svc}" stroke-width="1.8" stroke-dasharray="5 3.5">${links.join('')}</g>${syms.join('')}</svg>` };
 }
 function eqText(e) { // ข้อความแบบผัง: 1-P,30 kVA(IN) · LV LA(IN) · DOF(RM)
   const E = EQUIP[e.k], tag = e.st === 'cons' ? '(IN)' : e.st === 'rem' ? '(RM)' : ''; if (e.k === 'tr' && e.auto && !e.kva) return 'TR' + tag;
@@ -500,6 +500,7 @@ const CREDITS = [['นายพชระ ปรีดากรณ์', 'วศ�
 function creditBtn() { return `<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showGuide()">${ic('help-circle', 's')} คู่มือ</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showChanges()">${ic('history', 's')} มีอะไรใหม่</button> <button class="btn sm ghost" style="width:auto;display:inline-flex" onclick="showCredits()">${ic('info-circle', 's')} ผู้พัฒนา</button></div>` }
 /* มีอะไรใหม่ — ขึ้นเวอร์ชันใหม่ (APP_VER) ต้องเพิ่มรายการบนสุดที่นี่ด้วย · เปิดแอปครั้งแรกหลังอัปเดตเด้งให้เห็นเฉพาะเวอร์ชันที่ยังไม่เคยเห็น */
 const CHANGES = [
+  ['2.35', '29 ธ.ค. 2569', ['ป้ายกำกับเสาออกแบบใหม่ อ่านชัดขึ้น: เลขเสาอยู่บนแถบสี (น้ำเงิน = ปักใหม่, แดง = รื้อ, ดำ = เสาเดิม) บรรทัดล่างเป็นขนาดเสาและหัวเสา', 'ป้ายหาที่ว่างวางเอง ไม่ทับสาย เสาต้นอื่น หรืออุปกรณ์ — ถ้าต้องวางห่างมีเส้นชี้กลับมาที่เสา ซูมออกจนที่ไม่พอป้ายจะซ่อน ซูมเข้าก็ขึ้น', 'ขนาดสายและระยะช่วงเสาย้ายไปวางข้างเส้น ไม่ทับแนวสาย']],
   ['2.34', '29 ธ.ค. 2569', ['เส้น E-service line (เส้นเชื่อมเสากับหม้อแปลง ล่อฟ้า กราวด์) เปลี่ยนเป็นเส้นประสีม่วง']],
   ['2.33', '29 ธ.ค. 2569', ['เพิ่มโคมไฟ หม้อแปลง ล่อฟ้า กราวด์ ดรอปเอาต์ สวิตช์ ฯลฯ ในรายการติดตั้ง / รื้อถอนแล้ว สัญลักษณ์ขึ้นบนแผนที่ให้เอง ไม่ต้องกดเพิ่มที่ "อุปกรณ์บนเสา" ซ้ำ — งานเก่าก็ขึ้นด้วย', 'แก้ข้อมูลในหน้าเสาแล้ว แผนที่เปลี่ยนตามทันที ไม่ต้องรอปิดหน้าเสา'], [
     ['bolt', 'สัญลักษณ์ขึ้นเอง', 'เพิ่มโคมไฟ หม้อแปลง ล่อฟ้า ในรายการติดตั้ง / รื้อถอน แล้วเห็นบนแผนที่ทันที งานเก่าก็ขึ้นด้วย'],
@@ -600,7 +601,7 @@ function initMap() {
   baseLayers[baseKey()].addTo(map); gisInit(map);
   featLayer = L.layerGroup().addTo(map); meLayer = L.layerGroup().addTo(map);
   map.on('click', e => onMapTap(e.latlng));
-  const lz = () => { $('#map').classList.toggle('lowzoom', map.getZoom() < 19); $('#map').dataset.far = map.getZoom() < 16 ? 2 : map.getZoom() < 18 ? 1 : 0 }; /* ซูมออก: ป้ายเหลือแค่เลขเสา กันทับกัน */
+  const lz = () => { $('#map').classList.toggle('lowzoom', map.getZoom() < 19); $('#map').dataset.far = map.getZoom() < 16 ? 2 : map.getZoom() < 18 ? 1 : 0; LAB.layout() }; /* ซูมออก: ป้ายเหลือแค่เลขเสา · จัดที่วางใหม่ทุกครั้งที่ซูม */
   map.on('zoomend', lz); lz();
 }
 function setBase(k) { Object.values(baseLayers).forEach(l => map.removeLayer(l)); baseLayers[k].addTo(map); localStorage.setItem(BASE_KEY, k); renderMapUI() }
@@ -609,7 +610,7 @@ function renderMap() {
   initMap(); setTimeout(() => map.invalidateSize(), 60);
   drawFeatures(); renderMapUI();
   if (fitted !== job.id) { fitted = job.id; const pts = job.points.filter(p => !p.del && p.lat != null);
-    if (pts.length) map.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lng])).pad(0.2), { maxZoom: 18 });
+    if (pts.length) fitAll(18);
     else if (lastFix) map.setView([lastFix.lat, lastFix.lng], 18); }
 }
 function workOf(p) {
@@ -642,29 +643,33 @@ function poleRot(p, ss) {
   const r = ((GEO.bearing(p, o) % 90) + 90) % 90; return Math.round(r > 45 ? r - 90 : r);
 }
 function drawFeatures() {
-  if (!map) return; featLayer.clearLayers(); const ss = spans();
+  if (!map) return; featLayer.clearLayers(); LAB.reset(); const ss = spans();
   spans().forEach(s => {
     const a = P(s.a), b = P(s.b); if (a.lat == null || b.lat == null) return;
     const ends = [[a.lat, a.lng], [b.lat, b.lng]], ex = !GCOL[s.st] || s.st === 'exist', wt = s === _hlSpan ? 8 : ex ? 2.5 : 4;
     L.polyline(ends, { color: '#fff', weight: wt + 2.5, opacity: .6, interactive: false, lineCap: 'butt' }).addTo(featLayer);
     const ln = L.polyline(ends, { color: GCOL[s.st] || GCOL.exist, weight: wt, dashArray: s.volt === 'LV' ? '12 5' : '24 5 5 5', lineCap: 'butt' }).addTo(featLayer); /* แรงสูง = ขีด-จุด, แรงต่ำ = ขีด */
     L.polyline(ends, { weight: 18, opacity: 0 }).on('click', e => { L.DomEvent.stopPropagation(e); onSpanTap(s.id) }).addTo(featLayer); /* เส้นบาง — เผื่อที่แตะด้วยนิ้ว */
-    let rot = GEO.bearing(a, b) - 90; rot = ((rot % 180) + 180) % 180; if (rot > 90) rot -= 180; /* ขนาดสายวางตามแนวสาย อ่านจากซ้ายไปขวาเสมอ */
-    L.marker([(a.lat + b.lat) / 2, (a.lng + b.lng) / 2], { interactive: false, keyboard: false, zIndexOffset: -600, icon: L.divIcon({ className: 'wlab', iconSize: [0, 0], html: `<span style="transform:translate(-50%,-50%) rotate(${rot}deg) translateY(${-Math.round(16 + 14 * Math.abs(Math.sin(rot * Math.PI / 180)))}px);color:${s.st === 'both' ? '#1f7a00' : GCOL[s.st] || GCOL.exist}">${esc(spanLabel(s))}</span>` }) }).addTo(featLayer);
-    if (mode === 'quick') ln.bindTooltip(spanLen(s) + ' ม.', { permanent: true, direction: 'center', className: 'plab' }); /* ปักด่วน: ระยะช่วงโชว์ตลอด */
-    else ln.bindTooltip(esc(spanLabel(s)) + ' · ' + spanLen(s) + ' ม.', { sticky: true });
+    LAB.seg(ends[0], ends[1]);
+    const wl = (txt, col, side, cls) => LAB.wire(ends[0], ends[1], L.marker([(a.lat + b.lat) / 2, (a.lng + b.lng) / 2], { interactive: false, keyboard: false, zIndexOffset: -600, icon: L.divIcon({ className: 'wlab ' + (cls || ''), iconSize: [0, 0], html: `<span style="color:${col}">${txt}</span>` }) }).addTo(featLayer), side);
+    const dist = mode === 'quick' ? `<em>${spanLen(s)} ม.</em>` : ''; /* ปักด่วน: ระยะช่วงโชว์ทุกระดับซูม วางข้างเส้นไม่ทับสาย */
+    if (s.st === 'both') { wl(`<u>${s.phases}-${esc(s.wire)}(IN)</u> ${dist}`, '#1f7a00', -1, dist && 'keep'); wl(`<u>${s.remPhases || s.phases}-${esc(s.remWire || s.wire)}(RM)</u>`, GCOL.rem, 1) } /* เปลี่ยนสาย: ใหม่ / รื้อ อยู่คนละฝั่งเส้น */
+    else wl(`<u>${esc(spanLabel(s))}</u> ${dist}`, GCOL[s.st] || GCOL.exist, -1, dist && 'keep');
+    if (!dist) ln.bindTooltip(esc(spanLabel(s)) + ' · ' + spanLen(s) + ' ม.', { sticky: true });
     ln.on('click', e => { L.DomEvent.stopPropagation(e); onSpanTap(s.id) });
   });
   if (isIns()) { const rt = poles().filter(p => p.lat != null).sort((a, b) => a.no - b.no).map(p => [p.lat, p.lng]); /* เส้นประเรียงตามลำดับเสา แบบแอปลูกถ้วย */
-    if (rt.length > 1) L.polyline(rt, { color: '#f59e0b', weight: 2.5, dashArray: '6 6', interactive: false }).addTo(featLayer) }
+    if (rt.length > 1) L.polyline(rt, { color: '#f59e0b', weight: 2.5, dashArray: '6 6', interactive: false }).addTo(featLayer); rt.forEach((x, i) => { if (i) LAB.seg(rt[i - 1], x) }) }
   poles().forEach(p => { if (p.lat == null) return;
     const gs = []; (p.guys || []).forEach(g => { const m = gs.find(x => x.st === g.st && (x.kind === 'lv') === (g.kind === 'lv') && Math.abs(((x.brg - g.brg + 540) % 360) - 180) < 12); m ? m.n++ : gs.push({ st: g.st, kind: g.kind, brg: g.brg, n: 1 }) });
-    gs.forEach(g => { /* สัญลักษณ์โยงแบบ GIS: ขีดจากเสาไปทางที่ดึง ปลายโค้ง = แรงสูง, ขีดขวาง = แรงต่ำ · จำนวนขีดซ้อน = จำนวนเส้นที่ดึงทางเดียวกัน (GIS มีถึง 3) */
+    gs.forEach(g => { LAB.ray(p, 0, 0, 32 * Math.sin(g.brg * Math.PI / 180), -32 * Math.cos(g.brg * Math.PI / 180)); /* สัญลักษณ์โยงแบบ GIS: ขีดจากเสาไปทางที่ดึง ปลายโค้ง = แรงสูง, ขีดขวาง = แรงต่ำ · จำนวนขีดซ้อน = จำนวนเส้นที่ดึงทางเดียวกัน (GIS มีถึง 3) */
       const col = GCOL[g.st] || GCOL.exist, k = Math.min(g.n, 3), gd = `<path d="M32 32V4${Array.from({ length: k }, (_, i) => g.kind === 'lv' ? `M24 ${4 + i * 4}H40` : `M22 ${8.5 + i * 4}Q32 ${-.5 + i * 4} 42 ${8.5 + i * 4}`).join('')}"/>`;
       L.marker([p.lat, p.lng], { interactive: false, zIndexOffset: -500, icon: L.divIcon({ className: '', iconSize: [64, 64], iconAnchor: [32, 32],
         html: `<svg width="64" height="64" viewBox="0 0 64 64" style="transform:rotate(${g.brg}deg);overflow:visible"><g fill="none" stroke="#fff" stroke-width="5" opacity=".85">${gd}</g><g fill="none" stroke="${col}" stroke-width="2">${gd}</g></svg>` }) }).addTo(featLayer);
     });
-    const ed = equipDraw(p, ss); if (ed) L.marker([p.lat, p.lng], { interactive: false, keyboard: false, zIndexOffset: -400, icon: L.divIcon({ className: 'eqm', iconSize: [2, 2], iconAnchor: [1, 1], html: ed.svg }) }).addTo(featLayer);
+    LAB.box(p, 0, 0, concItem(p) ? 34 : 24, concItem(p) ? 34 : 24);
+    const ed = equipDraw(p, ss); if (ed) ed.obs.forEach(o => o.length > 4 ? LAB.ray(p, ...o) : LAB.box(p, ...o, true));
+    if (ed) L.marker([p.lat, p.lng], { interactive: false, keyboard: false, zIndexOffset: -400, icon: L.divIcon({ className: 'eqm', iconSize: [2, 2], iconAnchor: [1, 1], html: ed.svg }) }).addTo(featLayer);
   });
   job.points.filter(p => !p.del && p.lat != null).forEach(p => {
     let icon;
@@ -679,13 +684,11 @@ function drawFeatures() {
     m.getElement().addEventListener('pointerdown', e => mouseHold(e, p.id));
     m.on('contextmenu', e => { L.DomEvent.stop(e); holdPoint(p.id) }); /* กดค้าง (Leaflet จำลองให้บน iPhone) */
     m.on('dragend', () => movePoint(P(p.id), m.getLatLng()));
-    if (p.cat === 'pole') { const ed = equipDraw(p, ss), east = ed && Math.abs(ed.side) > .5 ? ed.side > 0 : (p.guys || []).some(g => g.brg > 20 && g.brg < 160); // ป้ายหลบไปฝั่งที่ไม่มีโยง
-      const ct = isIns() && job.counters ? job.counters.map(c => { const q = ctrQty(p, c); return q ? ` <b style="color:${COLOR[c.st]}">${c.st === 'cons' ? '+' : '−'}${q}</b>` : '' }).join('') : '';
-      const qh = mode === 'quick' && p.height; /* ปักด่วน: ขนาดเสาโชว์ทุกระดับซูม */
-      const tag = p.kind === 'new' ? '(IN)' : p.kind === 'remove' ? '(RM)' : '', hh = p.height ? ` <b style="color:${p.kind === 'new' ? '#0058d0' : p.kind === 'remove' ? '#d00000' : '#111'}">${esc(p.height)}${tag}</b>` : ''; /* ข้อความแบบผัง: 12(IN) */
-      m.bindTooltip(esc(p.label) + (qh ? hh : '') + `<span class="px">${(!qh ? hh : '') + (p.struct ? ' · ' + esc(p.struct) : '')}</span>` + ct, { permanent: true, direction: east ? 'left' : 'right', offset: [(east ? -1 : 1) * (concItem(p) ? 16 : 10), 0], className: 'plab' }) }
+    if (p.cat === 'pole') { const lb = LAB.pole(p, job.activeId === p.id || linkFrom === p.id || moveId === p.id); m.on('move', () => lb.setLatLng(m.getLatLng())) }
     m.on('click', e => { L.DomEvent.stopPropagation(e); onPointTap(p.id) });
+    if (p.cat !== 'pole') LAB.box(p, 0, 0, 32, 32);
   });
+  LAB.layout();
 }
 const MODES = [['quick', 'bolt', 'ปักด่วน'], ['select', 'pointer', 'เลือก'], ['place', 'map-pin', 'วางเสา'], ['link', 'route', 'ลากสาย'], ['mark', 'tree', 'หมุดอื่น']];
 const QH = () => localStorage.getItem('pea2-qh') || '12'; /* ขนาดเสาที่เลือกไว้ในปักด่วน — ใช้เป็นค่าตั้งต้นเสาใหม่ด้วย */
@@ -748,7 +751,7 @@ function renderMapUI() {
 }
 function setMode(m) { mode = m; linkFrom = null; moveId = null; guyPick = null; drawFeatures(); renderMapUI() }
 function panToPt(p) { if (desk() && map && p && p.lat != null && !map.getBounds().pad(-0.1).contains([p.lat, p.lng])) map.panTo([p.lat, p.lng]) }
-function fitAll() { const pts = job.points.filter(p => !p.del && p.lat != null); if (pts.length) map.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lng])).pad(0.2), { maxZoom: 19 }) }
+function fitAll(z) { const pts = job.points.filter(p => !p.del && p.lat != null); if (pts.length) map.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lng])), { maxZoom: z || 19, paddingTopLeft: [50, 180], paddingBottomRight: [80, 60] }) } /* เผื่อแถบบน/ล่างและป้ายเสา */
 function zoomToMe() { if (lastFix) map.setView([lastFix.lat, lastFix.lng], Math.max(map.getZoom(), 18)); else toast('ยังไม่ได้พิกัด GPS') }
 function gpsText() {
   if (!lastFix) return '<span class="dot"></span>กำลังหา GPS…';

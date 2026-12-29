@@ -178,9 +178,14 @@ body.in-map .wrap{top:0}
 @media (max-width:380px){.toolbar button{padding:8px 8px;gap:4px;font-size:12px} .toolbar button:not(.on) svg{display:none}}
 .mapbottom .chips.qh{flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;margin:0;padding:4px;gap:4px;background:var(--surface);border-radius:12px;box-shadow:var(--sh-2)} .qh .chip{min-height:36px;padding:6px 11px}
 #view-map{overflow:hidden}
-/* ป้ายเสาตอนซูมออก: เหลือแค่เลขเสา (ตัวละเอียดซ่อน) กันป้ายทับกัน */
-.lowzoom .plab .px{display:none}
-.lowzoom .leaflet-tooltip.plab{font-size:10px}
+/* ป้ายกำกับเสา (จัดที่วางใน js/labels.js): เลขเสาบนพื้นสี + รายละเอียดบนพื้นขาว */
+.pl{--k:#26232e;pointer-events:none!important} .pl.new{--k:#0052c7} .pl.rem{--k:#d00000}
+.pl .bx{position:absolute;left:0;top:0;width:max-content;background:#fff;border:1.5px solid var(--k);border-radius:4px;overflow:hidden;font:700 12px/1.3 var(--mono);font-variant-numeric:tabular-nums;box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 1px 4px rgba(0,0,0,.4)}
+.pl .bx i{display:block;width:max-content;min-width:100%;box-sizing:border-box;font-style:normal;background:var(--k);color:#fff;padding:0 6px;font-size:12.5px}
+.pl .bx span{display:block;padding:0 6px 1px;color:#26232e;white-space:nowrap} .pl .bx .i{color:#0052c7} .pl .bx .r{color:#d00000}
+.pl.act .bx{box-shadow:0 0 0 2.5px var(--accent),0 1px 4px rgba(0,0,0,.4)}
+.pl.sm .st,.pl.min .bx span,.pl.off{display:none!important}
+.pl .ld{position:absolute;left:0;top:0;overflow:visible} .pl .ld path{fill:none;stroke:var(--k);stroke-width:1.4} .pl .ld .w{stroke:#fff;stroke-width:4;opacity:.85}
 /* แถบปุ่มติดขอบล่าง (ปุ่มบันทึกสำรวจด่วน / ปุ่มเสร็จในหน้าเสา) */
 .stickbar{position:sticky;bottom:0;z-index:5;padding:10px 0 6px;background:linear-gradient(to bottom,transparent,var(--bg) 35%)}
 .stickbar .btn{margin-top:0}
@@ -212,7 +217,7 @@ details.fold>.card{box-shadow:none;margin:0;background:transparent;padding-top:0
 .fab:active{transform:scale(.97)}
 /* markers */
 .pm-icon{box-shadow:0 0 0 1.5px rgba(255,255,255,.75);border-style:solid;position:relative}
-.wlab span{position:absolute;white-space:nowrap;font:700 11px "IBM Plex Sans Thai",sans-serif;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff,0 0 4px #fff} .lowzoom .wlab{display:none}
+.wlab span{position:absolute;white-space:nowrap;font:700 11px "IBM Plex Sans Thai",sans-serif;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff,0 0 4px #fff} .wlab u,.wlab em{text-decoration:none;font-style:normal} .wlab em{color:#26232e} #map:not([data-far="0"]) .wlab:not(.keep),#map:not([data-far="0"]) .wlab u{display:none}
 .leaflet-marker-icon{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none} .held .pm-icon,.held .mk-icon{transform:translateY(-22px) scale(1.5);box-shadow:0 0 0 4px #ffc93c,0 10px 14px rgba(0,0,0,.45);animation:heldUp .7s ease-in-out infinite alternate}
 /* กดค้าง = ยกเสาลอยขึ้น: เสาเด้งขึ้นลง + เงาบนพื้นยืดหด ให้เห็นชัดว่าหยิบต้นนี้อยู่ */
 .held::before{content:'';position:absolute;left:50%;top:50%;width:30px;height:12px;margin:-3px 0 0 -15px;border-radius:50%;background:rgba(0,0,0,.6);box-shadow:0 0 0 2px #ffc93c;animation:heldSh .7s ease-in-out infinite alternate}
@@ -224,8 +229,6 @@ details.fold>.card{box-shadow:none;margin:0;background:transparent;padding-top:0
 .chip.conc.on{background:#8a00e6;border-color:#8a00e6;color:#fff} :root{--conc:#a000ff}
 .pm-icon.done:after{content:'✓';rotate:calc(-1*var(--r,0deg));position:absolute;right:-9px;top:-9px;background:var(--green);color:#fff;border-radius:50%;width:15px;height:15px;font-size:10px;font-weight:900;display:grid;place-items:center;border:1.5px solid #fff}
 .mk-icon{width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 1px 5px rgba(0,0,0,.4);color:#15803d}
-.leaflet-tooltip.plab{background:rgba(255,255,255,.92);border:0;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.25);padding:0 5px;font:700 11px "IBM Plex Sans Thai",sans-serif;color:#1c1b22}
-.leaflet-tooltip.plab:before{display:none}
 .leaflet-control-attribution{font-size:9px}
 
 /* table / stats */
@@ -257,7 +260,7 @@ body:has(#adv-pop) .toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 12
 .compass{width:36px;height:36px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;color:var(--ink)}
 
 /* ================= ชั้นดีไซน์ H "ปักหมุด" (ทับกฎด้านบน) ================= */
-.mono,.stat .v,.counter .cv,.sv-lab,.instab .n,table.bom td:not(:first-child),.gpschip,.leaflet-tooltip.plab,.svmap .pin b{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:0}
+.mono,.stat .v,.counter .cv,.sv-lab,.instab .n,table.bom td:not(:first-child),.gpschip,.svmap .pin b{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:0}
 input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(255,201,60,.45)}
 /* ทุกปุ่ม: กดแล้วยุบ ปล่อยแล้วเด้ง */
 .btn,.chip,.fab,.fab-s,.ibtn,.x,.seg button,.toolbar button,.counter .pm button,.counter .qk button,.step button{transition:transform .16s var(--spring),background .15s,color .15s}
@@ -488,6 +491,7 @@ body.desk #view-home:has(.dh-mapwrap){height:100%;display:flex;flex-direction:co
 <script src="js/advisor.js"></script>
 <script src="js/demo.js"></script>
 <script src="js/guide.js"></script>
+<script src="js/labels.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

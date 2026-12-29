@@ -14,6 +14,7 @@ v2 รื้อใหม่ทั้งหมดบน branch `v2-map` — จ�
 - `js/demo.js` — งานตัวอย่าง 14 ต้น (แรงสูง หม้อแปลง แรงต่ำ ไฟสาธารณะ เปลี่ยนสาย รื้อถอน) + `demoKit`/`blankJob` ที่บทเรียนใช้ร่วม — เปลี่ยนเนื้องานแล้วเพิ่ม `DEMO_V`
 - `js/gismap.js` — แผนที่ฐานทั้งหมด (`BASES`) + ชั้น "ระบบไฟฟ้าเดิม" จาก gisne2.pea.co.th — อ่านภาพอย่างเดียว ห้ามเรียก PEA_EDIT / ชั้นมิเตอร์
 - `js/gispack.js` — แผนที่ กฟภ. นอกเครือข่าย: ผู้ดูแลอัปโหลดจากในสำนักงานขึ้น bucket `gismap` (net.gz + แพ็กภาพ WebP) · gisne2 เข้าได้เฉพาะเน็ต กฟภ. · แผนก GIS อนุญาตให้นำมาต่อยอดแล้ว (ผู้ใช้แจ้ง 29 ธ.ค. 2569)
+- `js/labels.js` — ป้ายกำกับเสา (เลขเสาบนพื้นสี + รายละเอียด) และตัวจัดที่วาง หลบสาย/เสา/อุปกรณ์/ป้ายอื่น — วาดอะไรเพิ่มบนแผนที่ใน `drawFeatures` ให้แจ้งพื้นที่ผ่าน `LAB.seg/box/ray` ด้วย
 - `js/icons.js` — Tabler Icons ฝังเป็น path · `fonts/` — IBM Plex Sans Thai
 - `supabase/schema.sql` + `supabase/README.md` — ตาราง, RLS ตาม office, storage รูป
 - `.claude/skills/` — Supabase official agent skills (ใช้ตอนทำฝั่งฐานข้อมูล)
